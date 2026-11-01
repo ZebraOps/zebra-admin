@@ -19,6 +19,8 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '0.0.0.0',
       port: 4120,
+      // 内网穿透用：允许 Cloudflare 隧道域名（本地开发默认只信任 localhost）
+      allowedHosts: ['.trycloudflare.com', '.zops.org.cn'],
       proxy: {
         '/rbac': {
           target: env.VITE_BASE_URL,

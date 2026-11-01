@@ -21,7 +21,10 @@ function onRefreshed(token: string) {
   refreshSubscribers = [];
 }
 
-const rawBaseURL = (import.meta.env.VITE_BASE_URL || '').trim();
+// 浏览器端 baseURL：VITE_API_BASE 优先（留空 = 同源，走 dev server / 反代的 /rbac 等前缀）。
+// 注意别把 VITE_BASE_URL 用在这里——它是给 vite proxy 用的内网地址，
+// 一旦填了 127.0.0.1 就会被打进浏览器包，外网打开时请求打到用户自己的本机 → 登录必报错。
+const rawBaseURL = String(import.meta.env.VITE_API_BASE ?? import.meta.env.VITE_BASE_URL ?? '').trim();
 const baseURL = rawBaseURL.replace(/\/$/, '') || '/';
 
 /** Create axios instance */
