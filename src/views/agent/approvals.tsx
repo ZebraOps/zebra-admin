@@ -48,7 +48,7 @@ const STATUS: Record<string, [string, string]> = {
 
 function pretty(v: any) {
   if (v == null) return '—';
-  return <pre className="m-0 max-h-40 overflow-auto rounded bg-slate-50 p-2 text-[11px] leading-4">{JSON.stringify(v, null, 2)}</pre>;
+  return <pre className="zb-pre">{JSON.stringify(v, null, 2)}</pre>;
 }
 
 export default function Approvals() {

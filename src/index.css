@@ -977,3 +977,94 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
 
 /* 表格内标签：默认 11px 太挤，动作标签用 12px 档 */
 .ant-tag.zb-tag-md { font-size: 12px !important; line-height: 20px !important; padding: 0 6px !important; }
+
+/* ================================================================
+   颜色跟随主题：语义 chip + 暗色下 remap 常用 slate 工具类
+   目的：不再有「写死 bg-emerald-50」这种在暗色下糊成一片的硬编码色。
+   ================================================================ */
+
+/* 语义 chip —— 用 color-mix 跟主题走，深浅色都能读 */
+.zb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: var(--zb-r-sm);
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.zb-chip--ok {
+  color: color-mix(in srgb, var(--zb-success) 72%, var(--zb-text-1));
+  background: color-mix(in srgb, var(--zb-success) 12%, transparent);
+  border-color: color-mix(in srgb, var(--zb-success) 22%, transparent);
+}
+.zb-chip--info {
+  color: color-mix(in srgb, var(--zb-accent) 72%, var(--zb-text-1));
+  background: color-mix(in srgb, var(--zb-accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--zb-accent) 22%, transparent);
+}
+.zb-chip--warn {
+  color: color-mix(in srgb, var(--zb-warning) 70%, var(--zb-text-1));
+  background: color-mix(in srgb, var(--zb-warning) 14%, transparent);
+  border-color: color-mix(in srgb, var(--zb-warning) 24%, transparent);
+}
+.zb-chip--danger {
+  color: color-mix(in srgb, var(--zb-danger) 72%, var(--zb-text-1));
+  background: color-mix(in srgb, var(--zb-danger) 12%, transparent);
+  border-color: color-mix(in srgb, var(--zb-danger) 22%, transparent);
+}
+.zb-chip--muted {
+  color: var(--zb-text-2);
+  background: color-mix(in srgb, var(--zb-text-3) 14%, transparent);
+  border-color: color-mix(in srgb, var(--zb-text-3) 22%, transparent);
+}
+
+/* 代码/预格式块 */
+.zb-pre {
+  margin: 0;
+  max-height: 10rem;
+  overflow: auto;
+  border-radius: var(--zb-r-sm);
+  background: color-mix(in srgb, var(--zb-text-1) 5%, var(--zb-surface));
+  border: 1px solid var(--zb-border);
+  padding: 8px;
+  font-family: var(--zb-font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--zb-text-2);
+}
+
+/* ── 暗色下把页面里写死的 slate 文本/底色拉回主题变量 ────────── */
+.dark .text-slate-900, .dark .text-slate-800, .dark .text-slate-700 { color: var(--zb-text-1) !important; }
+.dark .text-slate-600 { color: var(--zb-text-1) !important; }
+/* 暗色下 13px 以下的正文/元信息需要更亮：text-3(#3f3f46) 只够做线条 */
+.dark .text-slate-500 { color: #a1a1aa !important; }
+.dark .text-slate-400 { color: #8c8c96 !important; }
+.dark .text-slate-300 { color: #71717a !important; }
+.dark .bg-slate-50, .dark .bg-slate-100 {
+  background-color: color-mix(in srgb, var(--zb-surface) 86%, var(--zb-text-1)) !important;
+}
+.dark .bg-slate-200 { background-color: color-mix(in srgb, var(--zb-surface) 78%, var(--zb-text-1)) !important; }
+.dark .border-slate-200, .dark .border-slate-300 { border-color: var(--zb-border) !important; }
+
+/* Markdown / 气泡在暗色下的底 */
+.dark .zb-markdown { color: var(--zb-text-1); }
+.dark .zb-markdown code, .dark .zb-markdown pre {
+  background: color-mix(in srgb, var(--zb-text-1) 10%, var(--zb-surface)) !important;
+  color: var(--zb-text-1) !important;
+}
+
+/* 暗色下最弱的两类：灰色 chip 与默认 tag —— 提亮到可读 */
+.dark .zb-chip--muted {
+  color: #c9c9d1;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.dark .ant-tag-default,
+.dark .ant-tag:not(.ant-tag-has-color):not([class*='ant-tag-']) {
+  color: #d4d4d8 !important;
+  background: #26262b !important;
+  border-color: #3f3f46 !important;
+}

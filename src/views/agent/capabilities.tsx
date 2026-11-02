@@ -363,12 +363,12 @@ export default function Capabilities() {
               {order.map((k) => (
                 <span
                   key={k}
-                  className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] ${
-                    k === 'strong' ? 'bg-emerald-50 text-emerald-700'
-                    : k === 'medium' ? 'bg-cyan-50 text-cyan-700'
-                    : k === 'weak' ? 'bg-amber-50 text-amber-700'
-                    : k === 'none' ? 'bg-red-50 text-red-600'
-                    : 'bg-slate-100 text-slate-500'
+                  className={`zb-chip ${
+                    k === 'strong' ? 'zb-chip--ok'
+                    : k === 'medium' ? 'zb-chip--info'
+                    : k === 'weak' ? 'zb-chip--warn'
+                    : k === 'none' ? 'zb-chip--danger'
+                    : 'zb-chip--muted'
                   }`}
                 >
                   {VERIFY_LABEL[k]}<b className="font-semibold">{count[k]}</b>
@@ -409,10 +409,11 @@ export default function Capabilities() {
     <div className="flex flex-col gap-4 p-4">
       <div className="flex items-start justify-between">
         <div>
-          <div className="text-lg font-semibold text-slate-900">能力管理</div>
-          <div className="mt-0.5 text-xs text-slate-500">
+          <div className="zb-page__eyebrow">Agent Capabilities</div>
+          <h1 className="zb-page__title">能力管理</h1>
+          <p className="zb-page__desc">
             小马能用哪些工具 / 技能，由这里决定。停用立刻生效；RBAC 仍是最后一道闸。
-          </div>
+          </p>
         </div>
         <Space>
           <Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
