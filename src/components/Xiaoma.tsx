@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Badge, Button, Drawer, Empty, FloatButton, Input, Spin, Tag, message } from 'antd';
-import { CloseOutlined, SendOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { Badge, Button, Drawer, Empty, Input, Spin, Tag, message } from 'antd';
+import { CloseOutlined, SendOutlined } from '@ant-design/icons';
+
+import { useXiaomaStore } from '@/store/xiaoma';
 
 /**
- * 全局运维助手「小马」：任何页面右下角召唤。
- * 走 /assistant/chat（SSE），工具调用由后端带当前用户 JWT 执行，这里只负责展示。
+ * 全局运维助手「小马」的对话抽屉。
+ * 入口按钮在顶栏（GlobalHeader 的机器人图标），这里只负责抽屉与 SSE 消费。
  */
 
 type Msg = { role: 'user' | 'assistant'; content: string };
@@ -19,8 +21,9 @@ function token(): string {
   }
 }
 
-export default function XiaomaFab() {
-  const [open, setOpen] = useState(false);
+export default function Xiaoma() {
+  const open = useXiaomaStore((s) => s.open);
+  const setOpen = useXiaomaStore((s) => s.setOpen);
   const [input, setInput] = useState('');
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [tools, setTools] = useState<ToolActivity[]>([]);
@@ -91,13 +94,6 @@ export default function XiaomaFab() {
 
   return (
     <>
-      <FloatButton
-        type="primary"
-        icon={<ThunderboltOutlined />}
-        tooltip="召唤小马"
-        onClick={() => setOpen(true)}
-        style={{ right: 28, bottom: 28 }}
-      />
       <Drawer
         title={
           <div className="flex items-center gap-2">
