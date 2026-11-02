@@ -15,13 +15,29 @@ const API = '/assistant/capabilities';
 
 type Tool = {
   name: string; service: string; resource: string; risk_max: string;
-  action_count: number; actions: { id: string; risk: string; method: string; path: string }[];
+  action_count: number;
+  actions: { id: string; risk: string; method: string; path: string; verify?: string }[];
   enabled: boolean; desc: string; title_zh: string; descr_zh: string; source: string;
 };
 type Skill = { name: string; version: string; desc: string; path: string; hash: string; enabled: boolean; updated_at: string; body_chars: number };
 type Binding = { id: number; subject: string; kind: string; target: string; allowed: boolean; note: string };
 
 const RISK_COLOR: Record<string, string> = { read: 'default', write: 'orange', destructive: 'red' };
+
+// 验证强度：能不能证明「这个写操作真的生效了」
+const VERIFY_COLOR: Record<string, string> = {
+  strong: 'green', medium: 'cyan', weak: 'gold', unverifiable: 'default', none: 'red'
+};
+const VERIFY_LABEL: Record<string, string> = {
+  strong: '强', medium: '中', weak: '弱', unverifiable: '不可验', none: '无规则'
+};
+const VERIFY_HINT: Record<string, string> = {
+  strong: '回查具体值/404，能证明生效',
+  medium: '用创建返回的 id 回查对象',
+  weak: '只确认接口 200，没证明结果对',
+  unverifiable: '接口没有可回查的状态（如容器内执行命令）',
+  none: '这个写操作没有验证规则'
+};
 
 function authHeader(): Record<string, string> {
   try {
@@ -283,15 +299,42 @@ export default function Capabilities() {
     },
     { title: '动作数', dataIndex: 'action_count', width: 90 },
     {
-      title: '动作（按风险着色）', dataIndex: 'actions',
+      title: '动作（按风险着色 · 括号里是验证强度）', dataIndex: 'actions',
       render: (acts: Tool['actions']) => (
         <Space size={4} wrap>
           {acts.slice(0, 8).map((a) => (
-            <Tag key={a.id} color={RISK_COLOR[a.risk]} className="!m-0 text-[11px]">{a.id}</Tag>
+            <Tooltip key={a.id} title={a.risk === 'read' ? '只读动作，不需要验证' : VERIFY_HINT[a.verify || 'none']}>
+              <Tag color={RISK_COLOR[a.risk]} className="!m-0 text-[11px]">
+                {a.id}
+                {a.risk !== 'read' && a.verify ? (
+                  <span className="ml-1 opacity-80">[{VERIFY_LABEL[a.verify] || a.verify}]</span>
+                ) : null}
+              </Tag>
+            </Tooltip>
           ))}
           {acts.length > 8 ? <span className="text-[11px] text-slate-400">+{acts.length - 8}</span> : null}
         </Space>
       )
+    },
+    {
+      title: '验证覆盖', dataIndex: 'actions', width: 150,
+      render: (acts: Tool['actions']) => {
+        const writes = acts.filter((a) => a.risk !== 'read');
+        if (!writes.length) return <span className="text-[11px] text-slate-400">只读工具</span>;
+        const count: Record<string, number> = {};
+        writes.forEach((a) => { const k = a.verify || 'none'; count[k] = (count[k] || 0) + 1; });
+        return (
+          <Space size={2} wrap>
+            {(['strong', 'medium', 'weak', 'unverifiable', 'none'] as const)
+              .filter((k) => count[k])
+              .map((k) => (
+                <Tooltip key={k} title={VERIFY_HINT[k]}>
+                  <Tag color={VERIFY_COLOR[k]} className="!m-0 text-[10px]">{VERIFY_LABEL[k]} {count[k]}</Tag>
+                </Tooltip>
+              ))}
+          </Space>
+        );
+      }
     },
     {
       title: '启用', dataIndex: 'enabled', width: 80,
