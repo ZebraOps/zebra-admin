@@ -1,0 +1,199 @@
+import { useEffect, useState } from 'react';
+import { Button, Card, Drawer, Empty, Form, Input, Modal, Popconfirm, Select, Space, Table, Tabs, Tag, message } from 'antd';
+
+/**
+ * 记忆：小马跨会话记住的东西 + 过去的对话记录。
+ * 这里能看见、能加、能删 —— 记忆不该是黑盒。
+ */
+
+const API = '/assistant/memory';
+
+function token(): string {
+  try {
+    const raw = localStorage.getItem('zebra_admin_token');
+    return raw ? (JSON.parse(raw) as string) : '';
+  } catch {
+    return '';
+  }
+}
+
+async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API}${path}`, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...(token() ? { Authorization: `Bearer ${token()}` } : {}), ...(init?.headers || {}) }
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const d = (body as any)?.detail;
+    throw new Error(typeof d === 'string' ? d : `HTTP ${res.status}`);
+  }
+  return (body?.data ?? body) as T;
+}
+
+type Memory = { id: number; kind: string; content: string; source: string; hits: number; updated_at: string };
+type Session = { id: number; title: string; created_at: string; message_count?: number };
+
+const KIND: Record<string, [string, string]> = {
+  fact: ['事实', 'blue'],
+  preference: ['偏好', 'purple'],
+  decision: ['决定', 'orange'],
+  habit: ['习惯', 'green']
+};
+
+export default function MemoryPage() {
+  const [items, setItems] = useState<Memory[]>([]);
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [msgs, setMsgs] = useState<{ role: string; content: string; created_at: string }[] | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [form] = Form.useForm();
+  const [loading, setLoading] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [m, s] = await Promise.all([
+        api<{ items: Memory[] }>(''),
+        api<{ items: Session[] }>('/sessions')
+      ]);
+      setItems(m.items || []);
+      setSessions(s.items || []);
+    } catch (e: any) {
+      message.error(e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { void load(); }, []);
+
+  const openSession = async (id: number) => {
+    try {
+      const r = await api<{ items: any[] }>(`/sessions/${id}`);
+      setMsgs(r.items || []);
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
+  const add = async () => {
+    const v = await form.validateFields();
+    try {
+      await api('', { method: 'POST', body: JSON.stringify(v) });
+      message.success('已记住');
+      setAdding(false);
+      form.resetFields();
+      await load();
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
+  const remove = async (id: number) => {
+    try {
+      await api(`/${id}`, { method: 'DELETE' });
+      await load();
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
+  return (
+    <div className="p-4">
+      <Card title="记忆" loading={loading}>
+        <Tabs
+          items={[
+            {
+              key: 'memory',
+              label: `记住的事 (${items.length})`,
+              children: (
+                <>
+                  <div className="mb-3 flex items-center justify-between">
+                    <div className="text-xs text-slate-500">
+                      这些内容会在每次对话时注入给小马。模型可以自己记（调用 remember），你也可以在这里增删。
+                    </div>
+                    <Button type="primary" onClick={() => { form.resetFields(); setAdding(true); }}>新增记忆</Button>
+                  </div>
+                  <Table
+                    rowKey="id" size="small" dataSource={items} pagination={false}
+                    columns={[
+                      { title: '类型', dataIndex: 'kind', width: 90,
+                        render: (v: string) => {
+                          const [label, color] = KIND[v] || [v, 'default'];
+                          return <Tag color={color}>{label}</Tag>;
+                        } },
+                      { title: '内容', dataIndex: 'content' },
+                      { title: '来源', dataIndex: 'source', width: 80,
+                        render: (v: string) => <Tag>{v === 'page' ? '手动' : '模型'}</Tag> },
+                      { title: '命中', dataIndex: 'hits', width: 70 },
+                      { title: '更新时间', dataIndex: 'updated_at', width: 160,
+                        render: (v: string) => <span className="text-xs text-slate-500">{String(v).slice(0, 19).replace('T', ' ')}</span> },
+                      { title: '操作', width: 80,
+                        render: (_: unknown, r: Memory) => (
+                          <Popconfirm title="删掉这条记忆？" okText="删除" cancelText="取消" onConfirm={() => void remove(r.id)}>
+                            <Button size="small" danger>删除</Button>
+                          </Popconfirm>
+                        ) }
+                    ]}
+                  />
+                </>
+              )
+            },
+            {
+              key: 'sessions',
+              label: `对话记录 (${sessions.length})`,
+              children: (
+                <Table
+                  rowKey="id" size="small" dataSource={sessions} pagination={false}
+                  columns={[
+                    { title: '#', dataIndex: 'id', width: 70 },
+                    { title: '标题', dataIndex: 'title', render: (v: string) => v || '（未命名）' },
+                    { title: '时间', dataIndex: 'created_at', width: 170,
+                      render: (v: string) => <span className="text-xs text-slate-500">{String(v).slice(0, 19).replace('T', ' ')}</span> },
+                    { title: '操作', width: 90,
+                      render: (_: unknown, r: Session) => <Button size="small" onClick={() => void openSession(r.id)}>查看</Button> }
+                  ]}
+                />
+              )
+            }
+          ]}
+        />
+      </Card>
+
+      {adding && (
+        <Modal title="新增记忆" open onCancel={() => setAdding(false)} onOk={() => void add()} okText="保存">
+          <Form form={form} layout="vertical" className="mt-2">
+            <Form.Item name="kind" label="类型" initialValue="fact">
+              <Select options={[
+                { value: 'fact', label: '事实（环境、id、名称）' },
+                { value: 'preference', label: '偏好（怎么回答、什么不做）' },
+                { value: 'decision', label: '决定（定过的方案）' },
+                { value: 'habit', label: '习惯（常做的事）' }
+              ]} />
+            </Form.Item>
+            <Form.Item name="content" label="内容（一句话，具体到能直接用）" rules={[{ required: true }]}>
+              <Input.TextArea rows={3} maxLength={500} showCount />
+            </Form.Item>
+          </Form>
+        </Modal>
+      )}
+
+      {msgs && (
+        <Drawer open width={640} title="对话记录" onClose={() => setMsgs(null)}>
+          {msgs.length === 0 ? <Empty /> : (
+            <div className="space-y-3">
+              {msgs.map((m, i) => (
+                <div key={i} className={m.role === 'user' ? 'text-right' : ''}>
+                  <div className={`inline-block max-w-[92%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm ${
+                    m.role === 'user' ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-800'}`}>
+                    {m.content}
+                  </div>
+                  <div className="mt-1 text-[11px] text-slate-400">{String(m.created_at).slice(0, 19).replace('T', ' ')}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Drawer>
+      )}
+    </div>
+  );
+}
