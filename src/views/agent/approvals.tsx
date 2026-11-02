@@ -34,6 +34,7 @@ type Approval = {
   id: number; created_at: string; tool: string; action: string; perm: string; risk: string;
   args: any; pre_state: any; status: string; requested_by: string; decided_by: string;
   origin: string; verify_status: string | null; executed_at: string; error: string;
+  session_id: number | null;
 };
 
 const STATUS: Record<string, [string, string]> = {
@@ -80,9 +81,61 @@ export default function Approvals() {
         body: JSON.stringify({ approve, by: 'admin' })
       });
       message.success(approve ? '已批准' : '已驳回');
+      if (approve) {
+        await resume(row);
+      }
+      setTab(approve ? 'executed' : 'pending');   // 批准后不要停在待审批（用户会以为丢了）
       await load();
     } catch (e: any) {
       message.error(e.message);
+    }
+  };
+
+  // 批准后自动把小马叫回来执行；否则写入会永远停在 approved
+  const resume = async (row: Approval) => {
+    if (!row.session_id) {
+      message.warning({ content: '这张审批单没有关联会话（旧数据），请到小马对话框里说：审批单 ' + row.id + ' 已批准，请执行', duration: 8 });
+      return;
+    }
+    const key = `resume-${row.id}`;
+    message.loading({ content: '已批准，正在让小马执行…', key, duration: 0 });
+    try {
+      const res = await fetch('/assistant/resume', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token() ? { Authorization: `Bearer ${token()}` } : {}) },
+        body: JSON.stringify({ session_id: row.session_id, approval_id: row.id })
+      });
+      if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      let answer = '';
+      let evt = '';
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const chunks = buf.split('
+
+');
+        buf = chunks.pop() || '';
+        for (const chunk of chunks) {
+          for (const line of chunk.split('
+')) {
+            if (line.startsWith('event:')) evt = line.slice(6).trim();
+            else if (line.startsWith('data:')) {
+              const data = JSON.parse(line.slice(5).trim() || '{}');
+              if (evt === 'answer') answer = data.content || '';
+              if (evt === 'error') answer = `执行失败：${data.detail}`;
+            }
+          }
+        }
+      }
+      message.success({ content: '小马已执行，详情见下方表格与对话记录', key, duration: 5 });
+      if (answer) message.info({ content: answer.slice(0, 160).replace(/
+/g, ' '), duration: 8 });
+    } catch (e: any) {
+      message.error({ content: `自动执行失败：${e.message}（可到小马对话框里手动让它继续）`, key, duration: 8 });
     }
   };
 
