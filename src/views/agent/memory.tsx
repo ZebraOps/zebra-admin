@@ -88,6 +88,16 @@ export default function MemoryPage() {
     }
   };
 
+  const prune = async () => {
+    try {
+      const r = await api<{ deleted: number }>('/prune', { method: 'POST' });
+      message.success(`已清理 ${r.deleted} 条`);
+      await load();
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
   const remove = async (id: number) => {
     try {
       await api(`/${id}`, { method: 'DELETE' });
@@ -111,7 +121,17 @@ export default function MemoryPage() {
                     <div className="text-xs text-slate-500">
                       这些内容会在每次对话时注入给小马。模型可以自己记（调用 remember），你也可以在这里增删。
                     </div>
-                    <Button type="primary" onClick={() => { form.resetFields(); setAdding(true); }}>新增记忆</Button>
+                    <Space>
+                      <Popconfirm
+                        title="按「命中次数 / 是否手写 / 新旧」淘汰最没用的记忆？"
+                        description="手写的记忆权重更高，不容易被删；手动删的不会回来。"
+                        okText="清理" cancelText="取消"
+                        onConfirm={() => void prune()}
+                      >
+                        <Button>清理过期记忆</Button>
+                      </Popconfirm>
+                      <Button type="primary" onClick={() => { form.resetFields(); setAdding(true); }}>新增记忆</Button>
+                    </Space>
                   </div>
                   <Table
                     rowKey="id" size="small" dataSource={items} pagination={false}
