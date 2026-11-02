@@ -97,7 +97,8 @@ export default function Capabilities() {
         const r = await fetch('/rbac/roles?page=1&page_size=200', { headers: h }).then((x) => x.json());
         setRoles(((r?.data?.records) || []).map((x: any) => ({
           value: String(x.role_name),
-          label: `${x.role_name}${x.role_desc ? ' · ' + x.role_desc.slice(0, 20) : ''}`
+          label: String(x.role_name),
+          title: x.role_desc || ''
         })));
       } catch { /* 同上 */ }
     })();
@@ -185,6 +186,20 @@ export default function Capabilities() {
       message.error(e.message);
     }
   };
+
+  const subjectLabel = useCallback((subject: string) => {
+    const [kind, ...rest] = subject.split(':');
+    const key = rest.join(':');
+    if (kind === 'user') {
+      const hit = users.find((u) => u.value === key);
+      return hit ? hit.label : `用户 #${key}`;
+    }
+    if (kind === 'role') {
+      const hit = roles.find((r) => r.value === key);
+      return `${hit ? hit.label : key}（角色）`;
+    }
+    return subject;
+  }, [users, roles]);
 
   const bindable = useMemo(
     () => [...tools.map((t) => ({ value: t.name, label: `工具 · ${t.name}` })),
@@ -303,8 +318,13 @@ export default function Capabilities() {
                   <Table
                     size="small" rowKey="id" dataSource={bindings} pagination={false}
                     columns={[
-                      { title: '主体', dataIndex: 'subject', width: 220,
-                        render: (v: string) => <span className="font-mono text-xs">{v}</span> },
+                      { title: '主体', dataIndex: 'subject', width: 260,
+                        render: (v: string) => (
+                          <div>
+                            <div className="text-xs text-slate-800">{subjectLabel(v)}</div>
+                            <div className="font-mono text-[11px] text-slate-400">{v}</div>
+                          </div>
+                        ) },
                       { title: '类型', dataIndex: 'kind', width: 90,
                         render: (v: string) => <Tag color={v === 'tool' ? 'blue' : 'purple'}>{v}</Tag> },
                       { title: '目标', dataIndex: 'target', render: (v: string) => <span className="font-mono text-xs">{v}</span> },
