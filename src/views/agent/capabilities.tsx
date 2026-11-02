@@ -55,6 +55,12 @@ export default function Capabilities() {
   const [form] = Form.useForm();
   const [toolForm] = Form.useForm();
   const [skillForm] = Form.useForm();
+  const [users, setUsers] = useState<{ value: string; label: string }[]>([]);
+  const [roles, setRoles] = useState<{ value: string; label: string }[]>([]);
+  const [subjectKind, setSubjectKind] = useState<'user' | 'role'>('user');
+  const [manualSubject, setManualSubject] = useState(false);
+  const subjectValue = Form.useWatch('subjectValue', form);
+  const subjectRaw = Form.useWatch('subjectRaw', form);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -75,6 +81,27 @@ export default function Capabilities() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  // 主体下拉的候选：用户来自 RBAC /rbac/users，角色来自 /rbac/roles
+  useEffect(() => {
+    const h = authHeader();
+    void (async () => {
+      try {
+        const u = await fetch('/rbac/users?page=1&page_size=200', { headers: h }).then((r) => r.json());
+        setUsers(((u?.data?.records) || []).map((x: any) => ({
+          value: String(x.user_id),
+          label: `${x.nickname || x.username}（${x.username} · #${x.user_id}）`
+        })));
+      } catch { /* 拉不到就退回手动输入 */ }
+      try {
+        const r = await fetch('/rbac/roles?page=1&page_size=200', { headers: h }).then((x) => x.json());
+        setRoles(((r?.data?.records) || []).map((x: any) => ({
+          value: String(x.role_name),
+          label: `${x.role_name}${x.role_desc ? ' · ' + x.role_desc.slice(0, 20) : ''}`
+        })));
+      } catch { /* 同上 */ }
+    })();
+  }, []);
 
   const sync = async () => {
     setSyncing(true);
@@ -110,8 +137,13 @@ export default function Capabilities() {
 
   const addBinding = async () => {
     const v = await form.validateFields();
+    const subject = manualSubject ? v.subjectRaw : `${subjectKind}:${v.subjectValue}`;
+    if (!subject || subject.endsWith(':')) {
+      message.error('请选择主体');
+      return;
+    }
     try {
-      await jsonFetch('/bindings', { method: 'POST', body: JSON.stringify(v) });
+      await jsonFetch('/bindings', { method: 'POST', body: JSON.stringify({ ...v, subject, subjectValue: undefined, subjectRaw: undefined }) });
       message.success('绑定已保存');
       setAdding(false);
       form.resetFields();
@@ -361,10 +393,36 @@ export default function Capabilities() {
       {adding && (
         <Modal title="新增绑定" open onCancel={() => setAdding(false)} onOk={() => void addBinding()} okText="保存">
           <Form form={form} layout="vertical" className="mt-3">
-            <Form.Item name="subject" label="主体" rules={[{ required: true }]}
-                       tooltip="user:<用户 sub> 或 role:<角色名>；用户 sub 可在 RBAC 用户页查">
-              <Input placeholder="user:1 或 role:运维" />
+            <Form.Item label="主体类型" required>
+              <Select
+                value={subjectKind}
+                onChange={(k) => { setSubjectKind(k); form.setFieldsValue({ subjectValue: undefined }); }}
+                options={[{ value: 'user', label: '用户（按人授权）' }, { value: 'role', label: '角色（按角色授权）' }]}
+              />
             </Form.Item>
+
+            {manualSubject ? (
+              <Form.Item name="subjectRaw" label="主体（手动输入）" rules={[{ required: true }]}
+                         tooltip="格式：user:<用户ID> 或 role:<角色名>">
+                <Input placeholder="user:2 或 role:agent-mcp" />
+              </Form.Item>
+            ) : (
+              <Form.Item name="subjectValue" label={subjectKind === 'user' ? '选择用户' : '选择角色'}
+                         rules={[{ required: true, message: '请选择' }]}>
+                <Select
+                  showSearch
+                  allowClear
+                  placeholder={subjectKind === 'user' ? '按昵称/用户名搜索' : '选择角色'}
+                  optionFilterProp="label"
+                  options={subjectKind === 'user' ? users : roles}
+                  notFoundContent={subjectKind === 'user' ? '没拉到用户列表' : '没拉到角色列表'}
+                />
+              </Form.Item>
+            )}
+            <div className="-mt-2 mb-3 text-[11px] text-slate-400">
+              选不到？<a onClick={() => setManualSubject(!manualSubject)}>{manualSubject ? '用下拉选择' : '手动输入'}</a>
+              ｜ 生成的绑定主体：<code>{manualSubject ? (subjectRaw || '…') : `${subjectKind}:${subjectValue || '…'}`}</code>
+            </div>
             <Form.Item name="kind" label="类型" rules={[{ required: true }]} initialValue="tool">
               <Select options={[{ value: 'tool', label: '工具' }, { value: 'skill', label: '技能' }]} />
             </Form.Item>
