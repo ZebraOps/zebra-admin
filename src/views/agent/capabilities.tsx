@@ -60,6 +60,7 @@ export default function Capabilities() {
   const [subjectKind, setSubjectKind] = useState<'user' | 'role'>('user');
   const [manualSubject, setManualSubject] = useState(false);
   const [editingSkill, setEditingSkill] = useState<(Skill & { body: string }) | null>(null);
+  const [history, setHistory] = useState<{ id: number; version: string; desc: string; chars: number; saved_at: string; action: string; note: string }[] | null>(null);
   const [skillEditForm] = Form.useForm();
   const subjectValue = Form.useWatch('subjectValue', form);
   const subjectRaw = Form.useWatch('subjectRaw', form);
@@ -161,6 +162,29 @@ export default function Capabilities() {
       const detail = await jsonFetch<Skill & { body: string }>(`/skills/${row.name}`);
       setEditingSkill(detail);
       skillEditForm.setFieldsValue({ desc: detail.desc, version: detail.version, body: detail.body });
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
+  const openHistory = async (name: string) => {
+    try {
+      const r = await jsonFetch<{ items: any[] }>(`/skills/${name}/history`);
+      setHistory(r.items || []);
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
+  const rollback = async (name: string, id: number) => {
+    try {
+      await jsonFetch(`/skills/${name}/history/${id}/rollback`, { method: 'POST' });
+      message.success(`已回退到 #${id}`);
+      const detail = await jsonFetch<Skill & { body: string }>(`/skills/${name}`);
+      setEditingSkill(detail);
+      skillEditForm.setFieldsValue({ desc: detail.desc, version: detail.version, body: detail.body });
+      await openHistory(name);
+      await load();
     } catch (e: any) {
       message.error(e.message);
     }
@@ -376,7 +400,15 @@ export default function Capabilities() {
 
       {editingSkill && (
         <Modal title={`编辑技能 · ${editingSkill.name}`} open width={900}
-               onCancel={() => setEditingSkill(null)} onOk={() => void saveSkill()} okText="保存到数据库">
+               onCancel={() => { setEditingSkill(null); setHistory(null); }}
+               onOk={() => void saveSkill()} okText="保存到数据库"
+               footer={(_, { OkBtn, CancelBtn }) => (
+                 <>
+                   <Button onClick={() => void openHistory(editingSkill.name)}>历史版本</Button>
+                   <CancelBtn />
+                   <OkBtn />
+                 </>
+               )}>
           <Form form={skillEditForm} layout="vertical" className="mt-2">
             <div className="grid grid-cols-2 gap-3">
               <Form.Item name="desc" label="一句话说明（模型靠它判断何时使用）" rules={[{ required: true }]}>
@@ -390,6 +422,42 @@ export default function Capabilities() {
               <MarkdownEditor rows={14} />
             </Form.Item>
           </Form>
+        </Modal>
+      )}
+
+      {history !== null && editingSkill && (
+        <Modal title={`历史版本 · ${editingSkill.name}`} open width={720} footer={null}
+               onCancel={() => setHistory(null)}>
+          {history.length === 0 ? (
+            <div className="py-6 text-center text-sm text-slate-400">这个技能还没有历史版本</div>
+          ) : (
+            <Table
+              rowKey="id" size="small" pagination={false} dataSource={history}
+              columns={[
+                { title: '#', dataIndex: 'id', width: 60 },
+                { title: '动作', dataIndex: 'action', width: 90,
+                  render: (v: string) => {
+                    const map: Record<string, [string, string]> = {
+                      create: ['新建', 'blue'], save: ['保存', 'green'], rollback: ['回退', 'orange'],
+                    };
+                    const [label, color] = map[v] || [v, 'default'];
+                    return <Tag color={color}>{label}</Tag>;
+                  } },
+                { title: '版本', dataIndex: 'version', width: 80 },
+                { title: '正文', dataIndex: 'chars', width: 90, render: (v: number) => `${v} 字符` },
+                { title: '时间', dataIndex: 'saved_at', width: 160,
+                  render: (v: string) => <span className="text-xs text-slate-500">{v.slice(0, 19).replace('T', ' ')}</span> },
+                { title: '备注', dataIndex: 'note', ellipsis: true },
+                { title: '操作', width: 90,
+                  render: (_: unknown, row: any) => (
+                    <Popconfirm title={`回退到 #${row.id}？`} okText="回退" cancelText="取消"
+                                onConfirm={() => void rollback(editingSkill.name, row.id)}>
+                      <Button size="small">回退</Button>
+                    </Popconfirm>
+                  ) },
+              ]}
+            />
+          )}
         </Modal>
       )}
 
