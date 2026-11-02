@@ -74,6 +74,20 @@ src/
 └── App.tsx
 ```
 
+## 🧭 在 ZebraOps 中的位置
+
+平台的唯一前端。所有页面都走网关拿数据（`VITE_API_BASE` 指向网关，不是直连后端服务）。
+
+**业务页**：用户 / 角色 / 权限点 / 菜单 / 组织 / 岗位 / 发布中心（仓库、应用、环境、模板、部署）/ 镜像仓库 / K8s 集群 / 机器。
+
+**AI 页**（`/agent/*`）：事件台、审批台、能力管理、模型配置、MCP 服务器、记忆。
+
+**小马入口**：右上角机器人图标，全局抽屉，任何页面都能召唤；对话里可开「写模式」，写操作会走审批台。
+
+> 视觉规范见仓库根目录 [`DESIGN.md`](./DESIGN.md)：配色、字阶、间距、表格密度、Do's & Don'ts、Known Gaps。
+
+---
+
 ## 🚀 快速开始
 
 **环境要求：** Node.js ≥ 20，pnpm ≥ 9
@@ -267,3 +281,55 @@ export const staticComponents: StaticComponent[] = [
 ## �📄 License
 
 [MIT](./LICENSE)
+
+## 🧪 测试与质量现状
+
+- `npx tsc --noEmit` 必须为 0 错误（CI 前置条件）。
+- **无单元测试 / 无 E2E**。UI 改动靠截图比对 + CDP 脚本驱动真实浏览器验证。
+- 改完前端**必须**：① `tsc` 通过；② 拉一次 Vite 模块 URL 确认 200（`curl -o /dev/null -w "%{http_code}" http://127.0.0.1:4120/src/views/...`）；③ 截图看行高。
+
+> 教训：`tsc` 通过 ≠ Vite 能编译。用脚本生成 `.tsx` 时 `\n` 会被转义成真实换行，报 `Unterminated string constant`；源码一律用编辑器/patch 直接写。
+
+## ⚠️ 已知限制
+
+- **无自动化测试**，回归靠手工。
+- **表格无虚拟滚动**：单页几千行会卡。
+- **移动端只保证「能看、能滚」**，交互未适配。
+- **暗色模式已过对比度校验**（主要页），但图表配色未纳入体系。
+
+---
+
+## 🔐 凭据与配置
+
+本仓库**不含任何真实凭据**：
+
+- `.env` / `deploy/local/stack.env` 已从版本库移除并加入 `.gitignore`，只保留 `.env.example` / `stack.env.example` 模板。
+- 配置文件（`config/configs.yaml`）中的 `DatabaseURL`、`JWTSecret`、`JenkinsPass`、`GitLabToken`、`redis.password` 等字段已清空，一律由环境变量注入。
+- 需要本地运行时：`cp .env.example .env` 后填自己的值。
+
+| 变量 | 用途 |
+|---|---|
+| `SECRET_KEY` / `ZEBRA_GW_APP_JWTSECRET` | JWT 签名密钥，RBAC 与 Gateway 必须一致 |
+| `PG_*` / `ZEBRA_APP_DATABASEURL` | PostgreSQL 连接 |
+| `ZEBRA_APP_JENKINSPASS`、`ZEBRA_APP_GITLABTOKEN` | 外部系统凭据 |
+
+> 历史提交里可能仍残留早期明文口令。仓库为私有，但**建议轮换** Jenkins / GitLab / PG 口令，并把轮换后的值只放在本地 `.env`。
+
+## 🔗 相关仓库
+
+平台按仓库拆分，均托管在私有 GitLab（ZebraOps 组）：
+
+| 仓库 | 角色 |
+|---|---|
+| [ZebraAdmin](https://gitlab.com/zebra-ops/zebra-admin) | 前端控制台 |
+| [ZebraGateway](https://gitlab.com/zebra-ops/zebra-gateway) | API 网关（鉴权 + 反向代理） |
+| [ZebraRBAC](https://gitlab.com/zebra-ops/zebra-rbac) | 身份与权限中心 |
+| [ZebraCICD](https://gitlab.com/zebra-ops/zebra-cicd) | 发布 / K8s 执行中枢 |
+| [ZebraRAG](https://gitlab.com/zebra-ops/zebra-rag) | 知识库与检索 |
+| [ZebraAgent](https://gitlab.com/zebra-ops/zebra-agent) | AI 层：MCP 工具面 + 小马助手 |
+
+## 📚 文档
+
+- 设计系统与前端规范：`DESIGN.md`
+- 平台总览、AI Native 改造记录、运维手册：Notion「ZebraOps」空间
+- 本机落地笔记（含踩坑记录）：Obsidian vault `NumaStudio/300_Engineering/zebra-ops/`
