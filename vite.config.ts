@@ -34,6 +34,11 @@ export default defineConfig(({ mode }) => {
           target: env.VITE_BASE_URL,
           changeOrigin: true
         },
+        // 小马（平台内置助手）—— 独立进程 4126
+        '/assistant': {
+          target: 'http://127.0.0.1:4126',
+          changeOrigin: true
+        },
         // 控制面 API（incident / 审批 / 审计）：页面调 /agent/api/* → 本机 4125
         '/agent/api': {
           target: 'http://127.0.0.1:4125',

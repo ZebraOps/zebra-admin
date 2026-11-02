@@ -9,6 +9,7 @@ const GlobalSider = lazy(() => import('./components/GlobalSider'));
 const GlobalTab = lazy(() => import('./components/GlobalTab'));
 const GlobalBreadcrumb = lazy(() => import('./components/GlobalBreadcrumb'));
 const ThemeDrawer = lazy(() => import('./components/ThemeDrawer'));
+const XiaomaFab = lazy(() => import('@/components/XiaomaFab'));
 
 export default function BaseLayout() {
   const { siderCollapsed, setSiderCollapsed, reloadFlag, isMobile, setIsMobile, mobileSiderOpen, setMobileSiderOpen, themeDrawerVisible } = useAppStore();
@@ -132,6 +133,9 @@ export default function BaseLayout() {
           <ThemeDrawer />
         </Suspense>
       )}
+      <Suspense fallback={null}>
+        <XiaomaFab />
+      </Suspense>
     </>
   );
 }
