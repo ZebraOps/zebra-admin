@@ -23,6 +23,16 @@ export const staticMenus: MenuNode[] = [
     ]
   },
   {
+    key: 'agent',
+    label: 'AI 运维',
+    icon: 'mdi:robot-outline',
+    path: '/agent',
+    order: 2,
+    children: [
+      { key: 'agent_console', label: '事件台', icon: 'mdi:timeline-clock-outline', path: '/agent/console' }
+    ]
+  },
+  {
     key: 'permission',
     label: 'route.permission',
     icon: 'ic:baseline-lock-person',
