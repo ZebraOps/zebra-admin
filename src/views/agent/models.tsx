@@ -17,7 +17,8 @@ const API = '/assistant/models';
 
 type Model = {
   id: number; provider: string; model: string; base_url: string; key_masked: string;
-  cost_in: number; cost_out: number; max_tokens: number; enabled: boolean; is_default: boolean;
+  cost_in: number; cost_out: number; cost_cache_in: number; max_tokens: number;
+  enabled: boolean; is_default: boolean; peak_pricing: boolean;
 };
 
 const PRESETS: Record<string, { base_url: string; hint: string }> = {
@@ -76,7 +77,10 @@ export default function ModelSettings() {
 
   const openNew = () => {
     form.resetFields();
-    form.setFieldsValue({ provider: 'deepseek', base_url: PRESETS.deepseek.base_url, max_tokens: 2048, cost_in: 0, cost_out: 0 });
+    form.setFieldsValue({
+      provider: 'deepseek', base_url: PRESETS.deepseek.base_url, max_tokens: 2048,
+      cost_in: 0, cost_out: 0, cost_cache_in: 0, peak_pricing: true
+    });
     setEditing('new');
   };
 
@@ -171,9 +175,15 @@ export default function ModelSettings() {
       render: (v: string) => (v ? <span className="font-mono text-xs">{v}</span> : <span className="text-slate-400">无需</span>)
     },
     {
-      title: '成本（元/1K）', width: 140,
+      title: '成本（元/1K）', width: 210,
       render: (_: unknown, row: Model) => (
-        <span className="text-xs text-slate-500">入 {row.cost_in} ／ 出 {row.cost_out}</span>
+        <div className="text-xs text-slate-500">
+          <div>入（未命中）{row.cost_in} ／ 入（命中）{row.cost_cache_in}</div>
+          <div>
+            出 {row.cost_out}
+            {row.peak_pricing ? <Tag className="ml-1" color="orange">峰谷计价</Tag> : null}
+          </div>
+        </div>
       )
     },
     {
@@ -277,17 +287,28 @@ export default function ModelSettings() {
           >
             <Input.Password placeholder="sk-..." autoComplete="new-password" />
           </Form.Item>
-          <div className="grid grid-cols-3 gap-3">
-            <Form.Item name="cost_in" label="输入成本（元/1K）">
-              <InputNumber min={0} step={0.001} style={{ width: '100%' }} />
+          <div className="grid grid-cols-2 gap-3">
+            <Form.Item name="cost_in" label="输入 · 缓存未命中（元/1K）" tooltip="DeepSeek 高峰价 2 元/百万 = 0.002">
+              <InputNumber min={0} step={0.0001} style={{ width: '100%' }} />
             </Form.Item>
-            <Form.Item name="cost_out" label="输出成本（元/1K）">
+            <Form.Item name="cost_cache_in" label="输入 · 缓存命中（元/1K）" tooltip="DeepSeek 高峰价 0.04 元/百万 = 0.00004">
+              <InputNumber min={0} step={0.00001} style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="cost_out" label="输出（元/1K）" tooltip="DeepSeek 高峰价 8 元/百万 = 0.008；含思考 token">
               <InputNumber min={0} step={0.001} style={{ width: '100%' }} />
             </Form.Item>
             <Form.Item name="max_tokens" label="max_tokens">
               <InputNumber min={64} max={32768} style={{ width: '100%' }} />
             </Form.Item>
           </div>
+          <Form.Item
+            name="peak_pricing"
+            label="峰谷计价（存的是高峰价，空闲时段自动打对折）"
+            valuePropName="checked"
+            tooltip="DeepSeek：周一至五 9-12、14-18 为高峰；其余时段半价（法定节假日未内置日历，会按高峰算）"
+          >
+            <Switch />
+          </Form.Item>
         </Form>
       </Modal>
       )}
