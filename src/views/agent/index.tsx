@@ -24,8 +24,19 @@ type ToolCall = {
   verify_status: string | null; approval_id: number | null; rollback_of: number | null;
 };
 
+// 控制面 API 复用 RBAC 的 JWT：从本地存储取 token 带上 Authorization
+function authHeader(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem('zebra_admin_token');
+    const token = raw ? (JSON.parse(raw) as string) : '';
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
 async function get<T>(path: string): Promise<T> {
-  const r = await fetch(`${API}${path}`);
+  const r = await fetch(`${API}${path}`, { headers: authHeader() });
   if (!r.ok) throw new Error(`${path} → ${r.status}`);
   return r.json() as Promise<T>;
 }
@@ -106,7 +117,7 @@ export default function AgentConsole() {
     try {
       const r = await fetch(`${API}/approvals/${id}/decide`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        headers: { 'Content-Type': 'application/json; charset=utf-8', ...authHeader() },
         body: JSON.stringify({ approve, by: 'page' })
       });
       const body = await r.json();
