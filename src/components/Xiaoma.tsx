@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge, Button, Drawer, Empty, Input, Spin, Tag, message } from 'antd';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { CloseOutlined, SendOutlined } from '@ant-design/icons';
 
 import { useXiaomaStore } from '@/store/xiaoma';
@@ -117,11 +119,30 @@ export default function Xiaoma() {
                 {msgs.map((m, i) => (
                   <div key={i} className={m.role === 'user' ? 'self-end max-w-[85%]' : 'self-start max-w-[92%]'}>
                     <div
-                      className={`whitespace-pre-wrap rounded-lg px-3 py-2 text-sm ${
-                        m.role === 'user' ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-800'
+                      className={`rounded-lg px-3 py-2 text-sm ${
+                        m.role === 'user' ? 'whitespace-pre-wrap bg-teal-600 text-white' : 'zb-markdown bg-slate-100 text-slate-800'
                       }`}
                     >
-                      {m.content}
+                      {m.role === 'user' ? m.content : (
+                        <ReactMarkdown
+                          remarkPlugins={[remarkGfm]}
+                          components={{
+                            table: (props) => (
+                              <div className="my-2 overflow-x-auto">
+                                <table className="w-full border-collapse text-[13px]" {...props} />
+                              </div>
+                            ),
+                            th: (props) => <th className="border border-slate-300 bg-slate-200 px-2 py-1 text-left" {...props} />,
+                            td: (props) => <td className="border border-slate-300 px-2 py-1 align-top" {...props} />,
+                            code: (props) => <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[12px]" {...props} />,
+                            p: (props) => <p className="my-1" {...props} />,
+                            ul: (props) => <ul className="my-1 list-disc pl-5" {...props} />,
+                            ol: (props) => <ol className="my-1 list-decimal pl-5" {...props} />
+                          }}
+                        >
+                          {m.content}
+                        </ReactMarkdown>
+                      )}
                     </div>
                   </div>
                 ))}
