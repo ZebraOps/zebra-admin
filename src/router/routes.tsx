@@ -41,6 +41,7 @@ const PublishContainerLinux = lazy(() => import('@/views/publish/container/linux
 
 // AI 运维（agent 控制面）
 const AgentConsole = lazy(() => import('@/views/agent'));
+const AgentModels = lazy(() => import('@/views/agent/models'));
 
 // Gateway module
 const GatewayRoutes = lazy(() => import('@/views/gateway/routes'));
@@ -88,6 +89,7 @@ const routeConfig: RouteObject[] = [
       { path: '/publish/container/linux', element: <RouteOutlet><PublishContainerLinux /></RouteOutlet> },
       // AI 运维
       { path: '/agent/console', element: <RouteOutlet><AgentConsole /></RouteOutlet> },
+      { path: '/agent/models', element: <RouteOutlet><AgentModels /></RouteOutlet> },
       // Gateway
       { path: '/gateway/routes', element: <RouteOutlet><GatewayRoutes /></RouteOutlet> },
       { path: '/gateway/whitelist', element: <RouteOutlet><GatewayWhitelist /></RouteOutlet> }

@@ -1,0 +1,294 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Alert, Button, Card, Form, Input, InputNumber, Modal, Popconfirm, Select, Space,
+  Switch, Table, Tag, Tooltip, message
+} from 'antd';
+import {
+  ApiOutlined, CheckCircleOutlined, DeleteOutlined, EditOutlined, PlusOutlined,
+  ReloadOutlined, StarOutlined
+} from '@ant-design/icons';
+
+/**
+ * 模型配置页：填 provider / base_url / key，点「测试连接」真调一次。
+ * key 只写不读——列表里永远是掩码。
+ */
+
+const API = '/assistant/models';
+
+type Model = {
+  id: number; provider: string; model: string; base_url: string; key_masked: string;
+  cost_in: number; cost_out: number; max_tokens: number; enabled: boolean; is_default: boolean;
+};
+
+const PRESETS: Record<string, { base_url: string; hint: string }> = {
+  deepseek: { base_url: 'https://api.deepseek.com/v1', hint: 'deepseek-chat / deepseek-reasoner' },
+  openai: { base_url: 'https://api.openai.com/v1', hint: 'gpt-4o-mini / gpt-4.1' },
+  qwen: { base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1', hint: 'qwen-plus / qwen-max' },
+  lkeap: { base_url: 'https://api.lkeap.cloud.tencent.com/coding/v3', hint: 'glm-5 / kimi-k2.5' },
+  ollama: { base_url: 'http://127.0.0.1:11434/v1', hint: 'qwen2.5:7b（key 随便填）' },
+  stub: { base_url: 'http://127.0.0.1:4199/v1', hint: '本地桩，用于验证链路' },
+  custom: { base_url: '', hint: '任何 OpenAI 兼容端点' }
+};
+
+function authHeader(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem('zebra_admin_token');
+    const token = raw ? (JSON.parse(raw) as string) : '';
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
+async function jsonFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const r = await fetch(`${API}${path}`, {
+    ...init,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', ...authHeader(), ...(init.headers || {}) }
+  });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((body as any)?.detail || `HTTP ${r.status}`);
+  return body as T;
+}
+
+export default function ModelSettings() {
+  const [rows, setRows] = useState<Model[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState<Model | 'new' | null>(null);
+  const [testing, setTesting] = useState<number | null>(null);
+  const [testResult, setTestResult] = useState<Record<number, any>>({});
+  const [form] = Form.useForm();
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await jsonFetch<{ items: Model[] }>('');
+      setRows(data.items || []);
+    } catch (e: any) {
+      message.error(`加载失败：${e.message}`);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const provider = Form.useWatch('provider', form);
+
+  const openNew = () => {
+    form.resetFields();
+    form.setFieldsValue({ provider: 'deepseek', base_url: PRESETS.deepseek.base_url, max_tokens: 2048, cost_in: 0, cost_out: 0 });
+    setEditing('new');
+  };
+
+  const openEdit = (row: Model) => {
+    form.setFieldsValue({ ...row, api_key: '' });
+    setEditing(row);
+  };
+
+  const submit = async () => {
+    const values = await form.validateFields();
+    try {
+      if (editing === 'new') {
+        await jsonFetch('', { method: 'POST', body: JSON.stringify(values) });
+        message.success('已新增，点「测试连接」验证一下');
+      } else if (editing) {
+        const patch: Record<string, any> = { ...values };
+        if (!patch.api_key) delete patch.api_key;         // 留空表示不改 key
+        delete patch.provider;
+        await jsonFetch(`/${editing.id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+        message.success('已保存');
+      }
+      setEditing(null);
+      await load();
+    } catch (e: any) {
+      message.error(`保存失败：${e.message}`);
+    }
+  };
+
+  const test = async (row: Model) => {
+    setTesting(row.id);
+    try {
+      const res = await jsonFetch<any>(`/${row.id}/test`, { method: 'POST' });
+      setTestResult((m) => ({ ...m, [row.id]: res }));
+      if (res.ok) message.success(`连通：${res.latency_ms}ms，${res.prompt_tokens}+${res.completion_tokens} tokens`);
+      else message.error('连接失败，看表格里的错误摘要');
+    } catch (e: any) {
+      message.error(`测试失败：${e.message}`);
+    } finally {
+      setTesting(null);
+    }
+  };
+
+  const setDefault = async (row: Model) => {
+    try {
+      await jsonFetch(`/${row.id}/default`, { method: 'POST' });
+      message.success(`默认模型已切换为 ${row.model}`);
+      await load();
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
+  const toggle = async (row: Model, enabled: boolean) => {
+    try {
+      await jsonFetch(`/${row.id}`, { method: 'PATCH', body: JSON.stringify({ enabled }) });
+      await load();
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
+  const remove = async (row: Model) => {
+    try {
+      await jsonFetch(`/${row.id}`, { method: 'DELETE' });
+      message.success('已删除');
+      await load();
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
+  const columns = useMemo(() => [
+    {
+      title: '模型', dataIndex: 'model', width: 220,
+      render: (v: string, row: Model) => (
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="font-medium text-slate-800">{v}</span>
+            {row.is_default ? <Tag color="green">默认</Tag> : null}
+            {!row.enabled ? <Tag>已停用</Tag> : null}
+          </div>
+          <div className="font-mono text-[11px] text-slate-400">{row.provider}</div>
+        </div>
+      )
+    },
+    {
+      title: '接入地址', dataIndex: 'base_url', ellipsis: true,
+      render: (v: string) => <span className="font-mono text-xs text-slate-500">{v}</span>
+    },
+    {
+      title: 'API Key', dataIndex: 'key_masked', width: 150,
+      render: (v: string) => (v ? <span className="font-mono text-xs">{v}</span> : <span className="text-slate-400">无需</span>)
+    },
+    {
+      title: '成本（元/1K）', width: 140,
+      render: (_: unknown, row: Model) => (
+        <span className="text-xs text-slate-500">入 {row.cost_in} ／ 出 {row.cost_out}</span>
+      )
+    },
+    {
+      title: '启用', dataIndex: 'enabled', width: 80,
+      render: (v: boolean, row: Model) => (
+        <Switch size="small" checked={v} onChange={(checked) => void toggle(row, checked)} />
+      )
+    },
+    {
+      title: '连接', width: 200,
+      render: (_: unknown, row: Model) => {
+        const r = testResult[row.id];
+        if (!r) return <span className="text-xs text-slate-400">未测试</span>;
+        return r.ok
+          ? <span className="text-xs text-green-600"><CheckCircleOutlined /> {r.latency_ms}ms · {r.prompt_tokens}+{r.completion_tokens}</span>
+          : <Tooltip title={r.error}><span className="text-xs text-red-600">失败（悬停看原因）</span></Tooltip>;
+      }
+    },
+    {
+      title: '操作', width: 260,
+      render: (_: unknown, row: Model) => (
+        <Space size={4}>
+          <Button size="small" icon={<ApiOutlined />} loading={testing === row.id} onClick={() => void test(row)}>
+            测试
+          </Button>
+          <Button size="small" icon={<StarOutlined />} disabled={row.is_default} onClick={() => void setDefault(row)}>
+            设为默认
+          </Button>
+          <Button size="small" icon={<EditOutlined />} onClick={() => openEdit(row)} />
+          <Popconfirm title="删除这个模型配置？" onConfirm={() => void remove(row)}>
+            <Button size="small" danger icon={<DeleteOutlined />} disabled={row.is_default} />
+          </Popconfirm>
+        </Space>
+      )
+    }
+  ], [testing, testResult]);
+
+  return (
+    <div className="flex flex-col gap-4 p-4">
+      <div className="flex items-start justify-between">
+        <div>
+          <div className="text-lg font-semibold text-slate-900">模型配置</div>
+          <div className="mt-0.5 text-xs text-slate-500">
+            小马用这里配置的模型；换模型只改配置，不改代码。key 加密入库，页面只显示掩码。
+          </div>
+        </div>
+        <Space>
+          <Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
+          <Button type="primary" icon={<PlusOutlined />} onClick={openNew}>新增模型</Button>
+        </Space>
+      </div>
+
+      <Alert
+        type="info"
+        showIcon
+        message="填完先点「测试连接」"
+        description="测试会真发一次最小请求（只让它回「收到」），能验证 base_url、key、模型名三件事是否都对。"
+      />
+
+      <Card size="small">
+        <Table
+          size="small"
+          rowKey="id"
+          loading={loading}
+          dataSource={rows}
+          columns={columns as any}
+          pagination={false}
+        />
+      </Card>
+
+      <Modal
+        title={editing === 'new' ? '新增模型' : '编辑模型'}
+        open={editing !== null}
+        onCancel={() => setEditing(null)}
+        onOk={() => void submit()}
+        okText="保存"
+        width={560}
+        destroyOnClose
+      >
+        <Form form={form} layout="vertical" className="mt-3">
+          <Form.Item name="provider" label="服务商" rules={[{ required: true }]}>
+            <Select
+              options={Object.keys(PRESETS).map((k) => ({ value: k, label: k }))}
+              onChange={(v) => form.setFieldsValue({ base_url: PRESETS[v]?.base_url || '' })}
+              disabled={editing !== 'new'}
+            />
+          </Form.Item>
+          <div className="text-[11px] text-slate-400 -mt-2 mb-3">
+            {provider ? PRESETS[provider]?.hint : ''}
+          </div>
+          <Form.Item name="model" label="模型名" rules={[{ required: true }]}>
+            <Input placeholder="deepseek-chat" />
+          </Form.Item>
+          <Form.Item name="base_url" label="接入地址（OpenAI 兼容）" rules={[{ required: true }]}>
+            <Input placeholder="https://api.deepseek.com/v1" />
+          </Form.Item>
+          <Form.Item
+            name="api_key"
+            label={editing === 'new' ? 'API Key' : 'API Key（留空表示不修改）'}
+          >
+            <Input.Password placeholder="sk-..." autoComplete="new-password" />
+          </Form.Item>
+          <div className="grid grid-cols-3 gap-3">
+            <Form.Item name="cost_in" label="输入成本（元/1K）">
+              <InputNumber min={0} step={0.001} style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="cost_out" label="输出成本（元/1K）">
+              <InputNumber min={0} step={0.001} style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="max_tokens" label="max_tokens">
+              <InputNumber min={64} max={32768} style={{ width: '100%' }} />
+            </Form.Item>
+          </div>
+        </Form>
+      </Modal>
+    </div>
+  );
+}
