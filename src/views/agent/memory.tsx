@@ -30,7 +30,7 @@ async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
   return (body?.data ?? body) as T;
 }
 
-type Memory = { id: number; kind: string; content: string; source: string; hits: number; updated_at: string };
+type Memory = { id: number; kind: string; content: string; source: string; hits: number; updated_at: string; deleted_at?: string };
 type Session = { id: number; title: string; created_at: string; message_count?: number };
 
 const KIND: Record<string, [string, string]> = {
@@ -43,6 +43,7 @@ const KIND: Record<string, [string, string]> = {
 export default function MemoryPage() {
   const [items, setItems] = useState<Memory[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
+  const [archived, setArchived] = useState<Memory[]>([]);
   const [msgs, setMsgs] = useState<{ role: string; content: string; created_at: string }[] | null>(null);
   const [adding, setAdding] = useState(false);
   const [form] = Form.useForm();
@@ -51,11 +52,13 @@ export default function MemoryPage() {
   const load = async () => {
     setLoading(true);
     try {
-      const [m, s] = await Promise.all([
+      const [m, a, s] = await Promise.all([
         api<{ items: Memory[] }>(''),
+        api<{ items: Memory[] }>('/archived'),
         api<{ items: Session[] }>('/sessions')
       ]);
       setItems(m.items || []);
+      setArchived(a.items || []);
       setSessions(s.items || []);
     } catch (e: any) {
       message.error(e.message);
@@ -82,6 +85,16 @@ export default function MemoryPage() {
       message.success('已记住');
       setAdding(false);
       form.resetFields();
+      await load();
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
+  const restore = async (id: number) => {
+    try {
+      await api(`/${id}/restore`, { method: 'POST' });
+      message.success('已恢复');
       await load();
     } catch (e: any) {
       message.error(e.message);
@@ -149,13 +162,38 @@ export default function MemoryPage() {
                         render: (v: string) => <span className="text-xs text-slate-500">{String(v).slice(0, 19).replace('T', ' ')}</span> },
                       { title: '操作', width: 80,
                         render: (_: unknown, r: Memory) => (
-                          <Popconfirm title="删掉这条记忆？" okText="删除" cancelText="取消" onConfirm={() => void remove(r.id)}>
-                            <Button size="small" danger>删除</Button>
+                          <Popconfirm title="归档这条记忆？" description="归档后不再注入，但可以随时恢复。" okText="归档" cancelText="取消" onConfirm={() => void remove(r.id)}>
+                            <Button size="small">归档</Button>
                           </Popconfirm>
                         ) }
                     ]}
                   />
                 </>
+              )
+            },
+            {
+              key: 'archived',
+              label: `已归档 (${archived.length})`,
+              children: archived.length === 0 ? (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有归档的记忆" />
+              ) : (
+                <Table
+                  rowKey="id" size="small" dataSource={archived} pagination={false}
+                  columns={[
+                    { title: '类型', dataIndex: 'kind', width: 90,
+                      render: (v: string) => {
+                        const [label, color] = KIND[v] || [v, 'default'];
+                        return <Tag color={color}>{label}</Tag>;
+                      } },
+                    { title: '内容', dataIndex: 'content' },
+                    { title: '归档时间', dataIndex: 'deleted_at', width: 160,
+                      render: (v: string) => <span className="text-xs text-slate-500">{String(v).slice(0, 19).replace('T', ' ')}</span> },
+                    { title: '操作', width: 90,
+                      render: (_: unknown, r: Memory) => (
+                        <Button size="small" type="primary" onClick={() => void restore(r.id)}>恢复</Button>
+                      ) }
+                  ]}
+                />
               )
             },
             {
