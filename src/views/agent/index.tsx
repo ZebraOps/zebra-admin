@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, Button, Card, Empty, Segmented, Spin, Table, Tag, Tooltip, message } from 'antd';
+import { Badge, Button, Card, Empty, Input, InputNumber, Segmented, Select, Spin, Table, Tag, Tooltip, message } from 'antd';
 import { ReloadOutlined, CheckOutlined, CloseOutlined, ThunderboltOutlined } from '@ant-design/icons';
 
 /**
@@ -19,6 +19,7 @@ type Approval = {
   id: number; created_at: string; tool: string; action: string; perm: string; risk: string;
   args: any; pre_state: any; status: string; requested_by: string;
 };
+type Meta = { states: string[]; transitions: Record<string, string[]>; required: Record<string, string[]> };
 type ToolCall = {
   id: number; created_at: string; tool: string; risk: string; approved_by: string | null;
   verify_status: string | null; approval_id: number | null; rollback_of: number | null;
@@ -75,15 +76,20 @@ export default function AgentConsole() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<number | null>(null);
   const [scope, setScope] = useState<'open' | 'all'>('open');
+  const [meta, setMeta] = useState<Meta | null>(null);
+  const [target, setTarget] = useState<string>('');
+  const [form, setForm] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     try {
-      const [s, inc, apr, tc] = await Promise.all([
+      const [s, inc, apr, tc, mt] = await Promise.all([
         get<Stats>('/stats'),
         get<{ items: Incident[] }>(`/incidents?state=${scope}`),
         get<{ items: Approval[] }>('/approvals?status=pending'),
-        get<{ items: ToolCall[] }>('/tool-calls?limit=8')
+        get<{ items: ToolCall[] }>('/tool-calls?limit=8'),
+        get<Meta>('/meta')
       ]);
+      setMeta(mt);
       setStats(s);
       setIncidents(inc.items || []);
       setApprovals(apr.items || []);
@@ -124,6 +130,39 @@ export default function AgentConsole() {
       if (!r.ok) throw new Error(body.detail || r.status);
       message.success(`审批 #${id} 已${approve ? '批准' : '驳回'}`);
       await load();
+    } catch (e: any) {
+      message.error(String(e.message));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const advance = async () => {
+    if (!activeId || !target) return;
+    setBusy(-1);
+    try {
+      const body: Record<string, any> = { to_state: target, actor: 'page', note: form.note || '' };
+      if (form.symptom) body.symptom = form.symptom;
+      if (form.hypothesis) body.hypothesis = form.hypothesis;
+      if (form.plan) body.plan = { steps: form.plan.split(String.fromCharCode(10)).map((x) => x.trim()).filter(Boolean) };
+      if (form.approval_id) body.approval_id = Number(form.approval_id);
+      if (form.tool_call_ids) body.tool_call_ids = form.tool_call_ids.split(',').map((x) => Number(x.trim())).filter((x) => !Number.isNaN(x));
+      if (form.verify_result) {
+        try { body.verify_result = JSON.parse(form.verify_result); }
+        catch { throw new Error('验证结果必须是 JSON'); }
+      }
+      const r = await fetch(`${API}/incidents/${activeId}/advance`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8', ...authHeader() },
+        body: JSON.stringify(body)
+      });
+      const res = await r.json();
+      if (!r.ok) throw new Error(res.detail || r.status);
+      message.success(`事件 #${activeId} → ${target}`);
+      setTarget('');
+      setForm({});
+      await load();
+      await loadDetail(activeId);
     } catch (e: any) {
       message.error(String(e.message));
     } finally {
@@ -244,6 +283,109 @@ export default function AgentConsole() {
                   </div>
                 ))}
               </div>
+
+              {/* 推进状态：目标状态与必填字段都由 /api/meta 决定，前端不硬编码状态机 */}
+              {meta && detail.incident.state !== 'closed' && detail.incident.state !== 'aborted' ? (
+                <div className="rounded-md border border-dashed border-slate-300 bg-slate-50/60 p-3">
+                  <div className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-600">
+                    推进状态
+                    <span className="font-normal text-slate-400">
+                      当前 {detail.incident.state}，可去往 {(meta.transitions[detail.incident.state] || []).join(' / ') || '无'}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Select
+                      size="small"
+                      style={{ width: 190 }}
+                      placeholder="选择目标状态"
+                      value={target || undefined}
+                      onChange={(v) => { setTarget(v); setForm({}); }}
+                      options={(meta.transitions[detail.incident.state] || []).map((st) => ({ value: st, label: st }))}
+                    />
+                    <Button
+                      type="primary"
+                      size="small"
+                      icon={<ThunderboltOutlined />}
+                      loading={busy === -1}
+                      disabled={!target}
+                      onClick={() => void advance()}
+                    >
+                      推进
+                    </Button>
+                    {target && (meta.required[target] || []).length > 0 ? (
+                      <span className="text-[11px] text-orange-600">
+                        必填：{(meta.required[target] || []).join(' / ')}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {target === 'observe' || target === 'hypothesize' ? (
+                    <Input
+                      className="mt-2"
+                      size="small"
+                      placeholder="症状（客观描述，不下结论）"
+                      value={form.symptom || ''}
+                      onChange={(e) => setForm({ ...form, symptom: e.target.value })}
+                    />
+                  ) : null}
+                  {target === 'hypothesize' || target === 'plan' ? (
+                    <Input
+                      className="mt-2"
+                      size="small"
+                      placeholder="假设（为什么会出现这个症状）"
+                      value={form.hypothesis || ''}
+                      onChange={(e) => setForm({ ...form, hypothesis: e.target.value })}
+                    />
+                  ) : null}
+                  {target === 'plan' || target === 'awaiting_approval' ? (
+                    <Input.TextArea
+                      className="mt-2"
+                      rows={3}
+                      placeholder="方案：一行一步，例如&#10;reload 网关配置&#10;回查 /admin/routes 确认 200"
+                      value={form.plan || ''}
+                      onChange={(e) => setForm({ ...form, plan: e.target.value })}
+                    />
+                  ) : null}
+                  {target === 'awaiting_approval' ? (
+                    <div className="mt-2 flex items-center gap-2">
+                      <InputNumber
+                        size="small"
+                        placeholder="审批单 ID"
+                        value={form.approval_id ? Number(form.approval_id) : undefined}
+                        onChange={(v) => setForm({ ...form, approval_id: v == null ? '' : String(v) })}
+                      />
+                      <span className="text-[11px] text-slate-400">进 awaiting_approval 必须绑定一张真实审批单</span>
+                    </div>
+                  ) : null}
+                  {target === 'acting' ? (
+                    <div className="mt-2 flex items-center gap-2">
+                      <Input
+                        size="small"
+                        placeholder="工具调用 ID（逗号分隔）"
+                        value={form.tool_call_ids || ''}
+                        onChange={(e) => setForm({ ...form, tool_call_ids: e.target.value })}
+                      />
+                      <span className="text-[11px] text-slate-400">进 acting 必须有真实执行记录</span>
+                    </div>
+                  ) : null}
+                  {target === 'verifying' ? (
+                    <Input.TextArea
+                      className="mt-2"
+                      rows={3}
+                      placeholder='验证结果 JSON，例如 {"before":"5xx 12%","after":"5xx 0%"}'
+                      value={form.verify_result || ''}
+                      onChange={(e) => setForm({ ...form, verify_result: e.target.value })}
+                    />
+                  ) : null}
+                  <Input
+                    className="mt-2"
+                    size="small"
+                    placeholder="备注（写入时间线，会留痕）"
+                    value={form.note || ''}
+                    onChange={(e) => setForm({ ...form, note: e.target.value })}
+                  />
+                </div>
+              ) : null}
 
               {detail.tool_calls.length > 0 ? (
                 <div>
