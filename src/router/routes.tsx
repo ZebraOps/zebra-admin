@@ -44,6 +44,7 @@ const AgentConsole = lazy(() => import('@/views/agent'));
 const AgentModels = lazy(() => import('@/views/agent/models'));
 const AgentCapabilities = lazy(() => import('@/views/agent/capabilities'));
 const AgentMcp = lazy(() => import('@/views/agent/mcp'));
+const AgentApprovals = lazy(() => import('@/views/agent/approvals'));
 
 // Gateway module
 const GatewayRoutes = lazy(() => import('@/views/gateway/routes'));
@@ -94,6 +95,7 @@ const routeConfig: RouteObject[] = [
       { path: '/agent/models', element: <RouteOutlet><AgentModels /></RouteOutlet> },
       { path: '/agent/capabilities', element: <RouteOutlet><AgentCapabilities /></RouteOutlet> },
       { path: '/agent/mcp', element: <RouteOutlet><AgentMcp /></RouteOutlet> },
+      { path: '/agent/approvals', element: <RouteOutlet><AgentApprovals /></RouteOutlet> },
       // Gateway
       { path: '/gateway/routes', element: <RouteOutlet><GatewayRoutes /></RouteOutlet> },
       { path: '/gateway/whitelist', element: <RouteOutlet><GatewayWhitelist /></RouteOutlet> }

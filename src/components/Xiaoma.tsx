@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Badge, Button, Drawer, Empty, Input, Spin, Tag, message } from 'antd';
+import { Badge, Button, Drawer, Empty, Input, Spin, Switch, Tag, message } from 'antd';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { CloseOutlined, SendOutlined } from '@ant-design/icons';
@@ -30,6 +30,7 @@ export default function Xiaoma() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [tools, setTools] = useState<ToolActivity[]>([]);
   const [busy, setBusy] = useState(false);
+  const [allowWrite, setAllowWrite] = useState(false);
   const sessionRef = useRef<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -53,7 +54,8 @@ export default function Xiaoma() {
         body: JSON.stringify({
           message: text,
           session_id: sessionRef.current,
-          page_ctx: { path: window.location.pathname }
+          page_ctx: { path: window.location.pathname },
+          allow_write: allowWrite
         })
       });
       if (!resp.ok || !resp.body) throw new Error(`HTTP ${resp.status}`);
@@ -167,6 +169,11 @@ export default function Xiaoma() {
                 {busy ? <Spin size="small" /> : null}
               </div>
             )}
+          </div>
+          <div className="mb-2 flex items-center gap-2 text-[11px] text-slate-500">
+            <Switch size="small" checked={allowWrite} onChange={setAllowWrite} />
+            允许写（仅提议，执行仍需人工审批）
+            {allowWrite ? <Tag color="orange">写模式</Tag> : null}
           </div>
           <div className="mt-3 flex items-end gap-2 border-t border-slate-200 pt-3">
             <Input.TextArea
