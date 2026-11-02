@@ -55,12 +55,15 @@ export default function Approvals() {
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<string>('pending');
   const [detail, setDetail] = useState<Approval | null>(null);
+  const [pendingWrites, setPendingWrites] = useState<any[]>([]);
 
   const load = async () => {
     setLoading(true);
     try {
       const r = await api<{ items: Approval[] }>(`/approvals?status=${tab}&limit=50`);
       setRows(r.items || []);
+      const pw = await api<{ items: any[] }>(`/writes/pending`).catch(() => ({ items: [] }));
+      setPendingWrites(pw.items || []);
     } catch (e: any) {
       message.error(e.message);
     } finally {
@@ -77,6 +80,16 @@ export default function Approvals() {
         body: JSON.stringify({ approve, by: 'admin' })
       });
       message.success(approve ? '已批准' : '已驳回');
+      await load();
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
+  const resolveWrite = async (id: number, exec_state: string) => {
+    try {
+      await api(`/writes/${id}/resolve`, { method: 'POST', body: JSON.stringify({ exec_state, note: '人工核对' }) });
+      message.success('已核对');
       await load();
     } catch (e: any) {
       message.error(e.message);
@@ -167,6 +180,27 @@ export default function Approvals() {
           message="写操作只能由人批准。小马能提议、能说明影响，但没有批准权——它的身份里没有 agent:approval:decide。"
           description="批准后回到小马那里说「审批单 N 已批准，继续执行」，它才会带着 approval_id 真正调用。执行完自动回查验证；验证通过且是「改」类动作时，可以一键回滚。"
         />
+        {pendingWrites.length > 0 && (
+          <Alert
+            type="warning"
+            showIcon
+            className="mb-3"
+            message={`有 ${pendingWrites.length} 条写入停在「已发出、未记账」状态——它们可能已经生效，需要人工核对`}
+            description={
+              <div className="mt-1 space-y-1">
+                {pendingWrites.map((w) => (
+                  <div key={w.id} className="flex items-center gap-2 text-[12px]">
+                    <span className="font-mono">#{w.id}</span>
+                    <span>{w.tool} · {w.action}</span>
+                    <span className="text-slate-400">{String(w.created_at).slice(0, 19).replace('T', ' ')}</span>
+                    <Button size="small" onClick={() => void resolveWrite(w.id, 'done')}>确认已生效</Button>
+                    <Button size="small" danger onClick={() => void resolveWrite(w.id, 'failed')}>确认未生效</Button>
+                  </div>
+                ))}
+              </div>
+            }
+          />
+        )}
         <Table rowKey="id" size="small" loading={loading} dataSource={rows} columns={columns} pagination={false} />
       </Card>
 
