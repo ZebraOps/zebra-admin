@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Alert, Button, Card, Form, Input, Modal, Popconfirm, Select, Space, Switch,
+  Alert, Button, Card, Form, Input, Modal, Popconfirm, Popover, Select, Space, Switch,
   Table, Tabs, Tag, Tooltip, message
 } from 'antd';
 import { DeleteOutlined, PlusOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons';
@@ -23,6 +23,7 @@ type Skill = { name: string; version: string; desc: string; path: string; hash: 
 type Binding = { id: number; subject: string; kind: string; target: string; allowed: boolean; note: string };
 
 const RISK_COLOR: Record<string, string> = { read: 'default', write: 'orange', destructive: 'red' };
+const RISK_LABEL: Record<string, string> = { read: '只读', write: '可写', destructive: '高危' };
 
 // 验证强度：能不能证明「这个写操作真的生效了」
 const VERIFY_COLOR: Record<string, string> = {
@@ -294,17 +295,29 @@ export default function Capabilities() {
       )
     },
     {
-      title: '风险上限', dataIndex: 'risk_max', width: 100,
-      render: (v: string) => <Tag color={RISK_COLOR[v]}>{v}</Tag>
+      title: '风险上限', dataIndex: 'risk_max', width: 110,
+      render: (v: string) => (
+        <Tooltip title={v}>
+          <div>
+            <Tag color={RISK_COLOR[v]} className="!m-0">{RISK_LABEL[v] || v}</Tag>
+            <div className="mt-0.5 font-mono text-[10px] text-slate-400">{v}</div>
+          </div>
+        </Tooltip>
+      )
     },
     { title: '动作数', dataIndex: 'action_count', width: 90 },
     {
-      title: '动作（按风险着色 · 括号里是验证强度）', dataIndex: 'actions',
+      title: (
+        <Tooltip title="标签底色是风险等级，方括号里是验证强度（强/中/弱/不可验）">
+          <span>动作</span>
+        </Tooltip>
+      ),
+      dataIndex: 'actions',
       render: (acts: Tool['actions']) => (
-        <Space size={4} wrap>
-          {acts.slice(0, 8).map((a) => (
+        <div className="flex flex-nowrap items-center gap-1 overflow-hidden">
+          {acts.slice(0, 3).map((a) => (
             <Tooltip key={a.id} title={a.risk === 'read' ? '只读动作，不需要验证' : VERIFY_HINT[a.verify || 'none']}>
-              <Tag color={RISK_COLOR[a.risk]} className="!m-0 text-[11px]">
+              <Tag color={RISK_COLOR[a.risk]} className="zb-tag-md !m-0 shrink-0">
                 {a.id}
                 {a.risk !== 'read' && a.verify ? (
                   <span className="ml-1 opacity-80">[{VERIFY_LABEL[a.verify] || a.verify}]</span>
@@ -312,27 +325,58 @@ export default function Capabilities() {
               </Tag>
             </Tooltip>
           ))}
-          {acts.length > 8 ? <span className="text-[11px] text-slate-400">+{acts.length - 8}</span> : null}
-        </Space>
+          {acts.length > 3 ? (
+            <Popover
+              trigger="click"
+              placement="bottomLeft"
+              title={`全部 ${acts.length} 个动作`}
+              content={
+                <div className="max-w-[420px]">
+                  <Space size={4} wrap>
+                    {acts.map((a) => (
+                      <Tag key={a.id} color={RISK_COLOR[a.risk]} className="zb-tag-md !m-0">
+                        {a.id}
+                        {a.risk !== 'read' && a.verify ? <span className="ml-1 opacity-80">[{VERIFY_LABEL[a.verify] || a.verify}]</span> : null}
+                      </Tag>
+                    ))}
+                  </Space>
+                </div>
+              }
+            >
+              <span className="shrink-0 cursor-pointer text-[11px] text-teal-600 hover:underline">+{acts.length - 3}</span>
+            </Popover>
+          ) : null}
+        </div>
       )
     },
     {
-      title: '验证覆盖', dataIndex: 'actions', width: 150,
+      title: '验证覆盖', dataIndex: 'actions', width: 210,
       render: (acts: Tool['actions']) => {
         const writes = acts.filter((a) => a.risk !== 'read');
         if (!writes.length) return <span className="text-[11px] text-slate-400">只读工具</span>;
         const count: Record<string, number> = {};
         writes.forEach((a) => { const k = a.verify || 'none'; count[k] = (count[k] || 0) + 1; });
+        const order = (['strong', 'medium', 'weak', 'unverifiable', 'none'] as const).filter((k) => count[k]);
         return (
-          <Space size={2} wrap>
-            {(['strong', 'medium', 'weak', 'unverifiable', 'none'] as const)
-              .filter((k) => count[k])
-              .map((k) => (
-                <Tooltip key={k} title={VERIFY_HINT[k]}>
-                  <Tag color={VERIFY_COLOR[k]} className="!m-0 text-[10px]">{VERIFY_LABEL[k]} {count[k]}</Tag>
-                </Tooltip>
+          <Tooltip title={`写操作共 ${writes.length} 个：` + order.map((k) => `${VERIFY_LABEL[k]} ${count[k]}（${VERIFY_HINT[k]}）`).join(' ｜ ')}>
+            <div className="flex flex-nowrap items-center gap-1 overflow-hidden">
+              {order.map((k) => (
+                <span
+                  key={k}
+                  className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] ${
+                    k === 'strong' ? 'bg-emerald-50 text-emerald-700'
+                    : k === 'medium' ? 'bg-cyan-50 text-cyan-700'
+                    : k === 'weak' ? 'bg-amber-50 text-amber-700'
+                    : k === 'none' ? 'bg-red-50 text-red-600'
+                    : 'bg-slate-100 text-slate-500'
+                  }`}
+                >
+                  {VERIFY_LABEL[k]}<b className="font-semibold">{count[k]}</b>
+                </span>
               ))}
-          </Space>
+
+            </div>
+          </Tooltip>
         );
       }
     },

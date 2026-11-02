@@ -876,3 +876,104 @@ body::before {
 
 /* Tabs ink bar */
 .ant-tabs-ink-bar { background: var(--zb-accent) !important; }
+
+/* ================================================================
+   Sentry-inspired refinement — 排版比例 / 间距节奏 / 表格密度
+   参考 design-md/sentry 的 type scale 与 spacing system，
+   只借「结构与节奏」，品牌色仍是 Zebra Teal。
+   ================================================================ */
+:root {
+  /* Type scale — 8px 基准，控制台版（营销页的 88px 大标题不适用） */
+  --zb-fs-display: 30px;   /* 页面主标题 */
+  --zb-fs-h1:      27px;
+  --zb-fs-h2:      24px;   /* 区块标题 */
+  --zb-fs-h3:      20px;   /* 卡片标题 */
+  --zb-fs-body:    16px;   /* 正文强调 */
+  --zb-fs-ui:      14px;   /* 默认控件 */
+  --zb-fs-caption: 13px;   /* 表格 / 说明 */
+  --zb-fs-micro:   11px;   /* 标签 / eyebrow */
+
+  --zb-lh-tight: 1.15;
+  --zb-lh-ui:    1.5;
+  --zb-lh-body:  1.65;
+
+  /* Shape — 向 Sentry 的 4/6/8/10/12 靠一档 */
+  --zb-r-sm: 4px;
+  --zb-r:    6px;
+  --zb-r-lg: 10px;
+  --zb-r-xl: 12px;
+
+  /* Spacing — 8px 基准 */
+  --zb-sp-1: 4px;
+  --zb-sp-2: 8px;
+  --zb-sp-3: 12px;
+  --zb-sp-4: 16px;
+  --zb-sp-5: 24px;
+  --zb-sp-6: 32px;
+}
+
+body {
+  font-size: var(--zb-fs-ui);
+  line-height: var(--zb-lh-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── 标题层级：越大的字越紧的行高与字距 ─────────────────── */
+.zb-page__title {
+  font-size: var(--zb-fs-display);
+  line-height: var(--zb-lh-tight);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.zb-page__desc {
+  font-size: 15px;
+  line-height: var(--zb-lh-body);
+  max-width: 68ch;
+}
+
+h1, h2, h3, .ant-card-head-title, .ant-modal-title {
+  letter-spacing: -0.01em;
+}
+
+.ant-card-head-title { font-size: var(--zb-fs-h3) !important; font-weight: 600 !important; }
+.ant-modal-title     { font-size: var(--zb-fs-h3) !important; font-weight: 600 !important; }
+
+/* ── 表格：Sentry 式「小而密」——13px 正文 + 全大写微标题 ── */
+.ant-table {
+  font-size: var(--zb-fs-caption) !important;
+  font-variant-numeric: tabular-nums;
+}
+.ant-table-thead > tr > th {
+  font-family: var(--zb-font-mono) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: none !important;
+  color: var(--zb-text-1) !important;
+  white-space: nowrap;
+}
+.ant-table-tbody > tr > td { line-height: 1.45 !important; }
+
+/* ── 控件文字：按钮与标签统一 14/600，标签微缩 ─────────────── */
+.ant-btn { letter-spacing: 0.01em; }
+.ant-btn-sm { font-size: 13px !important; }
+.ant-tag  { font-size: var(--zb-fs-micro) !important; line-height: 18px; letter-spacing: 0.02em; }
+.ant-form-item-label > label { font-size: 13px !important; color: var(--zb-text-2) !important; }
+.ant-descriptions-item-label { font-size: var(--zb-fs-micro) !important; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* ── 节奏：页面与卡片的内外边距对齐 8px 基准 ──────────────── */
+.ant-card { border-radius: var(--zb-r-lg) !important; }
+.ant-card-head { padding: 0 var(--zb-sp-5) !important; min-height: 52px !important; }
+.ant-card-body { padding: var(--zb-sp-5) !important; }
+.ant-modal-content { border-radius: var(--zb-r-xl) !important; }
+.ant-drawer-content { border-radius: 0 !important; }
+
+/* 内容区左右留白：与卡片保持同一节奏 */
+.zb-page { padding: var(--zb-sp-5) !important; }
+@media (max-width: 1280px) {
+  .zb-page { padding: var(--zb-sp-4) !important; }
+}
+
+/* 表格内标签：默认 11px 太挤，动作标签用 12px 档 */
+.ant-tag.zb-tag-md { font-size: 12px !important; line-height: 20px !important; padding: 0 6px !important; }

@@ -21,8 +21,12 @@ function App() {
         algorithm: darkMode ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
         token: {
           colorPrimary: primaryColor,
-          borderRadius: 5,
-          fontFamily: "'Outfit', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif",
+          borderRadius: 6,
+          borderRadiusLG: 10,
+          borderRadiusSM: 4,
+          fontSize: 14,
+          fontFamily: "'Rubik', 'Outfit', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif",
+          controlHeight: 34,
         },
         components: {
           Layout: {
@@ -34,6 +38,24 @@ function App() {
             darkItemBg: '#0c0c0e',
             darkSubMenuItemBg: '#0f0f11',
           },
+          Table: {
+            headerBg: darkMode ? '#111114' : '#fafafa',
+            headerSplitColor: 'transparent',
+            cellPaddingBlock: 10,
+            cellPaddingInline: 12,
+            rowHoverBg: darkMode ? 'rgba(20,184,166,0.06)' : 'rgba(20,184,166,0.04)',
+          },
+          Card: {
+            paddingLG: 20,
+            headerFontSize: 16,
+          },
+          Button: {
+            fontWeight: 600,
+            primaryShadow: 'none',
+            defaultShadow: 'none',
+          },
+          Descriptions: { itemPaddingBottom: 10 },
+          Tabs: { horizontalItemGutter: 24 },
         },
       }}
     >
