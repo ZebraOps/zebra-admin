@@ -14,7 +14,7 @@ const API = '/assistant/mcp';
 
 type Server = {
   id: number; name: string; transport: 'stdio' | 'http'; command: string; args: string[];
-  url: string; enabled: boolean; desc: string; last_status: string; last_error: string;
+  url: string; enabled: boolean; desc: string; last_status: string; last_error: string; read_only: boolean;
   last_probe_at: string; tools: string[]; tool_count: number;
 };
 
@@ -83,9 +83,9 @@ export default function McpServers() {
     }
   };
 
-  const toggle = async (row: Server, enabled: boolean) => {
+  const toggle = async (row: Server, patch: { enabled?: boolean; read_only?: boolean }) => {
     try {
-      await api(`/servers/${row.id}`, { method: 'PATCH', body: JSON.stringify({ enabled }) });
+      await api(`/servers/${row.id}`, { method: 'PATCH', body: JSON.stringify(patch) });
       await load();
     } catch (e: any) {
       message.error(e.message);
@@ -129,8 +129,10 @@ export default function McpServers() {
           {row.last_probe_at && <div className="text-[11px] text-slate-400">{row.last_probe_at.slice(0, 19).replace('T', ' ')}</div>}
         </div>
       ) },
-    { title: '启用', dataIndex: 'enabled', width: 80,
-      render: (v: boolean, row: Server) => <Switch size="small" checked={v} onChange={(c) => void toggle(row, c)} /> },
+    { title: '启用', dataIndex: 'enabled', width: 70,
+      render: (v: boolean, row: Server) => <Switch size="small" checked={v} onChange={(c) => void toggle(row, { enabled: c })} /> },
+    { title: '只读', dataIndex: 'read_only', width: 70,
+      render: (v: boolean, row: Server) => <Switch size="small" checked={v} onChange={(c) => void toggle(row, { read_only: c })} /> },
     { title: '操作', width: 170,
       render: (_: unknown, row: Server) => (
         <Space size={4}>
@@ -149,8 +151,9 @@ export default function McpServers() {
         extra={<Button type="primary" onClick={() => { form.resetFields(); form.setFieldsValue({ transport: 'stdio', args: '' }); setAdding(true); }}>登记服务器</Button>}
       >
         <div className="mb-3 rounded bg-slate-50 px-3 py-2 text-xs text-slate-500">
-          登记外部 MCP 服务器后，这里可以探测它的工具清单并启停。
-          <b className="text-slate-700">当前版本仍只做管理与探测</b>：外部服务器的工具尚未接进小马的运行时，接进来是下一步。
+          启用且「只读」开启的服务器，其工具会以 <code className="rounded bg-slate-200 px-1">mcp_&lt;服务器&gt;__&lt;工具&gt;</code> 的名字
+          进入小马的工具集（平台已有同名工具时不重复挂）。关闭「只读」后，只有写模式下才会挂上。
+          <b className="text-slate-700">RBAC 仍是最后一道闸</b>：工具挂上不代表一定调得动。
         </div>
         <Table rowKey="id" size="small" loading={loading} dataSource={rows} columns={columns} pagination={false} />
       </Card>
