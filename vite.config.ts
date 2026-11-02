@@ -35,7 +35,7 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true
         },
         // 控制面 API（incident / 审批 / 审计）：页面调 /agent/api/* → 本机 4125
-        '/agent': {
+        '/agent/api': {
           target: 'http://127.0.0.1:4125',
           changeOrigin: true,
           rewrite: (p: string) => p.replace(/^\/agent/, '')
