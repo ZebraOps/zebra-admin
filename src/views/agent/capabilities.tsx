@@ -528,6 +528,13 @@ export default function Capabilities() {
 
       {adding && (
         <Modal title="新增绑定" open onCancel={() => setAdding(false)} onOk={() => void addBinding()} okText="保存">
+          <Alert
+            type="warning"
+            showIcon
+            className="mb-2"
+            message="给某个主体加第一条绑定后，它进入「白名单模式」：只有绑定的对象能用，其余全部不可见。"
+            description="想全局限制用左上角「启用」开关；只想放行一两个工具给某个人时，才用绑定。"
+          />
           <Form form={form} layout="vertical" className="mt-3">
             <Form.Item label="主体类型" required>
               <Select
