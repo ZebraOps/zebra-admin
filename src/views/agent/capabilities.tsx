@@ -15,7 +15,7 @@ const API = '/assistant/capabilities';
 type Tool = {
   name: string; service: string; resource: string; risk_max: string;
   action_count: number; actions: { id: string; risk: string; method: string; path: string }[];
-  enabled: boolean; desc: string;
+  enabled: boolean; desc: string; title_zh: string; descr_zh: string; source: string;
 };
 type Skill = { name: string; version: string; desc: string; path: string; hash: string; enabled: boolean; updated_at: string };
 type Binding = { id: number; subject: string; kind: string; target: string; allowed: boolean; note: string };
@@ -49,7 +49,11 @@ export default function Capabilities() {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [addingTool, setAddingTool] = useState(false);
+  const [addingSkill, setAddingSkill] = useState(false);
   const [form] = Form.useForm();
+  const [toolForm] = Form.useForm();
+  const [skillForm] = Form.useForm();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -116,6 +120,30 @@ export default function Capabilities() {
     }
   };
 
+  const addTool = async () => {
+    const v = await toolForm.validateFields();
+    try {
+      await jsonFetch('/tools', { method: 'POST', body: JSON.stringify(v) });
+      message.success('工具已登记，小马下一次提问就能用');
+      setAddingTool(false);
+      await load();
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
+  const addSkill = async () => {
+    const v = await skillForm.validateFields();
+    try {
+      await jsonFetch('/skills', { method: 'POST', body: JSON.stringify(v) });
+      message.success('技能已写入 skills/ 并登记');
+      setAddingSkill(false);
+      await load();
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
   const removeBinding = async (id: number) => {
     try {
       await jsonFetch(`/bindings/${id}`, { method: 'DELETE' });
@@ -133,12 +161,23 @@ export default function Capabilities() {
 
   const toolColumns = [
     {
-      title: '工具', dataIndex: 'name', width: 200,
+      title: '工具', dataIndex: 'name', width: 240,
       render: (v: string, row: Tool) => (
         <div>
-          <div className="font-mono text-sm text-slate-800">{v}</div>
-          <div className="text-[11px] text-slate-400">{row.service} · {row.resource || '—'}</div>
+          <div className="text-sm font-medium text-slate-800">
+            {row.title_zh || v}
+            {row.source === 'manual' ? <Tag className="ml-1" color="cyan">手工</Tag> : null}
+          </div>
+          <div className="font-mono text-[11px] text-slate-400">{v}</div>
         </div>
+      )
+    },
+    {
+      title: '能做什么', dataIndex: 'descr_zh', width: 300,
+      render: (v: string, row: Tool) => (
+        <Tooltip title={v}>
+          <div className="text-xs text-slate-600 line-clamp-2">{v || row.desc || '—'}</div>
+        </Tooltip>
       )
     },
     {
@@ -170,7 +209,8 @@ export default function Capabilities() {
         <div className="text-[11px] text-slate-400">{row.version || '未标注版本'} · hash {row.hash}</div>
       </div>
     ) },
-    { title: '用途', dataIndex: 'desc', ellipsis: true },
+    { title: '用途（中文）', dataIndex: 'desc', ellipsis: true,
+      render: (v: string) => <span className="text-xs text-slate-600">{v || '—'}</span> },
     { title: '路径', dataIndex: 'path', width: 260, ellipsis: true,
       render: (v: string) => <span className="font-mono text-[11px] text-slate-500">{v}</span> },
     { title: '启用', dataIndex: 'enabled', width: 80,
@@ -189,6 +229,8 @@ export default function Capabilities() {
         <Space>
           <Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
           <Button icon={<SyncOutlined />} loading={syncing} onClick={() => void sync()}>重新扫描</Button>
+          <Button icon={<PlusOutlined />} onClick={() => { toolForm.resetFields(); setAddingTool(true); }}>新增工具</Button>
+          <Button icon={<PlusOutlined />} onClick={() => { skillForm.resetFields(); setAddingSkill(true); }}>新增技能</Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>新增绑定</Button>
         </Space>
       </div>
@@ -249,6 +291,71 @@ export default function Capabilities() {
           ]}
         />
       </Card>
+
+      {addingTool && (
+        <Modal title="新增工具（映射到网关接口）" open width={620}
+               onCancel={() => setAddingTool(false)} onOk={() => void addTool()} okText="保存">
+          <Alert className="mb-3" type="info" showIcon
+                 message="手工工具 = 把一个网关接口包成工具"
+                 description="填网关路径（例如 /rbac/users）。权限仍然由 RBAC 决定：这个用户没有对应权限点，调用就是 403。" />
+          <Form form={toolForm} layout="vertical">
+            <div className="grid grid-cols-2 gap-3">
+              <Form.Item name="name" label="工具名（英文，小写）" rules={[{ required: true }]}>
+                <Input placeholder="rbac_users_count" />
+              </Form.Item>
+              <Form.Item name="title_zh" label="中文名" rules={[{ required: true }]}>
+                <Input placeholder="演示：用户数" />
+              </Form.Item>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <Form.Item name="service" label="所属服务" rules={[{ required: true }]} initialValue="rbac">
+                <Select options={[{ value: 'rbac' }, { value: 'cicd' }, { value: 'gateway' }, { value: 'custom' }]} />
+              </Form.Item>
+              <Form.Item name="method" label="方法" initialValue="GET">
+                <Select options={['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((m) => ({ value: m, label: m }))} />
+              </Form.Item>
+              <Form.Item name="risk" label="风险" initialValue="read">
+                <Select options={[{ value: 'read', label: 'read（只读）' }, { value: 'write', label: 'write（写）' }]} />
+              </Form.Item>
+            </div>
+            <Form.Item name="path" label="网关路径" rules={[{ required: true }]}
+                       tooltip="以 / 开头，例如 /rbac/users">
+              <Input placeholder="/rbac/users" />
+            </Form.Item>
+            <Form.Item name="perm" label="权限点（可留空）">
+              <Input placeholder="rbac:users:list" />
+            </Form.Item>
+            <Form.Item name="descr_zh" label="做什么用（中文，给人和模型看）" rules={[{ required: true }]}>
+              <Input.TextArea rows={2} placeholder="查询平台用户的数量，用于确认数据是否同步" />
+            </Form.Item>
+          </Form>
+        </Modal>
+      )}
+
+      {addingSkill && (
+        <Modal title="新增技能（写到 skills/ 目录）" open width={620}
+               onCancel={() => setAddingSkill(false)} onOk={() => void addSkill()} okText="保存">
+          <Alert className="mb-3" type="warning" showIcon
+                 message="技能 = 一段可复用的作业指导"
+                 description="目前技能只登记、不注入 prompt（N2-2 才会生效）。用中文写清楚步骤，将来直接给模型读。" />
+          <Form form={skillForm} layout="vertical">
+            <div className="grid grid-cols-2 gap-3">
+              <Form.Item name="name" label="技能名（英文，连字符）" rules={[{ required: true }]}>
+                <Input placeholder="pod-restart-check" />
+              </Form.Item>
+              <Form.Item name="version" label="版本" initialValue="1.0.0">
+                <Input />
+              </Form.Item>
+            </div>
+            <Form.Item name="desc" label="一句话说明（必填，模型靠它判断何时使用）" rules={[{ required: true }]}>
+              <Input placeholder="用户问 Pod 反复重启时使用：按顺序查状态、事件、上次退出原因" />
+            </Form.Item>
+            <Form.Item name="body" label="正文（Markdown，步骤越具体越好）">
+              <Input.TextArea rows={8} placeholder={'## 步骤' + String.fromCharCode(10) + '1. 先查 pod 状态' + String.fromCharCode(10) + '2. 再看上次退出原因' + String.fromCharCode(10) + '3. 结论按「现象→原因→建议」写'} />
+            </Form.Item>
+          </Form>
+        </Modal>
+      )}
 
       {adding && (
         <Modal title="新增绑定" open onCancel={() => setAdding(false)} onOk={() => void addBinding()} okText="保存">
