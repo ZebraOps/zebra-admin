@@ -244,9 +244,10 @@ export default function ModelSettings() {
         />
       </Card>
 
+      {editing !== null && (
       <Modal
         title={editing === 'new' ? '新增模型' : '编辑模型'}
-        open={editing !== null}
+        open
         onCancel={() => setEditing(null)}
         onOk={() => void submit()}
         okText="保存"
@@ -289,6 +290,7 @@ export default function ModelSettings() {
           </div>
         </Form>
       </Modal>
+      )}
     </div>
   );
 }

@@ -94,7 +94,9 @@ export default function Xiaoma() {
 
   return (
     <>
+      {open && (
       <Drawer
+        open
         title={
           <div className="flex items-center gap-2">
             <span className="text-base font-semibold">小马</span>
@@ -103,7 +105,6 @@ export default function Xiaoma() {
         }
         placement="right"
         width={440}
-        open={open}
         onClose={() => setOpen(false)}
         closeIcon={<CloseOutlined />}
       >
@@ -157,6 +158,7 @@ export default function Xiaoma() {
           </div>
         </div>
       </Drawer>
+      )}
     </>
   );
 }
