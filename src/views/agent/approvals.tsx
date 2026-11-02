@@ -115,13 +115,10 @@ export default function Approvals() {
         const { done, value } = await reader.read();
         if (done) break;
         buf += dec.decode(value, { stream: true });
-        const chunks = buf.split('
-
-');
+        const chunks = buf.split(String.fromCharCode(10) + String.fromCharCode(10));
         buf = chunks.pop() || '';
         for (const chunk of chunks) {
-          for (const line of chunk.split('
-')) {
+          for (const line of chunk.split(String.fromCharCode(10))) {
             if (line.startsWith('event:')) evt = line.slice(6).trim();
             else if (line.startsWith('data:')) {
               const data = JSON.parse(line.slice(5).trim() || '{}');
@@ -132,8 +129,7 @@ export default function Approvals() {
         }
       }
       message.success({ content: '小马已执行，详情见下方表格与对话记录', key, duration: 5 });
-      if (answer) message.info({ content: answer.slice(0, 160).replace(/
-/g, ' '), duration: 8 });
+      if (answer) message.info({ content: answer.slice(0, 160).split(String.fromCharCode(10)).join(' '), duration: 8 });
     } catch (e: any) {
       message.error({ content: `自动执行失败：${e.message}（可到小马对话框里手动让它继续）`, key, duration: 8 });
     }
