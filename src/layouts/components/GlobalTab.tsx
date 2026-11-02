@@ -1,10 +1,11 @@
 import { useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Tooltip, Dropdown, type MenuProps } from 'antd';
-import { ReloadOutlined, FullscreenOutlined, FullscreenExitOutlined, CloseOutlined } from '@ant-design/icons';
+import { ReloadOutlined, FullscreenOutlined, FullscreenExitOutlined, CloseOutlined, RobotOutlined } from '@ant-design/icons';
 import { Icon } from '@iconify/react';
 import { useTabStore } from '@/store/tab';
 import { useAppStore } from '@/store/app';
+import { useXiaomaStore } from '@/store/xiaoma';
 import { useEffect, useState } from 'react';
 import { useRouteStore, type MenuNode } from '@/store/route';
 import { staticMenus } from '@/router/menus';
@@ -223,6 +224,17 @@ export default function GlobalTab() {
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--zb-text-2)'; }}
           >
             {isFullscreen ? <FullscreenExitOutlined style={{ fontSize: 13 }} /> : <FullscreenOutlined style={{ fontSize: 13 }} />}
+          </div>
+        </Tooltip>
+        <Tooltip title="召唤小马（运维助手）">
+          <div
+            id="xiaoma-entry"
+            style={btnStyle}
+            onClick={() => useXiaomaStore.getState().setOpen(true)}
+            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--zb-sider-item-hover)'; (e.currentTarget as HTMLElement).style.color = 'var(--zb-text-1)'; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--zb-text-2)'; }}
+          >
+            <RobotOutlined style={{ fontSize: 13 }} />
           </div>
         </Tooltip>
       </div>

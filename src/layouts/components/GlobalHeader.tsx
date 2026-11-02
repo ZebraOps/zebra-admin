@@ -1,8 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import multiavatar from '@multiavatar/multiavatar';
 import { App, Button, Tooltip, Dropdown, Space, Modal, Tag, Typography, Empty, type MenuProps } from 'antd';
-
-import { useXiaomaStore } from '@/store/xiaoma';
 import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
@@ -14,7 +12,6 @@ import {
   FullscreenExitOutlined,
   SkinOutlined,
   SearchOutlined,
-  RobotOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '@/store/app';
@@ -143,15 +140,6 @@ export default function GlobalHeader() {
               />
             </Tooltip>
           )}
-
-          <Tooltip title="召唤小马（运维助手）">
-            <Button
-              type="text"
-              icon={<RobotOutlined />}
-              onClick={() => useXiaomaStore.getState().setOpen(true)}
-              style={btnStyle}
-            />
-          </Tooltip>
 
           <Tooltip title={t('icon.lang')}>
             <Button type="text" icon={<TranslationOutlined />} onClick={toggleLang} style={btnStyle} />
