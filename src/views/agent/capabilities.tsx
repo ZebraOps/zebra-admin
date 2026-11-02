@@ -4,6 +4,7 @@ import {
   Table, Tabs, Tag, Tooltip, message
 } from 'antd';
 import { DeleteOutlined, PlusOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons';
+import MarkdownEditor from '@/components/MarkdownEditor';
 
 /**
  * 能力管理：MCP 工具 / Skill 的启停与绑定。
@@ -333,7 +334,7 @@ export default function Capabilities() {
       )}
 
       {addingSkill && (
-        <Modal title="新增技能（写到 skills/ 目录）" open width={620}
+        <Modal title="新增技能（写到 skills/ 目录）" open width={860}
                onCancel={() => setAddingSkill(false)} onOk={() => void addSkill()} okText="保存">
           <Alert className="mb-3" type="warning" showIcon
                  message="技能 = 一段可复用的作业指导"
@@ -350,8 +351,8 @@ export default function Capabilities() {
             <Form.Item name="desc" label="一句话说明（必填，模型靠它判断何时使用）" rules={[{ required: true }]}>
               <Input placeholder="用户问 Pod 反复重启时使用：按顺序查状态、事件、上次退出原因" />
             </Form.Item>
-            <Form.Item name="body" label="正文（Markdown，步骤越具体越好）">
-              <Input.TextArea rows={8} placeholder={'## 步骤' + String.fromCharCode(10) + '1. 先查 pod 状态' + String.fromCharCode(10) + '2. 再看上次退出原因' + String.fromCharCode(10) + '3. 结论按「现象→原因→建议」写'} />
+            <Form.Item name="body" label="正文（Markdown，可预览 / 可上传 .md）">
+              <MarkdownEditor rows={10} placeholder={'## 步骤' + String.fromCharCode(10) + '1. 先查 pod 状态' + String.fromCharCode(10) + '2. 再看上次退出原因' + String.fromCharCode(10) + '3. 结论按「现象→原因→建议」写'} />
             </Form.Item>
           </Form>
         </Modal>
