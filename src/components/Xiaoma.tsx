@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Badge, Button, Drawer, Empty, Input, Spin, Switch, Tag, message } from 'antd';
+import { Badge, Button, Drawer, Empty, Input, Popconfirm, Spin, Switch, Tag, message } from 'antd';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { CloseOutlined, SendOutlined } from '@ant-design/icons';
+import { CloseOutlined, HistoryOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons';
 
 import { useXiaomaStore } from '@/store/xiaoma';
 
@@ -13,6 +13,7 @@ import { useXiaomaStore } from '@/store/xiaoma';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 type ToolActivity = { id: string; tool: string; status: 'running' | 'done' | 'error'; http?: number | null };
+type SessionRow = { id: number; title: string; created_at: string; message_count: number };
 
 function token(): string {
   try {
@@ -31,12 +32,61 @@ export default function Xiaoma() {
   const [tools, setTools] = useState<ToolActivity[]>([]);
   const [busy, setBusy] = useState(false);
   const [allowWrite, setAllowWrite] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [sessions, setSessions] = useState<SessionRow[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const sessionRef = useRef<number | null>(null);
+  const [sessionId, setSessionId] = useState<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [msgs, tools]);
+
+  const loadSessions = useCallback(async () => {
+    setLoadingHistory(true);
+    try {
+      const r = await fetch('/assistant/sessions', { headers: { Authorization: `Bearer ${token()}` } });
+      const body = await r.json();
+      setSessions(body.items || []);
+    } catch (e: any) {
+      message.error(`历史加载失败：${e.message}`);
+    } finally {
+      setLoadingHistory(false);
+    }
+  }, []);
+
+  // 打开历史面板时才拉列表，避免每次开抽屉都发请求
+  useEffect(() => {
+    if (showHistory) void loadSessions();
+  }, [showHistory, loadSessions]);
+
+  const openSession = async (id: number) => {
+    try {
+      const r = await fetch(`/assistant/sessions/${id}/messages`, {
+        headers: { Authorization: `Bearer ${token()}` }
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const body = await r.json();
+      const items = (body.items || []).filter((m: any) => m.role === 'user' || m.role === 'assistant');
+      setMsgs(items.map((m: any) => ({ role: m.role, content: m.content })));
+      sessionRef.current = id;
+      setSessionId(id);
+      setTools([]);
+      setShowHistory(false);
+      message.success(`已接上会话 #${id}，接下来会带着这段上下文`);
+    } catch (e: any) {
+      message.error(`打开会话失败：${e.message}`);
+    }
+  };
+
+  const newSession = () => {
+    sessionRef.current = null;
+    setSessionId(null);
+    setMsgs([]);
+    setTools([]);
+    setShowHistory(false);
+  };
 
   const send = useCallback(async () => {
     const text = input.trim();
@@ -77,7 +127,10 @@ export default function Xiaoma() {
             if (line.startsWith('event:')) evt = line.slice(6).trim();
             else if (line.startsWith('data:')) {
               const data = JSON.parse(line.slice(5).trim() || '{}');
-              if (evt === 'session') sessionRef.current = data.session_id;
+              if (evt === 'session') {
+                sessionRef.current = data.session_id;
+                setSessionId(data.session_id);
+              }
               else if (evt === 'tool_start')
                 setTools((t) => [...t, { id: `${data.tool}-${t.length}`, tool: data.tool, status: 'running' }]);
               else if (evt === 'tool_end')
@@ -106,15 +159,64 @@ export default function Xiaoma() {
         title={
           <div className="flex items-center gap-2">
             <span className="text-base font-semibold">小马</span>
-            <span className="text-xs font-normal text-slate-400">运维助手 · 读真实数据，写操作需审批</span>
+            <span className="text-xs font-normal text-slate-400">
+              {sessionId ? `会话 #${sessionId}` : '运维助手 · 读真实数据，写操作需审批'}
+            </span>
           </div>
         }
         placement="right"
-        width={440}
+        width={460}
         onClose={() => setOpen(false)}
         closeIcon={<CloseOutlined />}
+        extra={
+          <div className="flex items-center gap-1">
+            <Button
+              size="small"
+              type={showHistory ? 'primary' : 'text'}
+              icon={<HistoryOutlined />}
+              onClick={() => setShowHistory((v) => !v)}
+            >
+              历史
+            </Button>
+            <Popconfirm title="开一段新对话？当前这轮上下文会清空" okText="新对话" cancelText="取消" onConfirm={newSession}>
+              <Button size="small" type="text" icon={<PlusOutlined />}>新对话</Button>
+            </Popconfirm>
+          </div>
+        }
       >
         <div className="flex h-full flex-col">
+          {showHistory ? (
+            <div className="flex-1 overflow-auto">
+              {loadingHistory ? (
+                <div className="py-8 text-center"><Spin size="small" /></div>
+              ) : sessions.length === 0 ? (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有历史对话" />
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <div className="text-xs text-slate-500">
+                    点一条就接着聊：小马会带上那段对话的上下文（当前会话 #{sessionId ?? '—'}）
+                  </div>
+                  {sessions.map((s) => (
+                    <div
+                      key={s.id}
+                      onClick={() => void openSession(s.id)}
+                      className={`cursor-pointer rounded-lg border px-3 py-2 hover:border-teal-400 hover:bg-teal-50 ${
+                        s.id === sessionId ? 'border-teal-400 bg-teal-50' : 'border-slate-200'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-sm text-slate-800">{s.title || '（未命名）'}</span>
+                        <Tag className="!m-0 text-[10px]">{s.message_count} 条</Tag>
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-slate-400">
+                        #{s.id} · {String(s.created_at).slice(0, 19).replace('T', ' ')}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
           <div ref={listRef} className="flex-1 overflow-auto pr-1">
             {msgs.length === 0 ? (
               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="问我集群、事件、审批的实际情况" />
@@ -170,6 +272,9 @@ export default function Xiaoma() {
               </div>
             )}
           </div>
+          )}
+          {!showHistory && (
+            <>
           <div className="mb-2 flex items-center gap-2 text-[11px] text-slate-500">
             <Switch size="small" checked={allowWrite} onChange={setAllowWrite} />
             允许写（仅提议，执行仍需人工审批）
@@ -179,7 +284,7 @@ export default function Xiaoma() {
             <Input.TextArea
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="例如：这个集群现在有哪些 pod？"
+              placeholder={sessionId ? `接着会话 #${sessionId} 说…` : '例如：这个集群现在有哪些 pod？'}
               autoSize={{ minRows: 1, maxRows: 4 }}
               onPressEnter={(e) => {
                 if (!e.shiftKey) {
@@ -193,6 +298,8 @@ export default function Xiaoma() {
           <div className="mt-2 text-[11px] text-slate-400">
             <Badge status="processing" /> 每次工具调用都会写入审计；写操作需要你在事件台审批
           </div>
+            </>
+          )}
         </div>
       </Drawer>
       )}
