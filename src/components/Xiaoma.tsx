@@ -61,6 +61,7 @@ export default function Xiaoma() {
       const reader = resp.body.getReader();
       const decoder = new TextDecoder();
       let buf = '';
+      let usedSkills: string[] = [];
       let evt = 'message';
 
       for (;;) {
@@ -79,13 +80,14 @@ export default function Xiaoma() {
                 setTools((t) => [...t, { id: `${data.tool}-${t.length}`, tool: data.tool, status: 'running' }]);
               else if (evt === 'tool_end')
                 setTools((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, status: data.error ? 'error' : 'done', http: data.http_status } : x)));
+              else if (evt === 'skill') usedSkills = (data.preloaded || []) as string[];
               else if (evt === 'answer') answer = data.content || '';
               else if (evt === 'error') answer = `出错了：${data.detail}`;
             }
           }
         }
       }
-      setMsgs((m) => [...m, { role: 'assistant', content: answer || '（没有返回内容）' }]);
+      setMsgs((m) => [...m, { role: 'assistant', content: answer || '（没有返回内容）', skills: usedSkills } as any]);
     } catch (e: any) {
       message.error(`小马不可用：${e.message}`);
       setMsgs((m) => [...m, { role: 'assistant', content: `连接失败：${e.message}` }]);
@@ -144,6 +146,13 @@ export default function Xiaoma() {
                         </ReactMarkdown>
                       )}
                     </div>
+                    {m.role === 'assistant' && Array.isArray((m as any).skills) && (m as any).skills.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {(m as any).skills.map((s: string) => (
+                          <Tag key={s} color="purple" className="text-[11px]">用过技能 {s}</Tag>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
                 {tools.length > 0 ? (
