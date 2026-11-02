@@ -1,0 +1,277 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Alert, Button, Card, Form, Input, Modal, Popconfirm, Select, Space, Switch,
+  Table, Tabs, Tag, Tooltip, message
+} from 'antd';
+import { DeleteOutlined, PlusOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons';
+
+/**
+ * 能力管理：MCP 工具 / Skill 的启停与绑定。
+ * 这里控制「模型能看到什么」；真正的授权仍在网关 + RBAC，两道都要过。
+ */
+
+const API = '/assistant/capabilities';
+
+type Tool = {
+  name: string; service: string; resource: string; risk_max: string;
+  action_count: number; actions: { id: string; risk: string; method: string; path: string }[];
+  enabled: boolean; desc: string;
+};
+type Skill = { name: string; version: string; desc: string; path: string; hash: string; enabled: boolean; updated_at: string };
+type Binding = { id: number; subject: string; kind: string; target: string; allowed: boolean; note: string };
+
+const RISK_COLOR: Record<string, string> = { read: 'default', write: 'orange', destructive: 'red' };
+
+function authHeader(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem('zebra_admin_token');
+    const token = raw ? (JSON.parse(raw) as string) : '';
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
+async function jsonFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const r = await fetch(`${API}${path}`, {
+    ...init,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', ...authHeader(), ...(init.headers || {}) }
+  });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((body as any)?.detail || `HTTP ${r.status}`);
+  return body as T;
+}
+
+export default function Capabilities() {
+  const [tools, setTools] = useState<Tool[]>([]);
+  const [skills, setSkills] = useState<Skill[]>([]);
+  const [bindings, setBindings] = useState<Binding[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [form] = Form.useForm();
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [t, s, b] = await Promise.all([
+        jsonFetch<{ items: Tool[] }>('/tools'),
+        jsonFetch<{ items: Skill[] }>('/skills'),
+        jsonFetch<{ items: Binding[] }>('/bindings')
+      ]);
+      setTools(t.items || []);
+      setSkills(s.items || []);
+      setBindings(b.items || []);
+    } catch (e: any) {
+      message.error(`加载失败：${e.message}`);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const sync = async () => {
+    setSyncing(true);
+    try {
+      const r = await jsonFetch<{ tools: number; skills: number }>('/sync', { method: 'POST' });
+      message.success(`已同步：${r.tools} 个工具、${r.skills} 个 skill`);
+      await load();
+    } catch (e: any) {
+      message.error(e.message);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const toggleTool = async (row: Tool, enabled: boolean) => {
+    try {
+      await jsonFetch(`/tools/${row.name}`, { method: 'PATCH', body: JSON.stringify({ enabled }) });
+      setTools((list) => list.map((x) => (x.name === row.name ? { ...x, enabled } : x)));
+      message.success(`${row.name} 已${enabled ? '启用' : '停用'}，小马下一次提问就生效`);
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
+  const toggleSkill = async (row: Skill, enabled: boolean) => {
+    try {
+      await jsonFetch(`/skills/${row.name}`, { method: 'PATCH', body: JSON.stringify({ enabled }) });
+      setSkills((list) => list.map((x) => (x.name === row.name ? { ...x, enabled } : x)));
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
+  const addBinding = async () => {
+    const v = await form.validateFields();
+    try {
+      await jsonFetch('/bindings', { method: 'POST', body: JSON.stringify(v) });
+      message.success('绑定已保存');
+      setAdding(false);
+      form.resetFields();
+      await load();
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
+  const removeBinding = async (id: number) => {
+    try {
+      await jsonFetch(`/bindings/${id}`, { method: 'DELETE' });
+      await load();
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
+  const bindable = useMemo(
+    () => [...tools.map((t) => ({ value: t.name, label: `工具 · ${t.name}` })),
+          ...skills.map((s) => ({ value: s.name, label: `技能 · ${s.name}` }))],
+    [tools, skills]
+  );
+
+  const toolColumns = [
+    {
+      title: '工具', dataIndex: 'name', width: 200,
+      render: (v: string, row: Tool) => (
+        <div>
+          <div className="font-mono text-sm text-slate-800">{v}</div>
+          <div className="text-[11px] text-slate-400">{row.service} · {row.resource || '—'}</div>
+        </div>
+      )
+    },
+    {
+      title: '风险上限', dataIndex: 'risk_max', width: 100,
+      render: (v: string) => <Tag color={RISK_COLOR[v]}>{v}</Tag>
+    },
+    { title: '动作数', dataIndex: 'action_count', width: 90 },
+    {
+      title: '动作（按风险着色）', dataIndex: 'actions',
+      render: (acts: Tool['actions']) => (
+        <Space size={4} wrap>
+          {acts.slice(0, 8).map((a) => (
+            <Tag key={a.id} color={RISK_COLOR[a.risk]} className="!m-0 text-[11px]">{a.id}</Tag>
+          ))}
+          {acts.length > 8 ? <span className="text-[11px] text-slate-400">+{acts.length - 8}</span> : null}
+        </Space>
+      )
+    },
+    {
+      title: '启用', dataIndex: 'enabled', width: 80,
+      render: (v: boolean, row: Tool) => <Switch size="small" checked={v} onChange={(c) => void toggleTool(row, c)} />
+    }
+  ];
+
+  const skillColumns = [
+    { title: '技能', dataIndex: 'name', width: 200, render: (v: string, row: Skill) => (
+      <div>
+        <div className="text-sm font-medium text-slate-800">{v}</div>
+        <div className="text-[11px] text-slate-400">{row.version || '未标注版本'} · hash {row.hash}</div>
+      </div>
+    ) },
+    { title: '用途', dataIndex: 'desc', ellipsis: true },
+    { title: '路径', dataIndex: 'path', width: 260, ellipsis: true,
+      render: (v: string) => <span className="font-mono text-[11px] text-slate-500">{v}</span> },
+    { title: '启用', dataIndex: 'enabled', width: 80,
+      render: (v: boolean, row: Skill) => <Switch size="small" checked={v} onChange={(c) => void toggleSkill(row, c)} /> }
+  ];
+
+  return (
+    <div className="flex flex-col gap-4 p-4">
+      <div className="flex items-start justify-between">
+        <div>
+          <div className="text-lg font-semibold text-slate-900">能力管理</div>
+          <div className="mt-0.5 text-xs text-slate-500">
+            小马能用哪些工具 / 技能，由这里决定。停用立刻生效；RBAC 仍是最后一道闸。
+          </div>
+        </div>
+        <Space>
+          <Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
+          <Button icon={<SyncOutlined />} loading={syncing} onClick={() => void sync()}>重新扫描</Button>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>新增绑定</Button>
+        </Space>
+      </div>
+
+      <Alert
+        type="warning"
+        showIcon
+        message="停用工具 = 模型看不到它，不是拒绝调用"
+        description="真正的权限校验在网关（RBAC 权限点）。这两层是「能不能看见」和「能不能做成」，都过了才行。"
+      />
+
+      <Card size="small">
+        <Tabs
+          items={[
+            {
+              key: 'tools', label: `工具（${tools.length}）`,
+              children: (
+                <Table size="small" rowKey="name" loading={loading} dataSource={tools}
+                       columns={toolColumns as any} pagination={{ pageSize: 12 }} />
+              )
+            },
+            {
+              key: 'skills', label: `技能（${skills.length}）`,
+              children: (
+                <Table size="small" rowKey="name" loading={loading} dataSource={skills}
+                       columns={skillColumns as any} pagination={false} />
+              )
+            },
+            {
+              key: 'bindings', label: `绑定（${bindings.length}）`,
+              children: (
+                <>
+                  <div className="mb-2 text-xs text-slate-500">
+                    没有任何绑定时，小马默认能用全部<b>只读</b>工具；一旦给某个用户/角色配了绑定，
+                    该主体就<b>只能用被允许的那些</b>（白名单）。
+                  </div>
+                  <Table
+                    size="small" rowKey="id" dataSource={bindings} pagination={false}
+                    columns={[
+                      { title: '主体', dataIndex: 'subject', width: 220,
+                        render: (v: string) => <span className="font-mono text-xs">{v}</span> },
+                      { title: '类型', dataIndex: 'kind', width: 90,
+                        render: (v: string) => <Tag color={v === 'tool' ? 'blue' : 'purple'}>{v}</Tag> },
+                      { title: '目标', dataIndex: 'target', render: (v: string) => <span className="font-mono text-xs">{v}</span> },
+                      { title: '允许', dataIndex: 'allowed', width: 80,
+                        render: (v: boolean) => (v ? <Tag color="green">允许</Tag> : <Tag color="red">禁止</Tag>) },
+                      { title: '备注', dataIndex: 'note', ellipsis: true },
+                      { title: '', width: 60, render: (_: unknown, row: Binding) => (
+                        <Popconfirm title="删除这条绑定？" onConfirm={() => void removeBinding(row.id)}>
+                          <Button size="small" danger icon={<DeleteOutlined />} />
+                        </Popconfirm>
+                      ) }
+                    ] as any}
+                  />
+                </>
+              )
+            }
+          ]}
+        />
+      </Card>
+
+      {adding && (
+        <Modal title="新增绑定" open onCancel={() => setAdding(false)} onOk={() => void addBinding()} okText="保存">
+          <Form form={form} layout="vertical" className="mt-3">
+            <Form.Item name="subject" label="主体" rules={[{ required: true }]}
+                       tooltip="user:<用户 sub> 或 role:<角色名>；用户 sub 可在 RBAC 用户页查">
+              <Input placeholder="user:1 或 role:运维" />
+            </Form.Item>
+            <Form.Item name="kind" label="类型" rules={[{ required: true }]} initialValue="tool">
+              <Select options={[{ value: 'tool', label: '工具' }, { value: 'skill', label: '技能' }]} />
+            </Form.Item>
+            <Form.Item name="target" label="目标" rules={[{ required: true }]}>
+              <Select showSearch options={bindable} placeholder="选择工具或技能" />
+            </Form.Item>
+            <Form.Item name="allowed" label="允许" valuePropName="checked" initialValue>
+              <Switch />
+            </Form.Item>
+            <Form.Item name="note" label="备注">
+              <Input placeholder="为什么给这个权限" />
+            </Form.Item>
+          </Form>
+        </Modal>
+      )}
+    </div>
+  );
+}

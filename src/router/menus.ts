@@ -30,7 +30,8 @@ export const staticMenus: MenuNode[] = [
     order: 2,
     children: [
       { key: 'agent_console', label: '事件台', icon: 'mdi:timeline-clock-outline', path: '/agent/console' },
-      { key: 'agent_models', label: '模型配置', icon: 'mdi:robot-outline', path: '/agent/models' }
+      { key: 'agent_models', label: '模型配置', icon: 'mdi:robot-outline', path: '/agent/models' },
+      { key: 'agent_capabilities', label: '能力管理', icon: 'mdi:puzzle-outline', path: '/agent/capabilities' }
     ]
   },
   {
