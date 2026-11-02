@@ -18,7 +18,7 @@ type Tool = {
   action_count: number; actions: { id: string; risk: string; method: string; path: string }[];
   enabled: boolean; desc: string; title_zh: string; descr_zh: string; source: string;
 };
-type Skill = { name: string; version: string; desc: string; path: string; hash: string; enabled: boolean; updated_at: string };
+type Skill = { name: string; version: string; desc: string; path: string; hash: string; enabled: boolean; updated_at: string; body_chars: number };
 type Binding = { id: number; subject: string; kind: string; target: string; allowed: boolean; note: string };
 
 const RISK_COLOR: Record<string, string> = { read: 'default', write: 'orange', destructive: 'red' };
@@ -59,6 +59,8 @@ export default function Capabilities() {
   const [roles, setRoles] = useState<{ value: string; label: string }[]>([]);
   const [subjectKind, setSubjectKind] = useState<'user' | 'role'>('user');
   const [manualSubject, setManualSubject] = useState(false);
+  const [editingSkill, setEditingSkill] = useState<(Skill & { body: string }) | null>(null);
+  const [skillEditForm] = Form.useForm();
   const subjectValue = Form.useWatch('subjectValue', form);
   const subjectRaw = Form.useWatch('subjectRaw', form);
 
@@ -148,6 +150,29 @@ export default function Capabilities() {
       message.success('绑定已保存');
       setAdding(false);
       form.resetFields();
+      await load();
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
+  const openSkill = async (row: Skill) => {
+    try {
+      const detail = await jsonFetch<Skill & { body: string }>(`/skills/${row.name}`);
+      setEditingSkill(detail);
+      skillEditForm.setFieldsValue({ desc: detail.desc, version: detail.version, body: detail.body });
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
+  const saveSkill = async () => {
+    if (!editingSkill) return;
+    const v = await skillEditForm.validateFields();
+    try {
+      await jsonFetch(`/skills/${editingSkill.name}`, { method: 'PATCH', body: JSON.stringify(v) });
+      message.success('已保存到数据库');
+      setEditingSkill(null);
       await load();
     } catch (e: any) {
       message.error(e.message);
@@ -259,10 +284,14 @@ export default function Capabilities() {
     ) },
     { title: '用途（中文）', dataIndex: 'desc', ellipsis: true,
       render: (v: string) => <span className="text-xs text-slate-600">{v || '—'}</span> },
-    { title: '路径', dataIndex: 'path', width: 260, ellipsis: true,
-      render: (v: string) => <span className="font-mono text-[11px] text-slate-500">{v}</span> },
+    { title: '正文', dataIndex: 'body_chars', width: 110,
+      render: (v: number) => <span className="text-xs text-slate-500">{v} 字符</span> },
     { title: '启用', dataIndex: 'enabled', width: 80,
-      render: (v: boolean, row: Skill) => <Switch size="small" checked={v} onChange={(c) => void toggleSkill(row, c)} /> }
+      render: (v: boolean, row: Skill) => <Switch size="small" checked={v} onChange={(c) => void toggleSkill(row, c)} /> },
+    { title: '操作', width: 90,
+      render: (_: unknown, row: Skill) => (
+        <Button size="small" onClick={() => void openSkill(row)}>查看/编辑</Button>
+      ) }
   ];
 
   return (
@@ -344,6 +373,25 @@ export default function Capabilities() {
           ]}
         />
       </Card>
+
+      {editingSkill && (
+        <Modal title={`编辑技能 · ${editingSkill.name}`} open width={900}
+               onCancel={() => setEditingSkill(null)} onOk={() => void saveSkill()} okText="保存到数据库">
+          <Form form={skillEditForm} layout="vertical" className="mt-2">
+            <div className="grid grid-cols-2 gap-3">
+              <Form.Item name="desc" label="一句话说明（模型靠它判断何时使用）" rules={[{ required: true }]}>
+                <Input />
+              </Form.Item>
+              <Form.Item name="version" label="版本">
+                <Input />
+              </Form.Item>
+            </div>
+            <Form.Item name="body" label="正文（Markdown，存在数据库里）">
+              <MarkdownEditor rows={14} />
+            </Form.Item>
+          </Form>
+        </Modal>
+      )}
 
       {addingTool && (
         <Modal title="新增工具（映射到网关接口）" open width={620}
