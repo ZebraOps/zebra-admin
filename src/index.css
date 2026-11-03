@@ -12,54 +12,52 @@
 
 /* ── Design Tokens ──────────────────────────────────────────── */
 :root {
-  /* Signature accent: Zebra Teal — "alive/signal/go" */
-  --zb-accent:       #14b8a6;          /* teal-500 */
-  --zb-accent-dim:   #0d9488;          /* teal-600 */
-  --zb-accent-glow:  rgba(20, 184, 166, 0.20);
-  --zb-accent2:      #2dd4bf;          /* teal-400 — highlights */
-
-  /* Semantic — muted, surgical */
-  --zb-success:  #10b981;              /* emerald-500 */
-  --zb-warning:  #f59e0b;              /* amber-500 */
-  --zb-danger:   #ef4444;              /* red-500 */
-  --zb-info:     #6366f1;              /* indigo-500 */
-
-  /* Surfaces (light) — warm paper whites */
-  --zb-bg:       #f8f8f8;
-  --zb-surface:  #ffffff;
+  --zb-fs-display: 30px;
+  --zb-fs-page: 20px;
+  --zb-fs-h1: 27px;
+  --zb-fs-h2: 24px;
+  --zb-fs-h3: 20px;
+  --zb-fs-body: 16px;
+  --zb-fs-ui: 14px;
+  --zb-fs-caption: 13px;
+  --zb-fs-micro: 11px;
+  --zb-lh-tight: 1.15;
+  --zb-lh-ui: 1.5;
+  --zb-lh-body: 1.65;
+  --zb-r-sm: 4px;
+  --zb-r: 6px;
+  --zb-r-lg: 10px;
+  --zb-r-xl: 12px;
+  --zb-sp-1: 4px;
+  --zb-sp-2: 8px;
+  --zb-sp-3: 12px;
+  --zb-sp-4: 16px;
+  --zb-sp-5: 24px;
+  --zb-sp-6: 32px;
+  --zb-accent: #14b8a6;
+  --zb-accent-dim: #0d9488;
+  --zb-accent-glow: rgba(20, 184, 166, 0.20);
+  --zb-accent2: #2dd4bf;
+  --zb-success: #10b981;
+  --zb-warning: #f59e0b;
+  --zb-danger: #ef4444;
+  --zb-info: #6366f1;
+  --zb-bg: #f8f8f8;
+  --zb-surface: #ffffff;
   --zb-surface2: #f3f3f3;
-  --zb-border:   rgba(0, 0, 0, 0.08);
-
-  /* Text (light) — true neutrals */
+  --zb-border: rgba(0, 0, 0, 0.08);
   --zb-text-1: #0a0a0a;
   --zb-text-2: #525252;
   --zb-text-3: #a3a3a3;
-
-  /* Sidebar — near-white */
-  --zb-sider-bg:          #fafafa;
-  --zb-sider-item-hover:  rgba(20, 184, 166, 0.05);
+  --zb-sider-bg: #fafafa;
+  --zb-sider-item-hover: rgba(20, 184, 166, 0.05);
   --zb-sider-item-active: rgba(20, 184, 166, 0.08);
-
-  /* Header */
   --zb-header-bg: rgba(255, 255, 255, 0.88);
-
-  /* Shape — precise, architectural */
-  --zb-r-sm: 3px;
-  --zb-r:    5px;
-  --zb-r-lg: 8px;
-
-  /* Elevation */
   --zb-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --zb-shadow:    0 2px 8px rgba(0, 0, 0, 0.06);
-
-  /* Speed — snappy */
+  --zb-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   --zb-t: 100ms cubic-bezier(0.25, 0.1, 0.25, 1);
-
-  /* Fonts */
   --zb-font-sans: 'Outfit', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
   --zb-font-mono: 'JetBrains Mono', 'Fira Code', 'IBM Plex Mono', monospace;
-
-  /* Zebra stripe pattern — signature branding */
   --zb-stripe: repeating-linear-gradient(
     135deg,
     transparent 0px,
@@ -110,12 +108,12 @@
 html, body, #root { height: 100%; margin: 0; padding: 0; }
 
 body {
+  font-size: var(--zb-fs-ui);
+  line-height: var(--zb-lh-ui);
+  -webkit-font-smoothing: antialiased;
   font-family: var(--zb-font-sans);
-  font-size: 14px;
-  line-height: 1.6;
   background: var(--zb-bg);
   color: var(--zb-text-1);
-  -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   font-feature-settings: 'kern' 1;
   transition: background var(--zb-t), color var(--zb-t);
@@ -218,21 +216,26 @@ body::before {
 }
 .ant-card:hover { border-color: rgba(20, 184, 166, 0.20) !important; }
 .ant-card-head { border-bottom: 1px solid var(--zb-border) !important; }
-.ant-card-head-title { color: var(--zb-text-1); }
+.ant-card-head-title {
+  font-weight: 600;
+  color: var(--zb-text-1);
+}
 
 /* Table */
 .ant-table-thead > tr > th {
   font-family: var(--zb-font-mono) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 600 !important;
-  letter-spacing: 0.1em !important;
-  text-transform: uppercase !important;
-  color: var(--zb-text-3) !important;
+  letter-spacing: 0.04em !important;
+  text-transform: none !important;
+  color: var(--zb-text-1) !important;
+  white-space: nowrap;
   background: var(--zb-surface2) !important;
   border-bottom: 1px solid var(--zb-border) !important;
   padding: 11px 12px !important;
 }
 .ant-table-tbody > tr > td {
+  line-height: 1.45 !important;
   font-size: 13px !important;
   padding: 12px !important;
   border-bottom: 1px solid var(--zb-border) !important;
@@ -244,11 +247,12 @@ body::before {
 
 /* Tag */
 .ant-tag {
+  font-size: var(--zb-fs-micro) !important;
+  line-height: 18px;
+  letter-spacing: 0.04em !important;
   border-radius: var(--zb-r-sm) !important;
-  font-size: 11px !important;
   font-family: var(--zb-font-mono) !important;
   font-weight: 500 !important;
-  letter-spacing: 0.04em !important;
   padding: 1px 6px !important;
 }
 
@@ -279,11 +283,14 @@ body::before {
 }
 
 /* Modal */
-.ant-modal-content { border-radius: var(--zb-r-lg) !important; overflow: hidden; }
+.ant-modal-content {
+  border-radius: var(--zb-r-xl) !important;
+  overflow: hidden;
+}
 .ant-modal-header { border-bottom: 1px solid var(--zb-border) !important; padding: 14px 20px !important; }
 .ant-modal-title {
-  font-size: 17px !important;
-  font-weight: 700 !important;
+  font-size: var(--zb-fs-h3) !important;
+  font-weight: 600 !important;
   letter-spacing: -0.03em;
   color: var(--zb-text-1) !important;
 }
@@ -329,10 +336,10 @@ body::before {
 
 /* Button */
 .ant-btn {
+  letter-spacing: 0.02em !important;
   border-radius: var(--zb-r-sm) !important;
   font-size: 12px !important;
   font-weight: 500 !important;
-  letter-spacing: 0.02em !important;
   transition: all var(--zb-t) !important;
 }
 .ant-btn-primary {
@@ -347,8 +354,8 @@ body::before {
 /* Form labels */
 .ant-form-item-label > label {
   font-size: 13px !important;
-  font-weight: 500 !important;
   color: var(--zb-text-2) !important;
+  font-weight: 500 !important;
 }
 
 .ant-form-item {
@@ -401,9 +408,9 @@ body::before {
 }
 /* 表格块与上方工具栏之间的间距见下方合并后的 .ant-table-wrapper 规则 */
 .ant-pro-table-list-toolbar-title {
-  font-size: 17px !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.03em;
+  font-size: var(--zb-fs-page) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
   color: var(--zb-text-1) !important;
 }
 
@@ -439,7 +446,6 @@ body::before {
 /* Switch */
 .ant-switch-checked { background-color: var(--zb-accent) !important; }
 
-
 /* ═══════════════════════════════════════════════════════════════
    UTILITY CLASSES
    ═══════════════════════════════════════════════════════════════ */
@@ -455,6 +461,7 @@ body::before {
 
 /* Page-level hierarchy */
 .zb-page {
+  padding: var(--zb-sp-5) !important;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -876,80 +883,30 @@ body::before {
    参考 design-md/sentry 的 type scale 与 spacing system，
    只借「结构与节奏」，品牌色仍是 Zebra Teal。
    ================================================================ */
-:root {
-  /* Type scale — 8px 基准，控制台版（营销页的 88px 大标题不适用） */
-  --zb-fs-display: 30px;   /* hero 主标题（仪表盘用） */
-  --zb-fs-page:    20px;   /* 页面标题：全站统一（ProTable headerTitle 同档） */
-  --zb-fs-h1:      27px;
-  --zb-fs-h2:      24px;   /* 区块标题 */
-  --zb-fs-h3:      20px;   /* 卡片标题 */
-  --zb-fs-body:    16px;   /* 正文强调 */
-  --zb-fs-ui:      14px;   /* 默认控件 */
-  --zb-fs-caption: 13px;   /* 表格 / 说明 */
-  --zb-fs-micro:   11px;   /* 标签 / eyebrow */
-
-  --zb-lh-tight: 1.15;
-  --zb-lh-ui:    1.5;
-  --zb-lh-body:  1.65;
-
-  /* Shape — 向 Sentry 的 4/6/8/10/12 靠一档 */
-  --zb-r-sm: 4px;
-  --zb-r:    6px;
-  --zb-r-lg: 10px;
-  --zb-r-xl: 12px;
-
-  /* Spacing — 8px 基准 */
-  --zb-sp-1: 4px;
-  --zb-sp-2: 8px;
-  --zb-sp-3: 12px;
-  --zb-sp-4: 16px;
-  --zb-sp-5: 24px;
-  --zb-sp-6: 32px;
-}
-
-body {
-  font-size: var(--zb-fs-ui);
-  line-height: var(--zb-lh-ui);
-  -webkit-font-smoothing: antialiased;
-}
 
 /* ── 标题层级：见 §3 具名文本样式；页面头统一由 .zb-page__title / __desc 承载 ── */
 h1, h2, h3, .ant-card-head-title, .ant-modal-title {
   letter-spacing: -0.01em;
 }
 
-.ant-card-head-title { font-weight: 600; }
-.ant-modal-title     { font-size: var(--zb-fs-h3) !important; font-weight: 600 !important; }
-
 /* ── 表格：Sentry 式「小而密」——13px 正文 + 全大写微标题 ── */
 .ant-table {
   font-size: var(--zb-fs-caption) !important;
   font-variant-numeric: tabular-nums;
 }
-.ant-table-thead > tr > th {
-  font-family: var(--zb-font-mono) !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.04em !important;
-  text-transform: none !important;
-  color: var(--zb-text-1) !important;
-  white-space: nowrap;
-}
-.ant-table-tbody > tr > td { line-height: 1.45 !important; }
 
 /* ── 控件文字：按钮与标签统一 14/600，标签微缩 ─────────────── */
-.ant-btn { letter-spacing: 0.01em; }
+
 .ant-btn-sm { font-size: 13px !important; }
-.ant-tag  { font-size: var(--zb-fs-micro) !important; line-height: 18px; letter-spacing: 0.02em; }
-.ant-form-item-label > label { font-size: 13px !important; color: var(--zb-text-2) !important; }
+
 .ant-descriptions-item-label { font-size: var(--zb-fs-micro) !important; letter-spacing: 0.06em; text-transform: uppercase; }
 
 /* ── 节奏：页面与卡片的内外边距对齐 8px 基准 ──────────────── */
-.ant-modal-content { border-radius: var(--zb-r-xl) !important; }
+
 .ant-drawer-content { border-radius: 0 !important; }
 
 /* 内容区左右留白：与卡片保持同一节奏 */
-.zb-page { padding: var(--zb-sp-5) !important; }
+
 @media (max-width: 1280px) {
   .zb-page { padding: var(--zb-sp-4) !important; }
 }
@@ -1079,13 +1036,7 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
 .ant-alert-description { font-size: var(--zb-fs-caption) !important; }
 .ant-alert-message { font-size: var(--zb-fs-ui) !important; font-weight: 500; }
 
-
 /* ProTable 的 headerTitle 与页面头统一到 20px（原来 antd 默认 17px） */
-.ant-pro-table-list-toolbar-title {
-  font-size: var(--zb-fs-page) !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.01em;
-}
 
 /* ── antd 组件上的 Tailwind 外边距会失效 ──────────────────────────
    Tailwind v4 的 utilities 在 @layer 里，antd 是运行时注入的无层级样式，
