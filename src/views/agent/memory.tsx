@@ -46,7 +46,11 @@ export default function MemoryPage() {
   const [items, setItems] = useState<Memory[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [archived, setArchived] = useState<Memory[]>([]);
-  const [msgs, setMsgs] = useState<{ role: string; content: string; created_at: string }[] | null>(null);
+  const [msgs, setMsgs] = useState<{ id?: number; role: string; content: string; created_at: string }[] | null>(null);
+  const [msgSession, setMsgSession] = useState<number | null>(null);
+  const [msgTotal, setMsgTotal] = useState(0);
+  const [hasEarlier, setHasEarlier] = useState(false);
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
   const [adding, setAdding] = useState(false);
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
@@ -109,12 +113,37 @@ export default function MemoryPage() {
   };
   useEffect(() => { void loadSessions(); }, [pg.sess, pageSize]);
 
+  const MSG_PAGE = 30;
+
+  // 打开会话：只拉最新 MSG_PAGE 条（几百条消息全拉会把抽屉卡住）
   const openSession = async (id: number) => {
     try {
-      const r = await api<{ items: any[] }>(`/sessions/${id}`);
+      const r = await api<{ items: any[]; total: number; has_more: boolean }>(
+        `/sessions/${id}?limit=${MSG_PAGE}`,
+      );
       setMsgs(r.items || []);
+      setMsgSession(id);
+      setMsgTotal(r.total ?? 0);
+      setHasEarlier(Boolean(r.has_more));
     } catch (e: any) {
       message.error(e.message);
+    }
+  };
+
+  // 往前翻：用当前最早一条的 id 作为游标
+  const loadEarlier = async () => {
+    if (!msgSession || !msgs?.length || loadingEarlier) return;
+    setLoadingEarlier(true);
+    try {
+      const r = await api<{ items: any[]; total: number; has_more: boolean }>(
+        `/sessions/${msgSession}?limit=${MSG_PAGE}&before_id=${msgs[0].id}`,
+      );
+      setMsgs((prev) => [...(r.items || []), ...(prev || [])]);
+      setHasEarlier(Boolean(r.has_more));
+    } catch (e: any) {
+      message.error(e.message);
+    } finally {
+      setLoadingEarlier(false);
     }
   };
 
@@ -315,7 +344,19 @@ export default function MemoryPage() {
       )}
 
       {msgs && (
-        <Drawer open width={640} title="对话记录" onClose={() => setMsgs(null)}>
+        <Drawer
+          open
+          width={640}
+          title={`对话记录${msgTotal ? `（共 ${msgTotal} 条，已显示 ${msgs.length}）` : ''}`}
+          onClose={() => { setMsgs(null); setMsgSession(null); setHasEarlier(false); }}
+        >
+          {hasEarlier && (
+            <div className="mb-3 flex justify-center">
+              <Button size="small" loading={loadingEarlier} onClick={() => void loadEarlier()}>
+                加载更早的 {MSG_PAGE} 条
+              </Button>
+            </div>
+          )}
           {msgs.length === 0 ? <Empty /> : (
             <div className="space-y-3">
               {msgs.map((m, i) => (
