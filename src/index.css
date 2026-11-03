@@ -1107,6 +1107,6 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
   border-color: var(--zb-border) !important;
 }
 .ant-radio-disabled .ant-radio-inner::after,
-.ant-radio-wrapper-disabled .ant-radio-inner::after { background: var(--zb-text-3) !important; }
+.ant-radio-wrapper-disabled .ant-radio-inner::after { background: var(--zb-text-2) !important; }  /* 选中+禁用时圆点仍要看得出 */
 .ant-checkbox-disabled,
 .ant-radio-disabled { cursor: not-allowed; }
