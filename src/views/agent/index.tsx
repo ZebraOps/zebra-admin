@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, Button, Card, Empty, Input, InputNumber, Segmented, Select, Spin, Table, Tag, Tooltip, message } from 'antd';
-import { ReloadOutlined, CheckOutlined, CloseOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { Badge, Button, Card, DatePicker, Empty, Input, InputNumber, Popover, Segmented, Select, Spin, Table, Tag, Tooltip, message } from 'antd';
+import { ReloadOutlined, CheckOutlined, CloseOutlined, ThunderboltOutlined, FilterOutlined } from '@ant-design/icons';
 
 /**
  * 智能运维事件台 —— 数据全部来自控制面 API（/agent/api/*，本机 4125）。
@@ -113,15 +113,28 @@ export default function AgentConsole() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<number | null>(null);
   const [scope, setScope] = useState<'open' | 'all'>('open');
+  const [q, setQ] = useState('');                       // 关键字：标题 / 症状 / 编号
+  const [range, setRange] = useState<[string, string] | null>(null);  // 创建时间范围（YYYY-MM-DD）
+  const [statesSel, setStatesSel] = useState<string[]>([]);          // 多状态筛选
+  const [incTotal, setIncTotal] = useState(0);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [target, setTarget] = useState<string>('');
   const [form, setForm] = useState<Record<string, string>>({});
+
+  // 事件列表的筛选条件：关键字 / 时间范围 / 多状态
+  const incidentQuery = useCallback(() => {
+    const p = new URLSearchParams({ state: scope, limit: '100' });
+    if (q.trim()) p.set('q', q.trim());
+    if (range) { p.set('since', range[0]); p.set('until', range[1]); }
+    if (statesSel.length) p.set('states', statesSel.join(','));
+    return p.toString();
+  }, [scope, q, range, statesSel]);
 
   const load = useCallback(async () => {
     try {
       const [s, inc, apr, tc, mt] = await Promise.all([
         get<Stats>('/stats'),
-        get<{ items: Incident[] }>(`/incidents?state=${scope}`),
+        get<{ items: Incident[]; total: number }>(`/incidents?${incidentQuery()}`),
         get<{ items: Approval[] }>('/approvals?status=pending'),
         get<{ items: ToolCall[] }>('/tool-calls?limit=8'),
         get<Meta>('/meta')
@@ -129,6 +142,7 @@ export default function AgentConsole() {
       setMeta(mt);
       setStats(s);
       setIncidents(inc.items || []);
+      setIncTotal(inc.total ?? (inc.items || []).length);
       setApprovals(apr.items || []);
       setCalls(tc.items || []);
       if (inc.items?.length && !activeId) setActiveId(inc.items[0].id);
@@ -137,7 +151,7 @@ export default function AgentConsole() {
     } finally {
       setLoading(false);
     }
-  }, [scope, activeId]);
+  }, [scope, activeId, incidentQuery]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
@@ -241,7 +255,14 @@ export default function AgentConsole() {
         {/* 事件列表 */}
         <Card
           size="small"
-          title="事件"
+          title={
+            <span>
+              事件
+              <span className="zb-text-micro text-slate-400">
+                {' '}共 {incTotal} 条{incidents.length !== incTotal ? ` · 筛出 ${incidents.length}` : ''}
+              </span>
+            </span>
+          }
           extra={
             <Segmented
               size="small"
@@ -252,6 +273,51 @@ export default function AgentConsole() {
           }
           className="xl:col-span-1"
         >
+          {/* 复盘要能定位：搜索常驻，时间与状态收进筛选弹层，避免挤压列表高度 */}
+          <div className="mb-2 flex items-center gap-2">
+            <Input.Search
+              size="small"
+              allowClear
+              className="flex-1"
+              placeholder="搜标题 / 症状 / 编号"
+              defaultValue={q}
+              onSearch={(v) => setQ(v)}
+              onChange={(e) => { if (!e.target.value) setQ(''); }}
+            />
+            <Popover
+              trigger="click"
+              placement="bottomRight"
+              title="筛选"
+              content={
+                <div className="flex w-64 flex-col gap-2">
+                  <DatePicker.RangePicker
+                    size="small"
+                    placeholder={['创建起', '创建止']}
+                    onChange={(dates) => setRange(dates && dates[0] && dates[1]
+                      ? [dates[0].format('YYYY-MM-DD'), dates[1].format('YYYY-MM-DD')]
+                      : null)}
+                  />
+                  <Select
+                    size="small"
+                    mode="multiple"
+                    allowClear
+                    maxTagCount="responsive"
+                    placeholder="按状态筛选"
+                    value={statesSel}
+                    onChange={(v) => setStatesSel(v as string[])}
+                    options={Object.keys(STATE_LABEL).map((st) => ({ value: st, label: STATE_LABEL[st] }))}
+                  />
+                  <Button size="small" onClick={() => { setRange(null); setStatesSel([]); setQ(''); }}>清空筛选</Button>
+                </div>
+              }
+            >
+              <Button
+                size="small"
+                type={range || statesSel.length ? 'primary' : 'default'}
+                icon={<FilterOutlined />}
+              />
+            </Popover>
+          </div>
           {incidents.length === 0 ? (
             <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有事件" />
           ) : (
