@@ -158,28 +158,28 @@ export default function ModelSettings() {
       render: (v: string, row: Model) => (
         <div>
           <div className="flex items-center gap-2">
-            <span className="font-medium text-slate-800">{v}</span>
+            <span className="zb-text-table-strong text-slate-800">{v}</span>
             {row.is_default ? <Tag color="green">默认</Tag> : null}
             {!row.enabled ? <Tag>已停用</Tag> : null}
           </div>
-          <div className="font-mono text-[11px] text-slate-400">{row.provider}</div>
+          <div className="zb-text-code text-slate-400">{row.provider}</div>
         </div>
       )
     },
     {
       title: '接入地址', dataIndex: 'base_url', ellipsis: true,
-      render: (v: string) => <span className="font-mono text-xs text-slate-500">{v}</span>
+      render: (v: string) => <span className="zb-text-code text-slate-500">{v}</span>
     },
     {
       title: 'API Key', dataIndex: 'key_masked', width: 150,
-      render: (v: string) => (v ? <span className="font-mono text-xs">{v}</span> : <span className="text-slate-400">无需</span>)
+      render: (v: string) => (v ? <span className="zb-text-code">{v}</span> : <span className="text-slate-400">无需</span>)
     },
     {
-      title: '成本（元/1K）', width: 210,
+      title: '成本（元/1K）', width: 240,
       render: (_: unknown, row: Model) => (
-        <div className="text-xs text-slate-500">
-          <div>入（未命中）{row.cost_in} ／ 入（命中）{row.cost_cache_in}</div>
-          <div>
+        <div className="zb-text-caption text-slate-500">
+          <div className="whitespace-nowrap">入 {row.cost_in} · 缓存 {row.cost_cache_in}</div>
+          <div className="whitespace-nowrap">
             出 {row.cost_out}
             {row.peak_pricing ? <Tag className="ml-1" color="orange">峰谷计价</Tag> : null}
           </div>
@@ -196,10 +196,10 @@ export default function ModelSettings() {
       title: '连接', width: 200,
       render: (_: unknown, row: Model) => {
         const r = testResult[row.id];
-        if (!r) return <span className="text-xs text-slate-400">未测试</span>;
+        if (!r) return <span className="zb-text-caption text-slate-400">未测试</span>;
         return r.ok
-          ? <span className="text-xs text-green-600"><CheckCircleOutlined /> {r.latency_ms}ms · {r.prompt_tokens}+{r.completion_tokens}</span>
-          : <Tooltip title={r.error}><span className="text-xs text-red-600">失败（悬停看原因）</span></Tooltip>;
+          ? <span className="zb-text-caption text-green-600"><CheckCircleOutlined /> {r.latency_ms}ms · {r.prompt_tokens}+{r.completion_tokens}</span>
+          : <Tooltip title={r.error}><span className="zb-text-caption text-red-600">失败（悬停看原因）</span></Tooltip>;
       }
     },
     {
@@ -223,12 +223,13 @@ export default function ModelSettings() {
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="text-lg font-semibold text-slate-900">模型配置</div>
-          <div className="mt-0.5 text-xs text-slate-500">
+          <div className="zb-page__eyebrow">Model Registry</div>
+          <h1 className="zb-page__title">模型配置</h1>
+          <p className="zb-page__desc">
             小马用这里配置的模型；换模型只改配置，不改代码。key 加密入库，页面只显示掩码。
-          </div>
+          </p>
         </div>
         <Space>
           <Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
@@ -272,7 +273,7 @@ export default function ModelSettings() {
               disabled={editing !== 'new'}
             />
           </Form.Item>
-          <div className="text-[11px] text-slate-400 -mt-2 mb-3">
+          <div className="zb-text-micro text-slate-400 -mt-2 mb-3">
             {provider ? PRESETS[provider]?.hint : ''}
           </div>
           <Form.Item name="model" label="模型名" rules={[{ required: true }]}>
