@@ -57,17 +57,14 @@ export default function GlobalSider() {
           gap: 10, flexShrink: 0,
         }}
       >
-        <div
-          style={{
-            width: 28, height: 28,
-            background: 'linear-gradient(135deg, var(--zb-accent), var(--zb-accent-dim))', borderRadius: 3,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            flexShrink: 0,
-            fontFamily: 'var(--zb-font-mono)', fontSize: 10, fontWeight: 700,
-            color: '#fff', letterSpacing: '-0.5px',
-            boxShadow: '0 2px 8px var(--zb-accent-glow)',
-          }}
-        >ZB</div>
+        <img
+          src="/public/brand/zebra-tile-128.png"
+          srcSet="/public/brand/zebra-tile-128.png 1x, /public/brand/zebra-tile-256.png 2x"
+          alt="ZebraOps"
+          width={28}
+          height={28}
+          style={{ borderRadius: 4, flexShrink: 0, display: 'block' }}
+        />
         {!collapsed && (
           <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
             <span style={{ fontFamily: 'var(--zb-font-mono)', fontSize: 13, fontWeight: 600, color: 'var(--zb-text-1)', letterSpacing: '0.04em' }}>
