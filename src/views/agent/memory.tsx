@@ -53,18 +53,18 @@ export default function MemoryPage() {
   const [pageSize] = usePageSize();      // 跟随全局每页条数
   const [pg, setPg] = useState({ mem: 1, arch: 1, sess: 1 });
   // 页码收敛：条数变化后不落在空白页
-  const clampPage = (p: number, n: number) => Math.min(p, Math.max(1, Math.ceil(n / pageSize)));
-  const slicePage = <T,>(arr: T[], p: number) => arr.slice((p - 1) * pageSize, p * pageSize);
+  const [memTotal, setMemTotal] = useState(0);
+  const [archTotal, setArchTotal] = useState(0);
 
-  const load = async () => {
+  // 三个列表都走服务端分页：limit/offset + total
+  const loadMem = async () => {
     setLoading(true);
     try {
-      const [m, a] = await Promise.all([
-        api<{ items: Memory[] }>(''),
-        api<{ items: Memory[] }>('/archived'),
-      ]);
-      setItems(m.items || []);
-      setArchived(a.items || []);
+      const r = await api<{ items: Memory[]; total: number }>(
+        `?limit=${pageSize}&offset=${(pg.mem - 1) * pageSize}`,
+      );
+      setItems(r.items || []);
+      setMemTotal(r.total ?? (r.items || []).length);
     } catch (e: any) {
       message.error(e.message);
     } finally {
@@ -72,7 +72,23 @@ export default function MemoryPage() {
     }
   };
 
-  useEffect(() => { void load(); }, []);
+  const loadArch = async () => {
+    setLoading(true);
+    try {
+      const r = await api<{ items: Memory[]; total: number }>(
+        `/archived?limit=${pageSize}&offset=${(pg.arch - 1) * pageSize}`,
+      );
+      setArchived(r.items || []);
+      setArchTotal(r.total ?? (r.items || []).length);
+    } catch (e: any) {
+      message.error(e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { void loadMem(); }, [pg.mem, pageSize]);
+  useEffect(() => { void loadArch(); }, [pg.arch, pageSize]);
 
   // 对话记录会无限增长，必须服务端分页（以前后端写死 50 条，第 51 条起看不到）
   const [sessTotal, setSessTotal] = useState(0);
@@ -109,7 +125,8 @@ export default function MemoryPage() {
       message.success('已记住');
       setAdding(false);
       form.resetFields();
-      await load();
+      await loadMem();
+      await loadArch();
     } catch (e: any) {
       message.error(e.message);
     }
@@ -119,7 +136,8 @@ export default function MemoryPage() {
     try {
       await api(`/${id}/restore`, { method: 'POST' });
       message.success('已恢复');
-      await load();
+      await loadArch();
+      await loadMem();
     } catch (e: any) {
       message.error(e.message);
     }
@@ -129,7 +147,8 @@ export default function MemoryPage() {
     try {
       const r = await api<{ deleted: number }>('/prune', { method: 'POST' });
       message.success(`已清理 ${r.deleted} 条`);
-      await load();
+      await loadMem();
+      await loadArch();
     } catch (e: any) {
       message.error(e.message);
     }
@@ -138,7 +157,8 @@ export default function MemoryPage() {
   const remove = async (id: number) => {
     try {
       await api(`/${id}`, { method: 'DELETE' });
-      await load();
+      await loadMem();
+      await loadArch();
     } catch (e: any) {
       message.error(e.message);
     }
@@ -158,7 +178,7 @@ export default function MemoryPage() {
           items={[
             {
               key: 'memory',
-              label: `记住的事 (${items.length})`,
+              label: `记住的事 (${memTotal})`,
               children: (
                 <>
                   <div className="mb-3 flex items-center justify-between">
@@ -178,7 +198,7 @@ export default function MemoryPage() {
                     </Space>
                   </div>
                   <Table
-                    rowKey="id" size="small" dataSource={slicePage(items, clampPage(pg.mem, items.length))} pagination={false}
+                    rowKey="id" size="small" dataSource={items} pagination={false}
                     columns={[
                       { title: '类型', dataIndex: 'kind', width: 90,
                         render: (v: string) => {
@@ -199,10 +219,10 @@ export default function MemoryPage() {
                         ) }
                     ]}
                   />
-                  {items.length > 0 && (
+                  {memTotal > 0 && (
                     <Pager
-                      total={items.length}
-                      page={clampPage(pg.mem, items.length)}
+                      total={memTotal}
+                      page={pg.mem}
                       pageSize={pageSize}
                       onChange={(p2) => setPg((v) => ({ ...v, mem: p2 }))}
                     />
@@ -212,13 +232,13 @@ export default function MemoryPage() {
             },
             {
               key: 'archived',
-              label: `已归档 (${archived.length})`,
-              children: archived.length === 0 ? (
+              label: `已归档 (${archTotal})`,
+              children: archTotal === 0 ? (
                 <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有归档的记忆" />
               ) : (
                 <>
                 <Table
-                  rowKey="id" size="small" dataSource={slicePage(archived, clampPage(pg.arch, archived.length))} pagination={false}
+                  rowKey="id" size="small" dataSource={archived} pagination={false}
                   columns={[
                     { title: '类型', dataIndex: 'kind', width: 90,
                       render: (v: string) => {
@@ -234,10 +254,10 @@ export default function MemoryPage() {
                       ) }
                   ]}
                 />
-                  {archived.length > 0 && (
+                  {archTotal > 0 && (
                     <Pager
-                      total={archived.length}
-                      page={clampPage(pg.arch, archived.length)}
+                      total={archTotal}
+                      page={pg.arch}
                       pageSize={pageSize}
                       onChange={(p2) => setPg((v) => ({ ...v, arch: p2 }))}
                     />
