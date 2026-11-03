@@ -56,6 +56,30 @@ const STATE_COLOR: Record<string, string> = {
 
 const RISK_COLOR: Record<string, string> = { read: 'default', write: 'orange', destructive: 'red' };
 
+/** 推进状态时动态字段的中文名 / 提示 / 示例——顺序和文案都只在这一处维护 */
+const FIELD_LABEL: Record<string, string> = {
+  symptom: '症状',
+  hypothesis: '假设',
+  plan: '方案',
+  approval_id: '审批单 ID',
+  tool_call_ids: '工具调用 ID',
+  verify_result: '验证结果'
+};
+const FIELD_HINT: Record<string, string> = {
+  symptom: '客观描述，不下结论',
+  hypothesis: '为什么会出现这个症状',
+  plan: '一行一步',
+  approval_id: '必须绑定一张真实审批单',
+  tool_call_ids: '逗号分隔，必须是真实执行记录',
+  verify_result: 'JSON，含 before / after'
+};
+const FIELD_EXAMPLE: Record<string, string> = {
+  symptom: '例如：网关 5xx 从 0.2% 升到 12%，持续 8 分钟',
+  hypothesis: '例如：配置重载后 upstream 连接未复用，导致超时',
+  plan: 'reload 网关配置\n回查 /admin/routes 确认 200',
+  verify_result: '{"before":"5xx 12%","after":"5xx 0%"}'
+};
+
 function Kpi({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
@@ -285,22 +309,85 @@ export default function AgentConsole() {
 
               {/* 推进状态：目标状态与必填字段都由 /api/meta 决定，前端不硬编码状态机 */}
               {meta && detail.incident.state !== 'closed' && detail.incident.state !== 'aborted' ? (
-                <div className="rounded-md border border-dashed border-slate-300 bg-slate-50/60 p-3">
-                  <div className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-600">
-                    推进状态
-                    <span className="font-normal text-slate-400">
-                      当前 {detail.incident.state}，可去往 {(meta.transitions[detail.incident.state] || []).join(' / ') || '无'}
+                <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50/60 p-3">
+                  <div className="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span className="zb-text-caption font-medium text-slate-700">推进状态</span>
+                    <span className="zb-text-caption text-slate-500">
+                      当前 <code className="zb-text-code text-slate-700">{detail.incident.state}</code>
+                      {' · '}可去往 {(meta.transitions[detail.incident.state] || []).join(' / ') || '无'}
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
+
+                  <label className="flex flex-col gap-1">
+                    <span className="zb-text-caption text-slate-500">
+                      目标状态<span className="ml-1 text-red-500">*</span>
+                      <span className="text-slate-400">（决定下面要填哪些字段）</span>
+                    </span>
                     <Select
                       size="small"
-                      style={{ width: 190 }}
-                      placeholder="选择目标状态"
+                      placeholder="选择要推进到的状态"
                       value={target || undefined}
                       onChange={(v) => { setTarget(v); setForm({}); }}
                       options={(meta.transitions[detail.incident.state] || []).map((st) => ({ value: st, label: st }))}
                     />
+                  </label>
+
+                  {/* 必填字段：按目标状态动态渲染，每项都有 label 和示例 */}
+                  {target && (meta.required[target] || []).length > 0 ? (
+                    <div className="mt-3 flex flex-col gap-2">
+                      {(meta.required[target] || []).map((key: string) => (
+                        <label key={key} className="flex flex-col gap-1">
+                          <span className="zb-text-caption text-slate-500">
+                            {FIELD_LABEL[key] || key}<span className="ml-1 text-red-500">*</span>
+                            {FIELD_HINT[key] ? <span className="text-slate-400">（{FIELD_HINT[key]}）</span> : null}
+                          </span>
+                          {key === 'plan' || key === 'verify_result' ? (
+                            <Input.TextArea
+                              size="small"
+                              rows={3}
+                              placeholder={FIELD_EXAMPLE[key] || ''}
+                              value={form[key] || ''}
+                              onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                            />
+                          ) : key === 'approval_id' ? (
+                            <InputNumber
+                              size="small"
+                              style={{ width: 180 }}
+                              placeholder="审批单 ID"
+                              value={form[key] ? Number(form[key]) : undefined}
+                              onChange={(v) => setForm({ ...form, [key]: v == null ? '' : String(v) })}
+                            />
+                          ) : (
+                            <Input
+                              size="small"
+                              placeholder={FIELD_EXAMPLE[key] || ''}
+                              value={form[key] || ''}
+                              onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                            />
+                          )}
+                        </label>
+                      ))}
+                    </div>
+                  ) : null}
+
+
+                  {/* 备注放最后：可选字段，单独一行，不参与必填校验 */}
+                  <label className="mt-3 flex flex-col gap-1">
+                    <span className="zb-text-caption text-slate-500">
+                      备注 <span className="text-slate-400">（可选，写入时间线）</span>
+                    </span>
+                    <Input.TextArea
+                      size="small"
+                      rows={2}
+                      placeholder="一句话说明这次推进的依据，例如：网关配置已重载，5xx 归零"
+                      value={form.note || ''}
+                      onChange={(e) => setForm({ ...form, note: e.target.value })}
+                    />
+                  </label>
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <span className="zb-text-micro text-slate-400">
+                      {target ? '带 * 的字段为必填' : '先选目标状态，再填该状态要求的字段'}
+                    </span>
                     <Button
                       type="primary"
                       size="small"
@@ -311,78 +398,7 @@ export default function AgentConsole() {
                     >
                       推进
                     </Button>
-                    {target && (meta.required[target] || []).length > 0 ? (
-                      <span className="text-[11px] text-orange-600">
-                        必填：{(meta.required[target] || []).join(' / ')}
-                      </span>
-                    ) : null}
                   </div>
-
-                  {target === 'observe' || target === 'hypothesize' ? (
-                    <Input
-                      style={{ marginTop: 'var(--zb-sp-2)' }}
-                      size="small"
-                      placeholder="症状（客观描述，不下结论）"
-                      value={form.symptom || ''}
-                      onChange={(e) => setForm({ ...form, symptom: e.target.value })}
-                    />
-                  ) : null}
-                  {target === 'hypothesize' || target === 'plan' ? (
-                    <Input
-                      style={{ marginTop: 'var(--zb-sp-2)' }}
-                      size="small"
-                      placeholder="假设（为什么会出现这个症状）"
-                      value={form.hypothesis || ''}
-                      onChange={(e) => setForm({ ...form, hypothesis: e.target.value })}
-                    />
-                  ) : null}
-                  {target === 'plan' || target === 'awaiting_approval' ? (
-                    <Input.TextArea
-                      style={{ marginTop: 'var(--zb-sp-2)' }}
-                      rows={3}
-                      placeholder="方案：一行一步，例如&#10;reload 网关配置&#10;回查 /admin/routes 确认 200"
-                      value={form.plan || ''}
-                      onChange={(e) => setForm({ ...form, plan: e.target.value })}
-                    />
-                  ) : null}
-                  {target === 'awaiting_approval' ? (
-                    <div className="mt-2 flex items-center gap-2">
-                      <InputNumber
-                        size="small"
-                        placeholder="审批单 ID"
-                        value={form.approval_id ? Number(form.approval_id) : undefined}
-                        onChange={(v) => setForm({ ...form, approval_id: v == null ? '' : String(v) })}
-                      />
-                      <span className="text-[11px] text-slate-400">进 awaiting_approval 必须绑定一张真实审批单</span>
-                    </div>
-                  ) : null}
-                  {target === 'acting' ? (
-                    <div className="mt-2 flex items-center gap-2">
-                      <Input
-                        size="small"
-                        placeholder="工具调用 ID（逗号分隔）"
-                        value={form.tool_call_ids || ''}
-                        onChange={(e) => setForm({ ...form, tool_call_ids: e.target.value })}
-                      />
-                      <span className="text-[11px] text-slate-400">进 acting 必须有真实执行记录</span>
-                    </div>
-                  ) : null}
-                  {target === 'verifying' ? (
-                    <Input.TextArea
-                      style={{ marginTop: 'var(--zb-sp-2)' }}
-                      rows={3}
-                      placeholder='验证结果 JSON，例如 {"before":"5xx 12%","after":"5xx 0%"}'
-                      value={form.verify_result || ''}
-                      onChange={(e) => setForm({ ...form, verify_result: e.target.value })}
-                    />
-                  ) : null}
-                  <Input
-                    style={{ marginTop: 'var(--zb-sp-2)' }}
-                    size="small"
-                    placeholder="备注（写入时间线，会留痕）"
-                    value={form.note || ''}
-                    onChange={(e) => setForm({ ...form, note: e.target.value })}
-                  />
                 </div>
               ) : null}
 
