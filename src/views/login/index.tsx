@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/auth';
 import { useState, useRef } from 'react';
 import type { ProFormInstance } from '@ant-design/pro-components';
 import { useThemeStore } from '@/store/theme';
+import LoginBackdrop from './LoginBackdrop';
 
 interface LoginFormValues {
   userName: string;
@@ -49,40 +50,7 @@ export default function LoginPage() {
         fontFamily: 'var(--zb-font-sans)',
       }}
     >
-      {/* Grid texture */}
-      <div
-        aria-hidden
-        style={{
-          position: 'absolute', inset: 0, pointerEvents: 'none',
-          backgroundImage: `linear-gradient(${isDark ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.04)'} 1px, transparent 1px),
-                            linear-gradient(90deg, ${isDark ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.04)'} 1px, transparent 1px)`,
-          backgroundSize: '40px 40px'
-        }}
-      />
-
-      {/* Teal glow orb — floating */}
-      <div
-        aria-hidden
-        style={{
-          position: 'absolute', top: '0%', left: '50%', transform: 'translateX(-50%)',
-          width: 640, height: 360,
-          background: 'radial-gradient(ellipse, rgba(20,184,166,.10) 0%, transparent 70%)',
-          pointerEvents: 'none',
-          animation: 'zb-float 6s ease-in-out infinite',
-        }}
-      />
-
-      {/* Secondary glow — bottom right */}
-      <div
-        aria-hidden
-        style={{
-          position: 'absolute', bottom: '-10%', right: '10%',
-          width: 400, height: 300,
-          background: 'radial-gradient(ellipse, rgba(45,212,191,.05) 0%, transparent 70%)',
-          pointerEvents: 'none',
-          animation: 'zb-float 8s ease-in-out infinite 2s',
-        }}
-      />
+      <LoginBackdrop dark={isDark} />
 
       {/* Theme toggle */}
       <div style={{ position: 'absolute', top: 20, right: 20, zIndex: 10 }}>

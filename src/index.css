@@ -1303,3 +1303,75 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
 .ant-menu-inline-collapsed .ant-menu-item,
 .ant-menu-inline-collapsed .ant-menu-submenu-title { white-space: nowrap !important; overflow: hidden !important; }
 .ant-menu-item, .ant-menu-submenu-title { white-space: nowrap !important; }
+
+/* ---------- 登录页动态背景（LoginBackdrop.tsx） ----------
+   五层叠加，全部 transform 动画；不给卡片内加任何动效。
+   主题差异只走两个变量，不新增颜色。 */
+.zb-login-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.zb-login-bg[data-dark="0"] { --zb-bg-stripe: rgba(10, 10, 10, 0.035); --zb-bg-grid: rgba(0, 0, 0, 0.05); }
+.zb-login-bg[data-dark="1"] { --zb-bg-stripe: rgba(255, 255, 255, 0.028); --zb-bg-grid: rgba(255, 255, 255, 0.035); }
+
+/* 1) 斑马斜纹：60s 平移一格（一个周期 = 30px），肉眼是"极慢流动" */
+.zb-login-bg__stripes {
+  position: absolute; inset: -50%;
+  background: repeating-linear-gradient(135deg, var(--zb-bg-stripe) 0 10px, transparent 10px 30px);
+  animation: zb-stripe-drift 60s linear infinite;
+  will-change: transform;
+}
+@keyframes zb-stripe-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-30px, 30px, 0); } }
+
+/* 2) 网格：中间实、四周虚，避免铺满整屏像张草稿纸 */
+.zb-login-bg__grid {
+  position: absolute; inset: 0;
+  background-image: linear-gradient(var(--zb-bg-grid) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--zb-bg-grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 42%, #000 20%, transparent 78%);
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 42%, #000 20%, transparent 78%);
+}
+
+/* 3) 扫描光带：22s 扫一次，透明度上限 0.5，越过卡片时也不会盖住文字 */
+.zb-login-bg__scan {
+  position: absolute; top: -40%; left: 0; width: 45%; height: 180%;
+  background: linear-gradient(100deg, transparent 0%, var(--zb-accent) 50%, transparent 100%);
+  opacity: 0.10; filter: blur(28px);
+  animation: zb-scan-sweep 22s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+@keyframes zb-scan-sweep {
+  0%   { transform: translate3d(-60%, 0, 0) rotate(14deg); opacity: 0; }
+  15%  { opacity: 0.14; }
+  50%  { transform: translate3d(160%, 0, 0) rotate(14deg); opacity: 0.10; }
+  85%  { opacity: 0.14; }
+  100% { transform: translate3d(320%, 0, 0) rotate(14deg); opacity: 0; }
+}
+
+/* 4) 两团柔光：撑重心，周期错开避免同步呼吸 */
+.zb-login-bg__orb { position: absolute; pointer-events: none; }
+.zb-login-bg__orb--a {
+  top: -8%; left: 50%; width: 680px; height: 380px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--zb-accent) 12%, transparent) 0%, transparent 70%);
+  animation: zb-orb-breathe-a 18s ease-in-out infinite;
+}
+.zb-login-bg__orb--b {
+  bottom: -12%; right: 8%; width: 420px; height: 300px;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--zb-accent) 8%, transparent) 0%, transparent 70%);
+  animation: zb-orb-breathe 26s ease-in-out infinite 4s;
+}
+@keyframes zb-orb-breathe {
+  0%, 100% { transform: scale(1) translateY(0); opacity: 0.85; }
+  50%      { transform: scale(1.08) translateY(-10px); opacity: 1; }
+}
+@keyframes zb-orb-breathe-a {
+  0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.85; }
+  50%      { transform: translateX(-50%) scale(1.08) translateY(-10px); opacity: 1; }
+}
+
+/* 5) 噪点复用 .zb-noise，已在上面定义，这里只保证在背景层里不挡事件 */
+
+@media (prefers-reduced-motion: reduce) {
+  .zb-login-bg__stripes,
+  .zb-login-bg__scan,
+  .zb-login-bg__orb { animation: none !important; }
+}

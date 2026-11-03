@@ -1,0 +1,33 @@
+# ZebraAdmin CI：类型检查 + 构建 + 设计系统硬规则检查（antd 间距类扫描）。
+stages:
+  - verify
+
+typecheck:
+  stage: verify
+  image: node:20
+  cache:
+    key: npm-$CI_COMMIT_REF_SLUG
+    paths:
+      - node_modules/
+  script:
+    - node -v
+    - npm ci
+    - npx tsc --noEmit
+
+build:
+  stage: verify
+  image: node:20
+  cache:
+    key: npm-$CI_COMMIT_REF_SLUG
+    paths:
+      - node_modules/
+  script:
+    - npm ci
+    - npm run build
+
+design-rules:
+  stage: verify
+  image: python:3.11
+  script:
+    # 硬规则：antd 组件上不许用 Tailwind 的 mb-*/mt-*（会静默失效），见 DESIGN.md 第 9 章
+    - python scripts/check-antd-spacing.py --strict
