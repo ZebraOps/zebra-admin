@@ -208,28 +208,17 @@ body::before {
 .ant-pro-sider { border-right: none !important; }
 .ant-layout-sider { transition: width 0.2s !important; }
 
-/* Card */
+/* Card —— 尺寸（radius / header 高度 / padding / 标题字号）走 ConfigProvider 的 Card token，
+   这里只保留外观：边框、底色、hover。不要再用 !important 改尺寸。 */
 .ant-card {
-  border-radius: var(--zb-r) !important;
   box-shadow: none !important;
   border: 1px solid var(--zb-border) !important;
   background: var(--zb-surface) !important;
   transition: border-color var(--zb-t) !important;
 }
 .ant-card:hover { border-color: rgba(20, 184, 166, 0.20) !important; }
-.ant-card-head {
-  border-bottom: 1px solid var(--zb-border) !important;
-  padding: 0 16px !important;
-  min-height: 44px !important;
-}
-.ant-card-head-title {
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.06em !important;
-  text-transform: uppercase !important;
-  color: var(--zb-text-2) !important;
-}
-.ant-card-body { padding: 16px !important; }
+.ant-card-head { border-bottom: 1px solid var(--zb-border) !important; }
+.ant-card-head-title { color: var(--zb-text-1); }
 
 /* Table */
 .ant-table-thead > tr > th {
@@ -927,7 +916,7 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
   letter-spacing: -0.01em;
 }
 
-.ant-card-head-title { font-size: var(--zb-fs-h3) !important; font-weight: 600 !important; }
+.ant-card-head-title { font-weight: 600; }
 .ant-modal-title     { font-size: var(--zb-fs-h3) !important; font-weight: 600 !important; }
 
 /* ── 表格：Sentry 式「小而密」——13px 正文 + 全大写微标题 ── */
@@ -954,9 +943,6 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
 .ant-descriptions-item-label { font-size: var(--zb-fs-micro) !important; letter-spacing: 0.06em; text-transform: uppercase; }
 
 /* ── 节奏：页面与卡片的内外边距对齐 8px 基准 ──────────────── */
-.ant-card { border-radius: var(--zb-r-lg) !important; }
-.ant-card-head { padding: 0 var(--zb-sp-5) !important; min-height: 52px !important; }
-.ant-card-body { padding: var(--zb-sp-5) !important; }
 .ant-modal-content { border-radius: var(--zb-r-xl) !important; }
 .ant-drawer-content { border-radius: 0 !important; }
 

@@ -244,7 +244,7 @@ export default function ModelSettings() {
         description="测试会真发一次最小请求（只让它回「收到」），能验证 base_url、key、模型名三件事是否都对。"
       />
 
-      <Card size="small">
+      <Card>
         <Table
           size="small"
           rowKey="id"

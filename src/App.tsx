@@ -46,8 +46,12 @@ function App() {
             rowHoverBg: darkMode ? 'rgba(20,184,166,0.06)' : 'rgba(20,184,166,0.04)',
           },
           Card: {
-            paddingLG: 20,
-            headerFontSize: 16,
+            // 尺寸走 token，不再用 !important 覆盖
+            bodyPadding: 24,     // 普通卡片
+            bodyPaddingSM: 16,   // size="small" 时也不低于 16
+            headerHeight: 52,
+            headerPadding: '0 24px',
+            headerFontSize: 20,
           },
           Button: {
             fontWeight: 600,

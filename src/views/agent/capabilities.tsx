@@ -431,7 +431,7 @@ export default function Capabilities() {
         description="真正的权限校验在网关（RBAC 权限点）。这两层是「能不能看见」和「能不能做成」，都过了才行。"
       />
 
-      <Card size="small">
+      <Card>
         <Tabs
           items={[
             {
