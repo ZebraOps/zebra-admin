@@ -374,7 +374,7 @@ body::before {
 .ant-menu-item-selected { color: var(--zb-accent) !important; }
 
 /* ProTable toolbar */
-.ant-pro-table-list-toolbar { padding: 0 0 6px !important; }
+.ant-pro-table-list-toolbar { padding: 0 !important; }
 
 .ant-pro-table .ant-card {
   border-radius: var(--zb-r-lg) !important;
@@ -393,11 +393,12 @@ body::before {
   border: 1px solid var(--zb-border) !important;
   border-radius: var(--zb-r-lg) !important;
   background: color-mix(in srgb, var(--zb-surface) 94%, transparent) !important;
-  padding: 14px 14px 3px 14px !important;
+  /* 左右与顶部 16，底部由表单项的 margin-bottom 撑，最后一行刚好 16 */
+  padding: var(--zb-sp-4) var(--zb-sp-4) 0 !important;
 }
 
 .ant-pro-query-filter .ant-form-item {
-  margin-bottom: 14px !important;
+  margin-bottom: var(--zb-sp-4) !important;
 }
 
 .ant-pro-query-filter-row {
