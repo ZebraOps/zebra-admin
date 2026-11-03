@@ -69,11 +69,11 @@ export default function GlobalSider() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2, lineHeight: 1.2 }}>
             <span style={{ fontFamily: 'var(--zb-font-mono)', fontSize: 13, letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>
               <span style={{ fontWeight: 700, color: 'var(--zb-text-1)' }}>ZEBRA</span>
-              <span style={{ color: 'var(--zb-text-3)', margin: '0 1px' }}>·</span>
-              <span style={{ fontWeight: 500, color: 'var(--zb-text-1)' }}>AIOPS</span>
+              <span style={{ fontWeight: 700, color: 'var(--zb-accent)', margin: '0 1px' }}>·</span>
+              <span style={{ fontWeight: 700, color: 'var(--zb-text-1)' }}>AIOPS</span>
             </span>
             <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--zb-text-2)', letterSpacing: '0.06em', lineHeight: 1.4 }}>
-              智能运维平台
+              斑马智能运维平台
             </span>
           </div>
         )}

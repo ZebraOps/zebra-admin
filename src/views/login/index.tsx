@@ -127,7 +127,7 @@ export default function LoginPage() {
             className="zb-animate-scale zb-pulse-glow"
             src="/public/brand/zebra-s2-tile-128.png"
             srcSet="/public/brand/zebra-s2-tile-128.png 1x, /public/brand/zebra-s2-tile-256.png 2x"
-            alt="ZEBAIOPS"
+            alt="ZEBRA·AIOPS"
             width={48}
             height={48}
             style={{ borderRadius: 10, display: 'inline-block', marginBottom: 16 }}
@@ -138,14 +138,14 @@ export default function LoginPage() {
             color: isDark ? '#f0f0f0' : '#111',
             textTransform: 'uppercase',
           }}>
-            ZEBAIOPS
+            ZEBRA<span style={{ color: 'var(--zb-accent)' }}>·</span>AIOPS
           </h1>
           <p className="zb-animate-in zb-delay-2" style={{
             margin: '8px 0 0', fontSize: 12,
             color: isDark ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.45)',
             letterSpacing: '0.08em',
           }}>
-            智能运维平台
+            斑马智能运维平台
           </p>
           <p className="zb-animate-in zb-delay-3" style={{
             margin: '8px 0 0', fontSize: 11,
