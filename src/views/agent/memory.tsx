@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, Card, Drawer, Empty, Form, Input, Modal, Popconfirm, Select, Space, Table, Tabs, Tag, message } from 'antd';
 import Pager from '../../components/Pager';
 import usePageSize from '../../hooks/usePageSize';
@@ -51,6 +51,36 @@ export default function MemoryPage() {
   const [msgTotal, setMsgTotal] = useState(0);
   const [hasEarlier, setHasEarlier] = useState(false);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
+  const msgsRef = useRef<HTMLDivElement>(null);
+  // 滚动锚点：prepend 会让内容变高，用户的位置会跳到别处；
+  // 记下加载前的高度和滚动位置，加载后把差值补回去（聊天界面通用做法）
+  const anchorRef = useRef<{ h: number; top: number } | null>(null);
+  const jumpBottomRef = useRef(false);
+
+  const drawerBody = () => (msgsRef.current?.closest('.ant-drawer-body') as HTMLElement | null);
+
+  useLayoutEffect(() => {
+    // 放到下一帧：Drawer 挂载动画期间 body 还没拿到最终高度，
+    // 同步改 scrollTop 会被随后的一次布局覆盖掉（实测打开时滚不到底）
+    const raf = requestAnimationFrame(() => {
+      const body = drawerBody();
+      if (!body) return;
+      if (jumpBottomRef.current) {
+        // 首次打开：滚到最新一条（用户关心的是刚聊的内容）
+        body.scrollTop = body.scrollHeight;
+        jumpBottomRef.current = false;
+        anchorRef.current = null;
+        return;
+      }
+      const a = anchorRef.current;
+      if (a) {
+        // 内容变高了 h2-h1，把滚动位置补上同样的差值，视觉上停在原处
+        body.scrollTop = body.scrollHeight - a.h + a.top;
+        anchorRef.current = null;
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [msgs]);
   const [adding, setAdding] = useState(false);
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
@@ -122,6 +152,7 @@ export default function MemoryPage() {
         `/sessions/${id}?limit=${MSG_PAGE}`,
       );
       setMsgs(r.items || []);
+      jumpBottomRef.current = true;
       setMsgSession(id);
       setMsgTotal(r.total ?? 0);
       setHasEarlier(Boolean(r.has_more));
@@ -134,6 +165,8 @@ export default function MemoryPage() {
   const loadEarlier = async () => {
     if (!msgSession || !msgs?.length || loadingEarlier) return;
     setLoadingEarlier(true);
+    const body = drawerBody();
+    if (body) anchorRef.current = { h: body.scrollHeight, top: body.scrollTop };
     try {
       const r = await api<{ items: any[]; total: number; has_more: boolean }>(
         `/sessions/${msgSession}?limit=${MSG_PAGE}&before_id=${msgs[0].id}`,
@@ -358,7 +391,7 @@ export default function MemoryPage() {
             </div>
           )}
           {msgs.length === 0 ? <Empty /> : (
-            <div className="space-y-3">
+            <div className="space-y-3" ref={msgsRef}>
               {msgs.map((m, i) => (
                 <div key={i} className={m.role === 'user' ? 'text-right' : ''}>
                   <div className={`inline-block max-w-[92%] whitespace-pre-wrap rounded-lg px-3 py-2 zb-text-ui ${
