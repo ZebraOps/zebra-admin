@@ -395,10 +395,11 @@ body::before {
 }
 
 .ant-pro-table-list-toolbar-container {
-  padding: 16px 18px 12px !important;
-  border-bottom: 1px solid var(--zb-border);
+  /* 标题栏与表格之间要留出气口：底部 8 + 表格 wrapper 的 8 = 16 */
+  padding: 16px 18px 8px !important;
+  border-bottom: none;
 }
-
+/* 表格块与上方工具栏之间的间距见下方合并后的 .ant-table-wrapper 规则 */
 .ant-pro-table-list-toolbar-title {
   font-size: 17px !important;
   font-weight: 700 !important;
@@ -407,7 +408,8 @@ body::before {
 }
 
 .ant-pro-table .ant-table-wrapper {
-  padding: 0 8px 2px;
+  /* 上 8 与工具栏的 bottom 8 合成 16；左右 8 让表格不要完全贴卡片边 */
+  padding: var(--zb-sp-2) 8px 2px;
 }
 
 .ant-table-pagination.ant-pagination {
