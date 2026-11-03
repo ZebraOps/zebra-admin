@@ -70,6 +70,7 @@ const enUS = {
     '500': 'Server Error',
     'iframe-page': 'Iframe Page',
     home: 'Dashboard',
+    agent: 'AIOps',
     org: 'Organization',
     org_dept: 'Departments',
     org_users: 'Users',

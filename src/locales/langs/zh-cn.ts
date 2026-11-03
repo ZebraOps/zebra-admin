@@ -70,6 +70,7 @@ const zhCN = {
     '500': '服务器错误',
     'iframe-page': '外链页面',
     home: '首页',
+    agent: '智能运维',
     org: '企业组织',
     org_dept: '组织管理',
     org_users: '用户管理',

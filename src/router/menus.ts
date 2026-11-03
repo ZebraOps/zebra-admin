@@ -24,7 +24,7 @@ export const staticMenus: MenuNode[] = [
   },
   {
     key: 'agent',
-    label: 'AI 运维',
+    label: 'route.agent',
     icon: 'mdi:robot-outline',
     path: '/agent',
     order: 2,

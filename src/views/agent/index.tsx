@@ -3,7 +3,7 @@ import { Badge, Button, Card, Empty, Input, InputNumber, Segmented, Select, Spin
 import { ReloadOutlined, CheckOutlined, CloseOutlined, ThunderboltOutlined } from '@ant-design/icons';
 
 /**
- * AI 运维事件台 —— 数据全部来自控制面 API（/agent/api/*，本机 4125）。
+ * 智能运维事件台 —— 数据全部来自控制面 API（/agent/api/*，本机 4125）。
  * 三块：KPI / 事件（含时间线回放）/ 审批收件箱 + 审计流。
  */
 
@@ -181,7 +181,7 @@ export default function AgentConsole() {
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-            <ThunderboltOutlined style={{ color: 'var(--zb-accent)' }} /> AI 运维事件台
+            <ThunderboltOutlined style={{ color: 'var(--zb-accent)' }} /> 智能运维事件台
           </div>
           <div className="mt-0.5 text-xs text-slate-500">
             事件为状态机对象（observe → … → closed）；写操作必须经审批，执行后自动 Verify
