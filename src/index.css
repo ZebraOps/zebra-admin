@@ -518,18 +518,19 @@ body::before {
 
 .zb-page__title {
   margin: 0;
-  font-size: clamp(24px, 2.2vw, 30px);
-  line-height: 1.05;
+  /* 只用字阶上的两档：24 → 30（见 DESIGN.md §3 具名文本样式） */
+  font-size: clamp(var(--zb-fs-h2), 2.2vw, var(--zb-fs-display));
+  line-height: 1.15;
   font-weight: 700;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   color: var(--zb-text-1);
 }
 
 .zb-page__desc {
-  max-width: 720px;
+  max-width: 68ch;
   margin: 10px 0 0;
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: var(--zb-fs-ui);
+  line-height: var(--zb-lh-body);
   color: var(--zb-text-2);
 }
 
@@ -918,20 +919,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ── 标题层级：越大的字越紧的行高与字距 ─────────────────── */
-.zb-page__title {
-  font-size: var(--zb-fs-display);
-  line-height: var(--zb-lh-tight);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.zb-page__desc {
-  font-size: 15px;
-  line-height: var(--zb-lh-body);
-  max-width: 68ch;
-}
-
+/* ── 标题层级：见 §3 具名文本样式；页面头统一由 .zb-page__title / __desc 承载 ── */
 h1, h2, h3, .ant-card-head-title, .ant-modal-title {
   letter-spacing: -0.01em;
 }
@@ -1067,4 +1055,25 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
   color: #d4d4d8 !important;
   background: #26262b !important;
   border-color: #3f3f46 !important;
+}
+
+/* ================================================================
+   具名文本样式（Named text styles）
+   规则：文本只能引用这些 class，不写散落的 font-size / font-weight 组合。
+   来源于 design: ai-design-skills 的「每个值必须解析到 token」原则。
+   ================================================================ */
+.zb-text-display { font-size: var(--zb-fs-display); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+.zb-text-h1      { font-size: var(--zb-fs-h1);      font-weight: 700; line-height: 1.2;  letter-spacing: -0.01em; }
+.zb-text-h2      { font-size: var(--zb-fs-h2);      font-weight: 600; line-height: 1.25; }
+.zb-text-h3      { font-size: var(--zb-fs-h3);      font-weight: 600; line-height: 1.3;  letter-spacing: -0.01em; }
+.zb-text-body    { font-size: var(--zb-fs-body);    font-weight: 400; line-height: var(--zb-lh-body); }
+.zb-text-ui      { font-size: var(--zb-fs-ui);      font-weight: 400; line-height: var(--zb-lh-ui); }
+.zb-text-table   { font-size: var(--zb-fs-caption); font-weight: 400; line-height: 1.45; }
+.zb-text-th      { font-size: 12px;                 font-weight: 600; line-height: 1.4; letter-spacing: 0.04em; }
+.zb-text-micro   { font-size: var(--zb-fs-micro);   font-weight: 500; line-height: 1.35; letter-spacing: 0.02em; }
+.zb-text-code    { font-size: 12px; font-family: var(--zb-font-mono); line-height: 1.5; }
+
+/* 嵌套圆角：inner = outer − gap（gap < 32px 时）；结果 ≤ 2px 视为不做圆角 */
+.zb-nest-radius {
+  border-radius: max(2px, calc(var(--zb-outer-r, 12px) - var(--zb-gap, 8px)));
 }
