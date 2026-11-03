@@ -296,7 +296,7 @@ export default function Xiaoma() {
             <Button type="primary" icon={<SendOutlined />} loading={busy} onClick={() => void send()} />
           </div>
           <div className="mt-2 zb-text-micro text-slate-400">
-            <Badge status="processing" /> 每次工具调用都会写入审计；写操作需要你在事件台审批
+            <Badge status="processing" /> 每次工具调用都会写入审计；写操作需要你在审批中心批准
           </div>
             </>
           )}

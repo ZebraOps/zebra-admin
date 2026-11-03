@@ -209,7 +209,7 @@ export default function Approvals() {
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
           <div className="zb-page__eyebrow">Approval Queue</div>
-          <h1 className="zb-page__title">审批台</h1>
+          <h1 className="zb-page__title">审批中心</h1>
           <p className="zb-page__desc">
             写操作只能由人批准 —— 小马能提议、能说明影响，但没有批准权。
           </p>

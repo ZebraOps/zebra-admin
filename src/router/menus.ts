@@ -29,12 +29,12 @@ export const staticMenus: MenuNode[] = [
     path: '/agent',
     order: 2,
     children: [
-      { key: 'agent_console', label: '事件台', icon: 'mdi:timeline-clock-outline', path: '/agent/console' },
-      { key: 'agent_models', label: '模型配置', icon: 'mdi:robot-outline', path: '/agent/models' },
-      { key: 'agent_capabilities', label: '能力管理', icon: 'mdi:puzzle-outline', path: '/agent/capabilities' },
-      { key: 'agent_mcp', label: 'MCP 服务器', icon: 'mdi:server-network', path: '/agent/mcp' },
-      { key: 'agent_approvals', label: '审批台', icon: 'mdi:clipboard-check-outline', path: '/agent/approvals' },
-      { key: 'agent_memory', label: '记忆', icon: 'mdi:brain', path: '/agent/memory' }
+      { key: 'agent_console', label: 'route.agent_console', icon: 'mdi:timeline-clock-outline', path: '/agent/console' },
+      { key: 'agent_models', label: 'route.agent_models', icon: 'mdi:robot-outline', path: '/agent/models' },
+      { key: 'agent_capabilities', label: 'route.agent_capabilities', icon: 'mdi:puzzle-outline', path: '/agent/capabilities' },
+      { key: 'agent_mcp', label: 'route.agent_mcp', icon: 'mdi:server-network', path: '/agent/mcp' },
+      { key: 'agent_approvals', label: 'route.agent_approvals', icon: 'mdi:clipboard-check-outline', path: '/agent/approvals' },
+      { key: 'agent_memory', label: 'route.agent_memory', icon: 'mdi:brain', path: '/agent/memory' }
     ]
   },
   {

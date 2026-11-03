@@ -178,14 +178,13 @@ export default function AgentConsole() {
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-            <ThunderboltOutlined style={{ color: 'var(--zb-accent)' }} /> 智能运维事件台
-          </div>
-          <div className="mt-0.5 text-xs text-slate-500">
-            事件为状态机对象（observe → … → closed）；写操作必须经审批，执行后自动 Verify
-          </div>
+          <div className="zb-page__eyebrow">AI Ops Console</div>
+          <h1 className="zb-page__title">事件中心</h1>
+          <p className="zb-page__desc">
+            事件为状态机对象（observe → … → closed）；写操作必须经审批，执行后自动 Verify。
+          </p>
         </div>
         <Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
       </div>
