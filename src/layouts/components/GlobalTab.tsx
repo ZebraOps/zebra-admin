@@ -27,7 +27,7 @@ export default function GlobalTab() {
   const location = useLocation();
   const navigate = useNavigate();
   const { tabs, activeTabId, addTab, removeTab, setActiveTabId, clearTabs, clearLeftTabs, clearRightTabs } = useTabStore();
-  const { reloadPage } = useAppStore();
+  const reloadPage = useAppStore((s) => s.reloadPage);
   const { menus: dynamicMenus } = useRouteStore();
   const [isFullscreen, setIsFullscreen] = useState(false);
 

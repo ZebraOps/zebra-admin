@@ -9,9 +9,15 @@ import { staticMenus } from '@/router/menus';
 
 type MenuItem = Required<MenuProps>['items'][number];
 
+// 收起态里 antd 对「没有图标的菜单项」会渲染首字占位（.ant-menu-inline-collapsed-noicon），
+// 结果侧栏里竖着一串汉字。父级分组没有图标时补一个，保证收起后每行都是图标。
+const FALLBACK_ICON = 'mdi:folder-outline';
+
 function buildMenuItems(menus: MenuNode[], t: (key: string) => string): MenuItem[] {
   return menus.map((menu) => {
-    const icon = menu.icon ? <Icon icon={menu.icon} width={14} height={14} /> : undefined;
+    const rawIcon = typeof menu.icon === 'string' ? menu.icon.trim() : '';
+    const name = rawIcon || (menu.children?.length ? FALLBACK_ICON : undefined);
+    const icon = name ? <Icon icon={name} width={14} height={14} /> : undefined;
     if (menu.children?.length) {
       return { key: menu.key, label: t(menu.label), icon, children: buildMenuItems(menu.children, t) };
     }
@@ -30,11 +36,17 @@ export default function GlobalSider() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { siderCollapsed, isMobile, setMobileSiderOpen } = useAppStore();
+  const siderCollapsed = useAppStore((s) => s.siderCollapsed);
+  const isMobile = useAppStore((s) => s.isMobile);
+  const setMobileSiderOpen = useAppStore((s) => s.setMobileSiderOpen);
   const collapsed = !isMobile && siderCollapsed;
   const { menus: dynamicMenus } = useRouteStore();
 
-  const menus = dynamicMenus.length > 0 ? dynamicMenus : staticMenus;
+  // 后端菜单表目前只有 4 条扁平记录（用户/角色/权限管理，无子级、无图标），
+  // 直接用它会把导航退化成 4 个没有图标也没路由的条目。
+  // 判定标准：动态菜单必须至少有一个分组带子级，否则用本地静态菜单树。
+  const dynamicHasTree = dynamicMenus.some((m) => (m.children?.length ?? 0) > 0);
+  const menus = dynamicHasTree ? dynamicMenus : staticMenus;
   const activeKey = pathToMenuKey(location.pathname);
   const pathParts = location.pathname.split('/').filter(Boolean);
   const defaultOpenKeys = pathParts.length > 1

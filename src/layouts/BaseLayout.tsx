@@ -12,7 +12,15 @@ const ThemeDrawer = lazy(() => import('./components/ThemeDrawer'));
 const Xiaoma = lazy(() => import('@/components/Xiaoma'));
 
 export default function BaseLayout() {
-  const { siderCollapsed, setSiderCollapsed, reloadFlag, isMobile, setIsMobile, mobileSiderOpen, setMobileSiderOpen, themeDrawerVisible } = useAppStore();
+  // 逐字段订阅：整对象订阅在 zustand v5 下不会因为 set 而产生新引用时可靠触发重渲染
+  const siderCollapsed = useAppStore((s) => s.siderCollapsed);
+  const setSiderCollapsed = useAppStore((s) => s.setSiderCollapsed);
+  const reloadFlag = useAppStore((s) => s.reloadFlag);
+  const isMobile = useAppStore((s) => s.isMobile);
+  const setIsMobile = useAppStore((s) => s.setIsMobile);
+  const mobileSiderOpen = useAppStore((s) => s.mobileSiderOpen);
+  const setMobileSiderOpen = useAppStore((s) => s.setMobileSiderOpen);
+  const themeDrawerVisible = useAppStore((s) => s.themeDrawerVisible);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(max-width: 767px)');

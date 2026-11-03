@@ -23,7 +23,12 @@ const GlobalSearch = lazy(() => import('./GlobalSearch'));
 export default function GlobalHeader() {
   const { t, i18n } = useTranslation();
   const { modal } = App.useApp();
-  const { siderCollapsed, toggleSiderCollapse, openThemeDrawer, isMobile, mobileSiderOpen, toggleMobileSider } = useAppStore();
+  const siderCollapsed = useAppStore((s) => s.siderCollapsed);
+  const toggleSiderCollapse = useAppStore((s) => s.toggleSiderCollapse);
+  const openThemeDrawer = useAppStore((s) => s.openThemeDrawer);
+  const isMobile = useAppStore((s) => s.isMobile);
+  const mobileSiderOpen = useAppStore((s) => s.mobileSiderOpen);
+  const toggleMobileSider = useAppStore((s) => s.toggleMobileSider);
   const { userInfo, logout } = useAuthStore();
   const { themeScheme, setThemeScheme } = useThemeStore();
   const isDark = themeScheme === 'dark';

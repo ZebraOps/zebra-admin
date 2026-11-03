@@ -1295,3 +1295,11 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
 .zb-acc-bg-softer { background: color-mix(in srgb, var(--zb-accent) 6%, transparent) !important; }
 .zb-acc-border { border-color: var(--zb-accent) !important; }
 .zb-acc-border-soft { border-color: color-mix(in srgb, var(--zb-accent) 45%, transparent) !important; }
+
+/* 收起态（56px）：菜单只留图标。antd 自己会隐藏 label，但如果某些规则
+   （white-space / display）被覆盖，文字会逐字竖排露出侧栏，必须显式兜底。 */
+.ant-menu-inline-collapsed .ant-menu-title-content,
+.ant-menu-inline-collapsed .ant-menu-submenu-arrow { display: none !important; }
+.ant-menu-inline-collapsed .ant-menu-item,
+.ant-menu-inline-collapsed .ant-menu-submenu-title { white-space: nowrap !important; overflow: hidden !important; }
+.ant-menu-item, .ant-menu-submenu-title { white-space: nowrap !important; }
