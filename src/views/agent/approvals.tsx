@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Descriptions, Modal, Popconfirm, Segmented, Space, Table, Tag, message } from 'antd';
+import Pager from '../../components/Pager';
 
 /**
  * 审批台：agent 提议的写操作在这里由**人**决定。
@@ -54,6 +55,9 @@ function pretty(v: any) {
 export default function Approvals() {
   const [rows, setRows] = useState<Approval[]>([]);
   const [loading, setLoading] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [total, setTotal] = useState(0);
   const [tab, setTab] = useState<string>('pending');
   const [detail, setDetail] = useState<Approval | null>(null);
   const [pendingWrites, setPendingWrites] = useState<any[]>([]);
@@ -61,8 +65,11 @@ export default function Approvals() {
   const load = async () => {
     setLoading(true);
     try {
-      const r = await api<{ items: Approval[] }>(`/approvals?status=${tab}&limit=50`);
+      const r = await api<{ items: Approval[]; total: number }>(
+        `/approvals?status=${tab}&limit=${pageSize}&offset=${(page - 1) * pageSize}`,
+      );
       setRows(r.items || []);
+      setTotal(r.total ?? (r.items || []).length);
       const pw = await api<{ items: any[] }>(`/writes/pending`).catch(() => ({ items: [] }));
       setPendingWrites(pw.items || []);
     } catch (e: any) {
@@ -72,7 +79,9 @@ export default function Approvals() {
     }
   };
 
-  useEffect(() => { void load(); }, [tab]);
+  // 切 Tab 回到第一页，否则会停在「已关闭」的页码上看到空表
+  useEffect(() => { setPage(1); }, [tab]);
+  useEffect(() => { void load(); }, [tab, page, pageSize]);
 
   const decide = async (row: Approval, approve: boolean) => {
     try {
@@ -254,6 +263,14 @@ export default function Approvals() {
           />
         )}
         <Table rowKey="id" size="small" loading={loading} dataSource={rows} columns={columns} pagination={false} />
+        {total > 0 && (
+          <Pager
+            total={total}
+            page={page}
+            pageSize={pageSize}
+            onChange={(p, ps) => { setPage(p); setPageSize(ps); }}
+          />
+        )}
       </Card>
 
       {detail && (
