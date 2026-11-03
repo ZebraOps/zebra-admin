@@ -1271,7 +1271,13 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
   letter-spacing: 0.13em;
   color: var(--zb-text-3);
 }
-.zb-card-title .zb-page__eyebrow::before { display: none; }  /* 卡片头里不画横线，避免和边框打架 */
+/* 与页面头保持一致：英文前面保留青绿短横线，只是缩短一档（卡片头空间窄） */
+.zb-card-title .zb-page__eyebrow::before {
+  content: '';
+  width: 14px;
+  height: 1px;
+  background: color-mix(in srgb, var(--zb-accent) 35%, transparent);
+}
 .zb-card-title__text {
   font-size: 17px;
   font-weight: 600;
