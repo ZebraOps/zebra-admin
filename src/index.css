@@ -1084,3 +1084,16 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
   font-weight: 600 !important;
   letter-spacing: -0.01em;
 }
+
+/* ── antd 组件上的 Tailwind 外边距会失效 ──────────────────────────
+   Tailwind v4 的 utilities 在 @layer 里，antd 是运行时注入的无层级样式，
+   无层级优先级高于任何 layer —— 所以 mb-3 写在 <Alert> 上会被压成 0。
+   组件内部的间距在这里用 CSS 直接给，别指望 Tailwind 的 mb-*。 */
+.ant-card-body > .ant-alert,
+.ant-card-body > .ant-alert + .ant-alert {
+  margin-bottom: var(--zb-sp-4);
+}
+.ant-card-body > .ant-alert:last-child { margin-bottom: 0; }
+.ant-modal-body > .ant-descriptions { margin-bottom: var(--zb-sp-3); }
+/* 弹框里的表单：mt-2/mt-3 同样失效，统一给 12 */
+.ant-modal-body > .ant-form { margin-top: var(--zb-sp-3); }
