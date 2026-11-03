@@ -19,6 +19,7 @@ import { fetchLanguages } from '@/service/api/publish/language';
 import { fetchOrgTree } from '@/service/api/rbac/org';
 import type { OrgNode } from '@/service/api/rbac/org';
 import usePageSize, { antdPagination } from '../../hooks/usePageSize';
+import ProTableTitle from '../../components/ProTableTitle';
 
 export default function PublishRepos() {
   const [pageSize] = usePageSize();
@@ -219,7 +220,7 @@ export default function PublishRepos() {
             return { data: (res as any)?.records ?? [], success: true, total: (res as any)?.total ?? 0 };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle={t('route.publish_repos', { defaultValue: '代码仓库' })}
+        headerTitle={<ProTableTitle en="Repositories">{t('route.publish_repos', { defaultValue: '代码仓库' })}</ProTableTitle>}
         toolBarRender={() => [
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>
             {t('common.add', { defaultValue: '新增仓库' })}

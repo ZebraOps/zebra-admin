@@ -8,6 +8,7 @@ import { usePermission } from '@/hooks/usePermission';
 import * as api from '@/service/api/rbac/job';
 import type { Job, JobForm } from '@/service/api/rbac/job';
 import usePageSize, { antdPagination } from '../../hooks/usePageSize';
+import ProTableTitle from '../../components/ProTableTitle';
 
 export default function OrgJob() {
   const [pageSize] = usePageSize();
@@ -64,7 +65,7 @@ export default function OrgJob() {
           }
           catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle="岗位管理"
+        headerTitle={<ProTableTitle en="Job Posts">岗位管理</ProTableTitle>}
         search={{ labelWidth: 80 }}
         toolBarRender={() => [hasComp('org_job_add') && <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>新增岗位</Button>]}
         scroll={{ x: 'max-content' }}

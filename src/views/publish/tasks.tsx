@@ -15,6 +15,7 @@ import { fetchK8sClusters } from '@/service/api/publish/k8s-cluster';
 import { fetchEnvironments } from '@/service/api/publish/environment';
 import { fetchApplications } from '@/service/api/publish/applications';
 import usePageSize, { antdPagination } from '../../hooks/usePageSize';
+import ProTableTitle from '../../components/ProTableTitle';
 
 const STATUS_CONFIG: Record<string, { color: string; label: string }> = {
   PENDING:   { color: 'default',    label: '等待中' },
@@ -164,7 +165,7 @@ export default function PublishTasks() {
       <ProTable<DeployTask>
         rowKey="id" actionRef={actionRef} columns={columns}
         dataSource={tasks} loading={loading}
-        headerTitle={t('route.publish_tasks', { defaultValue: '发布任务' })}
+        headerTitle={<ProTableTitle en="Deploy Tasks">{t('route.publish_tasks', { defaultValue: '发布任务' })}</ProTableTitle>}
         toolBarRender={() => [
           <Space key="bar">
             <Tooltip title="刷新所有任务状态">

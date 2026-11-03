@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/linux-machine';
 import type { LinuxMachine, DockerContainer } from '@/service/api/publish/linux-machine';
 import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
+import ProTableTitle from '../../../components/ProTableTitle';
 
 export default function PublishContainerLinux() {
   const [pageSize] = usePageSize();
@@ -203,7 +204,7 @@ export default function PublishContainerLinux() {
             return { data: (res as any)?.records ?? [], success: true, total: (res as any)?.total ?? 0 };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle={t('route.publish_container_linux', { defaultValue: 'Linux 主机' })}
+        headerTitle={<ProTableTitle en="Linux Hosts">{t('route.publish_container_linux', { defaultValue: 'Linux 主机' })}</ProTableTitle>}
         toolBarRender={() => [
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setAuthType('password'); setModalOpen(true); }}>
             {t('common.add', { defaultValue: '新增' })}

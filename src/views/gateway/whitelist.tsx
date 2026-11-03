@@ -8,6 +8,7 @@ import * as api from '@/service/api/gateway/whitelist';
 import type { Whitelist, WhitelistForm } from '@/service/api/gateway/whitelist';
 import { usePermission } from '@/hooks/usePermission';
 import usePageSize, { antdPagination } from '../../hooks/usePageSize';
+import ProTableTitle from '../../components/ProTableTitle';
 
 const METHOD_COLORS: Record<string, string> = { GET: 'success', POST: 'processing', PUT: 'warning', DELETE: 'error', PATCH: 'purple', '*': 'default' };
 const METHOD_OPTIONS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', '*'].map(m => ({ label: m, value: m }));
@@ -76,7 +77,7 @@ export default function GatewayWhitelist() {
             return { data: list, success: true, total: list.length };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle="白名单管理"
+        headerTitle={<ProTableTitle en="Gateway Whitelist">白名单管理</ProTableTitle>}
         toolBarRender={() => [
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}>新增白名单</Button>
         ]}

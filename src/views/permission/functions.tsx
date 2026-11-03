@@ -12,6 +12,7 @@ import type { FunctionItem, FunctionForm, SyncFunctionItem } from '@/service/api
 import { staticFunctions } from '@/router/staticFunctions';
 import type { Group } from '@/service/api/rbac/group';
 import usePageSize, { antdPagination } from '../../hooks/usePageSize';
+import ProTableTitle from '../../components/ProTableTitle';
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   '0': { label: '启用', color: 'success' },
@@ -119,7 +120,7 @@ export default function PermissionFunctions() {
             return { data: res?.records ?? [], success: true, total: res?.total ?? 0 };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle={t('route.permission_functions', { defaultValue: '功能管理' })}
+        headerTitle={<ProTableTitle en="Functions">{t('route.permission_functions', { defaultValue: '功能管理' })}</ProTableTitle>}
         toolBarRender={() => [
           hasComp('permission_function_sync') && <Button key="sync" icon={<SyncOutlined />} loading={syncLoading} onClick={handleSync}>同步功能</Button>,
           hasComp('permission_function_add') && <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>{t('common.add', { defaultValue: '新增' })}</Button>

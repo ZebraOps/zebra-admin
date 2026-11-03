@@ -8,6 +8,7 @@ import * as api from '@/service/api/rbac/position';
 import type { Position, PositionForm } from '@/service/api/rbac/position';
 import { usePermission } from '@/hooks/usePermission';
 import usePageSize, { antdPagination } from '../../hooks/usePageSize';
+import ProTableTitle from '../../components/ProTableTitle';
 
 export default function OrgPositions() {
   const [pageSize] = usePageSize();
@@ -64,7 +65,7 @@ export default function OrgPositions() {
           }
           catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle="职位管理"
+        headerTitle={<ProTableTitle en="Positions">职位管理</ProTableTitle>}
         search={{ labelWidth: 80 }}
         toolBarRender={() => [hasComp('org_position_add') && <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>新增职位</Button>]}
         scroll={{ x: 'max-content' }}

@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/image-registry';
 import type { ImageRegistry } from '@/service/api/publish/image-registry';
 import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
+import ProTableTitle from '../../../components/ProTableTitle';
 
 export default function PublishConfigRegistry() {
   const [pageSize] = usePageSize();
@@ -60,7 +61,7 @@ export default function PublishConfigRegistry() {
             return { data: (res as any)?.records ?? [], success: true, total: (res as any)?.total ?? 0 };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle={t('route.publish_config_registry', { defaultValue: '镜像仓库' })}
+        headerTitle={<ProTableTitle en="Image Registries">{t('route.publish_config_registry', { defaultValue: '镜像仓库' })}</ProTableTitle>}
         toolBarRender={() => [<Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>{t('common.add', { defaultValue: '新增' })}</Button>]}
         search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />

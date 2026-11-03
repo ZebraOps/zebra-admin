@@ -11,6 +11,7 @@ import type { Role, RoleForm } from '@/service/api/rbac/role';
 import type { Group } from '@/service/api/rbac/group';
 import { usePermission } from '@/hooks/usePermission';
 import usePageSize, { antdPagination } from '../../hooks/usePageSize';
+import ProTableTitle from '../../components/ProTableTitle';
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   '0': { label: '启用', color: 'success' },
@@ -95,7 +96,7 @@ export default function PermissionRoles() {
             return { data: res?.records ?? [], success: true, total: res?.total ?? 0 };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle={t('route.permission_roles', { defaultValue: '角色管理' })}
+        headerTitle={<ProTableTitle en="Roles">{t('route.permission_roles', { defaultValue: '角色管理' })}</ProTableTitle>}
         toolBarRender={() => [<Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>{t('common.add', { defaultValue: '新增' })}</Button>]}
         search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />

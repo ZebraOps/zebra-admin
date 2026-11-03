@@ -11,6 +11,7 @@ import type { MenuItem, MenuForm, SyncMenuItem } from '@/service/api/rbac/menu';
 import { staticMenus } from '@/router/menus';
 import type { MenuNode } from '@/store/route';
 import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
+import ProTableTitle from '../../components/ProTableTitle';
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   '0': { label: '启用', color: 'success' },
@@ -134,7 +135,7 @@ export default function PermissionMenus() {
             return { data: tree, success: true, total: tree.length };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle={t('route.permission_menus', { defaultValue: '菜单管理' })}
+        headerTitle={<ProTableTitle en="Menus">{t('route.permission_menus', { defaultValue: '菜单管理' })}</ProTableTitle>}
         toolBarRender={() => [
           hasComp('permission_menu_sync') && <Button key="sync" icon={<SyncOutlined />} loading={syncLoading} onClick={handleSync}>同步菜单</Button>,
           hasComp('permission_menu_add') && <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setDefaultParentId(undefined); setModalOpen(true); }}>{t('common.add', { defaultValue: '新增菜单' })}</Button>

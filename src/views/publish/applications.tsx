@@ -19,6 +19,7 @@ import { fetchBuildTemplates } from '@/service/api/publish/build-template';
 import { fetchDeployTemplates } from '@/service/api/publish/deploy-template';
 import { fetchRepos } from '@/service/api/publish/repos';
 import usePageSize, { antdPagination } from '../../hooks/usePageSize';
+import ProTableTitle from '../../components/ProTableTitle';
 
 export default function PublishApplications() {
   const [pageSize] = usePageSize();
@@ -180,7 +181,7 @@ export default function PublishApplications() {
             return { data: filtered, success: true, total: filtered.length };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle={t('route.publish_applications', { defaultValue: '应用管理' })}
+        headerTitle={<ProTableTitle en="Applications">{t('route.publish_applications', { defaultValue: '应用管理' })}</ProTableTitle>}
         toolBarRender={() => [
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>
             {t('common.add', { defaultValue: '新增应用' })}

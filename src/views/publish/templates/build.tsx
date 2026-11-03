@@ -14,6 +14,7 @@ import * as api from '@/service/api/publish/build-template';
 import type { BuildTemplate } from '@/service/api/publish/build-template';
 import { fetchLanguages } from '@/service/api/publish/language';
 import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
+import ProTableTitle from '../../../components/ProTableTitle';
 
 interface TemplateHistory {
   id: number;
@@ -150,7 +151,7 @@ export default function PublishTemplatesBuild() {
             return { data: (res as any)?.records ?? [], success: true, total: (res as any)?.total ?? 0 };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle={t('route.publish_templates_build', { defaultValue: '构建模板' })}
+        headerTitle={<ProTableTitle en="Build Templates">{t('route.publish_templates_build', { defaultValue: '构建模板' })}</ProTableTitle>}
         toolBarRender={() => [
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>
             {t('common.add', { defaultValue: '新增' })}

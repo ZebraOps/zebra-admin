@@ -15,6 +15,7 @@ import type { DeployTemplate, DeployTemplateRepo } from '@/service/api/publish/d
 import { fetchRepos } from '@/service/api/publish/repos';
 import { fetchLanguages } from '@/service/api/publish/language';
 import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
+import ProTableTitle from '../../../components/ProTableTitle';
 
 const STATUS_COLORS: Record<string, string> = { active: 'success', inactive: 'default' };
 
@@ -232,7 +233,7 @@ export default function PublishTemplatesDeployment() {
             return { data: (res as any)?.records ?? [], success: true, total: (res as any)?.total ?? 0 };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle={t('route.publish_templates_deployment', { defaultValue: '部署模板' })}
+        headerTitle={<ProTableTitle en="Deployment Templates">{t('route.publish_templates_deployment', { defaultValue: '部署模板' })}</ProTableTitle>}
         toolBarRender={() => [
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>
             {t('common.add', { defaultValue: '新增' })}

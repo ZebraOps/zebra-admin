@@ -8,6 +8,7 @@ import * as api from '@/service/api/gateway/routes';
 import type { GatewayRoute, GatewayRouteForm } from '@/service/api/gateway/routes';
 import { usePermission } from '@/hooks/usePermission';
 import usePageSize, { antdPagination } from '../../hooks/usePageSize';
+import ProTableTitle from '../../components/ProTableTitle';
 
 export default function GatewayRoutes() {
   const [pageSize] = usePageSize();
@@ -95,7 +96,7 @@ export default function GatewayRoutes() {
             return { data: list, success: true, total: list.length };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle="路由管理"
+        headerTitle={<ProTableTitle en="Gateway Routes">路由管理</ProTableTitle>}
         toolBarRender={() => [
           <Button key="reload" icon={<ReloadOutlined />} onClick={handleReload}>重载路由</Button>,
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>新增路由</Button>

@@ -9,6 +9,7 @@ import { usePermission } from '@/hooks/usePermission';
 import * as api from '@/service/api/rbac/org';
 import type { OrgNode, OrgForm } from '@/service/api/rbac/org';
 import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
+import ProTableTitle from '../../components/ProTableTitle';
 
 const ORG_TYPE_MAP: Record<number, { label: string; color: string }> = {
   1: { label: '公司', color: 'blue' },
@@ -119,7 +120,7 @@ export default function OrgDept() {
           onExpandedRowsChange: (keys) => setExpandedKeys(keys as number[]),
           childrenColumnName: 'children',
         }}
-        headerTitle="组织管理"
+        headerTitle={<ProTableTitle en="Organization">组织管理</ProTableTitle>}
         toolBarRender={() => [
           hasComp('org_dept_add') && (
             <Button

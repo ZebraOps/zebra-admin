@@ -268,6 +268,21 @@ desc      13px 一句话说明（max 68ch）
 - **Active Sidebar Indicator**：3px 右侧竖条 + 青绿微光
 - **Status Dots**：6px 圆点 + 2px 光晕环
 - **Logo Block**：4px 圆角方块，青绿渐变，"ZB" 用 JetBrains Mono
+- **English Eyebrow**：每页标题上方一行英文小标（`APPROVAL QUEUE` / `USERS` / `DEPLOY TASKS`），11px、`0.13em` 字距、`--zb-text-3`、全大写。作用是在中文标题之上给一个「模块身份」，扫一眼就知道自己在哪一层
+
+### English Eyebrow 的两种落位
+
+| 页面类型 | 怎么加 | 代码 |
+|---|---|---|
+| 自建页面（智能运维那 6 页） | 页面头三段：eyebrow → `h1` → 说明 | `<div className="zb-page__eyebrow">Approval Queue</div>` |
+| ProTable 页面（组织 / 权限 / 发布 / 网关） | 包在 `headerTitle` 里，两行堆叠 | `<ProTableTitle en="Users">用户管理</ProTableTitle>` |
+
+规则：
+
+- 英文全大写、Title Case 输入、不改中文标题 ── 中文标题仍走 i18n `route.*`
+- 英文与中文之间 `gap: 4px`，英文行高收紧到 `1`（默认行高会把视觉间距吃掉）
+- 卡片头里**不画** eyebrow 前面的短横线（`::before` 关掉），否则和卡片边框撞
+- 新增页面必须同时给 eyebrow，不允许出现「有标题没英文标」的页面
 
 ## 8. Do's & Don'ts
 

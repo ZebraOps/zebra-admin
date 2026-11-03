@@ -18,6 +18,7 @@ import type { FunctionItem } from '@/service/api/rbac/function';
 import type { Group } from '@/service/api/rbac/group';
 import type { User } from '@/service/api/rbac/user';
 import usePageSize, { antdPagination } from '../../hooks/usePageSize';
+import ProTableTitle from '../../components/ProTableTitle';
 
 function buildTreeData(tree: MenuItem[]): any[] {
   return tree.map(node => ({
@@ -194,7 +195,7 @@ export default function PermissionAuthor() {
             return { data: (res as any)?.records ?? [], success: true, total: (res as any)?.total ?? 0 };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle="角色授权" search={{ labelWidth: 80 }}
+        headerTitle={<ProTableTitle en="Role Authorization">角色授权</ProTableTitle>} search={{ labelWidth: 80 }}
         toolBarRender={() => [
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => setRoleModalOpen(true)}>新增角色</Button>
         ]}

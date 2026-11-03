@@ -12,6 +12,7 @@ import type { OrgNode } from '@/service/api/rbac/org';
 import { useAuthStore } from '@/store/auth';
 import { usePermission } from '@/hooks/usePermission';
 import usePageSize, { antdPagination } from '../../hooks/usePageSize';
+import ProTableTitle from '../../components/ProTableTitle';
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   '0': { label: '启用', color: 'green' },
@@ -141,7 +142,7 @@ export default function OrgUsers() {
             return { data: (res as any)?.records ?? [], success: true, total: (res as any)?.total ?? 0 };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle="用户管理"
+        headerTitle={<ProTableTitle en="Users">用户管理</ProTableTitle>}
         search={{ labelWidth: 80 }}
         toolBarRender={() => [hasComp('org_user_add') && <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>新增用户</Button>]}
         scroll={{ x: 'max-content' }}

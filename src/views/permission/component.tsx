@@ -11,6 +11,7 @@ import * as groupApi from '@/service/api/rbac/group';
 import type { Component, ComponentForm } from '@/service/api/rbac/component';
 import type { Group } from '@/service/api/rbac/group';
 import usePageSize, { antdPagination } from '../../hooks/usePageSize';
+import ProTableTitle from '../../components/ProTableTitle';
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   '0': { label: '启用', color: 'success' },
@@ -95,7 +96,7 @@ export default function PermissionComponent() {
             return { data: res?.records ?? [], success: true, total: res?.total ?? 0 };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle={t('route.permission_component', { defaultValue: '组件管理' })}
+        headerTitle={<ProTableTitle en="Components">{t('route.permission_component', { defaultValue: '组件管理' })}</ProTableTitle>}
         toolBarRender={() => [
           hasComp('permission_component_sync') && <Button key="sync" icon={<SyncOutlined />} onClick={async () => {
             try {

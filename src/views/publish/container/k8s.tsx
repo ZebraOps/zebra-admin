@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, PodInfo } from '@/service/api/publish/k8s-cluster';
 import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
+import ProTableTitle from '../../../components/ProTableTitle';
 
 export default function PublishContainerK8s() {
   const [pageSize] = usePageSize();
@@ -157,7 +158,7 @@ export default function PublishContainerK8s() {
             return { data: (res as any)?.records ?? [], success: true, total: (res as any)?.total ?? 0 };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle={t('route.publish_container_k8s', { defaultValue: 'K8s 集群' })}
+        headerTitle={<ProTableTitle en="Kubernetes">{t('route.publish_container_k8s', { defaultValue: 'K8s 集群' })}</ProTableTitle>}
         toolBarRender={() => [
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>
             {t('common.add', { defaultValue: '新增' })}

@@ -1256,3 +1256,25 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
   border-radius: var(--zb-r);
   font-size: var(--zb-fs-caption);
 }
+
+/* ---------- ProTable 卡片标题：英文小标 + 中文标题（与智能运维页面同一规则） ---------- */
+.zb-card-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;                 /* 2px 时英文下沿几乎贴住汉字上沿 */
+  line-height: 1.2;
+}
+.zb-card-title .zb-page__eyebrow {
+  margin-bottom: 0;
+  font-size: var(--zb-fs-micro);
+  line-height: 1;           /* 默认行高 1.45 会吃掉视觉间距 */
+  letter-spacing: 0.13em;
+  color: var(--zb-text-3);
+}
+.zb-card-title .zb-page__eyebrow::before { display: none; }  /* 卡片头里不画横线，避免和边框打架 */
+.zb-card-title__text {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--zb-text-1);
+  letter-spacing: 0;
+}

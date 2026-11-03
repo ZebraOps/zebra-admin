@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/environment';
 import type { Environment } from '@/service/api/publish/environment';
 import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
+import ProTableTitle from '../../../components/ProTableTitle';
 
 const TYPE_COLORS: Record<string, string> = { dev: 'processing', test: 'warning', prod: 'error' };
 const STATUS_COLORS: Record<string, string> = { active: 'success', inactive: 'default' };
@@ -75,7 +76,7 @@ export default function PublishConfigEnv() {
             return { data: (res as any)?.records ?? [], success: true, total: (res as any)?.total ?? 0 };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle={t('route.publish_config_env', { defaultValue: '环境配置' })}
+        headerTitle={<ProTableTitle en="Environments">{t('route.publish_config_env', { defaultValue: '环境配置' })}</ProTableTitle>}
         toolBarRender={() => [<Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>{t('common.add', { defaultValue: '新增' })}</Button>]}
         search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
