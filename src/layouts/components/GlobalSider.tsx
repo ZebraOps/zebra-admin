@@ -60,18 +60,18 @@ export default function GlobalSider() {
         <img
           src="/public/brand/zebra-s2-tile-128.png"
           srcSet="/public/brand/zebra-s2-tile-128.png 1x, /public/brand/zebra-s2-tile-256.png 2x"
-          alt="ZebraOps"
+          alt="ZEBAIOPS"
           width={28}
           height={28}
           style={{ borderRadius: 4, flexShrink: 0, display: 'block' }}
         />
         {!collapsed && (
-          <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2, lineHeight: 1.2 }}>
             <span style={{ fontFamily: 'var(--zb-font-mono)', fontSize: 13, fontWeight: 600, color: 'var(--zb-text-1)', letterSpacing: '0.04em' }}>
-              ZEBRAOPS
+              ZEBAIOPS
             </span>
-            <span style={{ fontFamily: 'var(--zb-font-mono)', fontSize: 9, fontWeight: 400, color: 'var(--zb-text-3)', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
-              system it operations
+            <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--zb-text-2)', letterSpacing: '0.06em', lineHeight: 1.4 }}>
+              智能运维平台
             </span>
           </div>
         )}
