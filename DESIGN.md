@@ -113,12 +113,12 @@ Rubik 是 SIL OFL 开源字体，含拉丁与西里尔，中文自动回落 Ping
 
 | 样式 | class | 字号 / 行高 | 字重 | 字距 | 用在哪 |
 |---|---|---|---|---|---|
-| Display | `.zb-text-display` | 30 / 1.15 | 700 | -0.02em | **仅仪表盘 hero**，页面头不用 |
-| Heading 1 | `.zb-text-h1` | 27 / 1.2 | 700 | -0.01em | 一级区块（少用） |
-| Heading 2 | `.zb-text-h2` | 24 / 1.25 | 600 | -0.01em | **页面头主标题**（`.zb-page__title`） |
+| Page title | `.zb-page__title` | **17 / 1.3** | 700 | 0 | 页面头标题（与 ProTable `headerTitle` 一致） |
+| Display | `.zb-text-display` | 30 / 1.15 | 700 | -0.02em | **仅仪表盘 hero** |
+| Heading 2 | `.zb-text-h2` | 24 / 1.25 | 600 | -0.01em | 弹框 / 大区块（页面头不用） |
 | Heading 3 | `.zb-text-h3` | 20 / 1.3 | 600 | -0.01em | 卡片 / 弹框标题 |
 | Body | `.zb-text-body` | 16 / 1.65 | 400 | 0 | 长说明段落 |
-| UI | `.zb-text-ui` | 14 / 1.5 | 400 | 0 | 默认正文、控件、页面头说明 |
+| UI | `.zb-text-ui` | 14 / 1.5 | 400 | 0 | 默认正文、控件 |
 | Table | `.zb-text-table` | 13 / 1.45 | 400 | 0 | 表格正文 |
 | Table strong | `.zb-text-table-strong` | 13 / 1.45 | 500 | 0 | 表格里的行标题（工具名、单号） |
 | Caption | `.zb-text-caption` | 12 / 1.45 | 400 | 0 | 表格里的说明文字、次要字段 |
@@ -193,11 +193,11 @@ inner radius = outer radius − gap
 
 ```
 eyebrow   11px 微标签（可选，等宽 + 大写）
-h2        24px / 600 主标题 —— 控制台不用 30px
-ui        14px 一句话说明（max 68ch）
+title     17px / 700 主标题 —— 与组织管理等 ProTable 页面一致
+desc      13px 一句话说明（max 68ch）
 ```
 
-> 30px 只留给仪表盘的 hero。控制台一屏要放表格，标题抢走 30px 的高度不值得。
+> 全站页面标题统一 17px：既有的管理页（组织、用户、角色）都是 ProTable 的 `headerTitle`，agent 页必须跟它们一致，否则一个后台出现两种标题大小。30px 只留给仪表盘 hero。
 
 右上操作组：**主操作唯一**（青绿实心），其余描边或文字按钮。
 
