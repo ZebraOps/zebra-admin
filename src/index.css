@@ -34,10 +34,13 @@
   --zb-sp-4: 16px;
   --zb-sp-5: 24px;
   --zb-sp-6: 32px;
-  --zb-accent: #14b8a6;
-  --zb-accent-dim: #0d9488;
-  --zb-accent-glow: rgba(20, 184, 166, 0.20);
-  --zb-accent2: #2dd4bf;
+  /* 主色的唯一来源是 --color-primary（主题配置里改的那一个值）。
+     其余强调色全部由它派生 —— 以前这里写死青绿，导致换主题只有菜单变色，
+     按钮/图表/边框仍然青绿（CSS 里的 !important 把 antd token 覆盖回去了）。 */
+  --zb-accent: var(--color-primary, #14b8a6);
+  --zb-accent-dim: color-mix(in srgb, var(--zb-accent) 85%, #000);
+  --zb-accent-glow: color-mix(in srgb, var(--zb-accent) 20%, transparent);
+  --zb-accent2: color-mix(in srgb, var(--zb-accent) 75%, #fff);
   --zb-success: #10b981;
   --zb-warning: #f59e0b;
   --zb-danger: #ef4444;
@@ -50,8 +53,8 @@
   --zb-text-2: #525252;
   --zb-text-3: #a3a3a3;
   --zb-sider-bg: #fafafa;
-  --zb-sider-item-hover: rgba(20, 184, 166, 0.05);
-  --zb-sider-item-active: rgba(20, 184, 166, 0.08);
+  --zb-sider-item-hover: color-mix(in srgb, var(--zb-accent) 5%, transparent);
+  --zb-sider-item-active: color-mix(in srgb, var(--zb-accent) 8%, transparent);
   --zb-header-bg: rgba(255, 255, 255, 0.88);
   --zb-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
   --zb-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
@@ -62,8 +65,8 @@
     135deg,
     transparent 0px,
     transparent 3px,
-    rgba(20, 184, 166, 0.04) 3px,
-    rgba(20, 184, 166, 0.04) 6px
+    color-mix(in srgb, var(--zb-accent) 4%, transparent) 3px,
+    color-mix(in srgb, var(--zb-accent) 4%, transparent) 6px
   );
 }
 
@@ -84,8 +87,8 @@
 
   /* Sidebar — pitch */
   --zb-sider-bg:          #0c0c0e;
-  --zb-sider-item-hover:  rgba(20, 184, 166, 0.06);
-  --zb-sider-item-active: rgba(20, 184, 166, 0.12);
+  --zb-sider-item-hover:  color-mix(in srgb, var(--zb-accent) 8%, transparent);
+  --zb-sider-item-active: color-mix(in srgb, var(--zb-accent) 16%, transparent);
 
   /* Header — smoked glass */
   --zb-header-bg: rgba(9, 9, 11, 0.85);
@@ -98,8 +101,8 @@
     135deg,
     transparent 0px,
     transparent 3px,
-    rgba(20, 184, 166, 0.03) 3px,
-    rgba(20, 184, 166, 0.03) 6px
+    color-mix(in srgb, var(--zb-accent) 3%, transparent) 3px,
+    color-mix(in srgb, var(--zb-accent) 3%, transparent) 6px
   );
 }
 
@@ -125,8 +128,8 @@ body::before {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(circle at top left, rgba(20, 184, 166, 0.08), transparent 28%),
-    radial-gradient(circle at bottom right, rgba(20, 184, 166, 0.05), transparent 24%),
+    radial-gradient(circle at top left, color-mix(in srgb, var(--zb-accent) 8%, transparent), transparent 28%),
+    radial-gradient(circle at bottom right, color-mix(in srgb, var(--zb-accent) 5%, transparent), transparent 24%),
     var(--zb-stripe);
   opacity: 0.7;
 }
@@ -214,7 +217,7 @@ body::before {
   background: var(--zb-surface) !important;
   transition: border-color var(--zb-t) !important;
 }
-.ant-card:hover { border-color: rgba(20, 184, 166, 0.20) !important; }
+.ant-card:hover { border-color: color-mix(in srgb, var(--zb-accent) 20%, transparent) !important; }
 .ant-card-head { border-bottom: 1px solid var(--zb-border) !important; }
 .ant-card-head-title {
   font-weight: 600;
@@ -500,7 +503,7 @@ textarea.ant-input:disabled {
   border-radius: var(--zb-r);
   transition: border-color var(--zb-t);
 }
-.zb-card:hover { border-color: rgba(20, 184, 166, 0.25); }
+.zb-card:hover { border-color: color-mix(in srgb, var(--zb-accent) 25%, transparent); }
 
 /* Page-level hierarchy */
 .zb-page {
@@ -689,7 +692,7 @@ textarea.ant-input:disabled {
   border: 1px solid;
   white-space: nowrap;
 }
-.zb-badge-teal   { background: rgba(20, 184, 166, 0.08); color: #2dd4bf; border-color: rgba(20, 184, 166, 0.20); }
+.zb-badge-teal   { background: color-mix(in srgb, var(--zb-accent) 8%, transparent); color: #2dd4bf; border-color: color-mix(in srgb, var(--zb-accent) 20%, transparent); }
 .zb-badge-orange { background: rgba(245, 158, 11, 0.1); color: #fbbf24; border-color: rgba(245, 158, 11, 0.25); }
 .zb-badge-green  { background: rgba(34, 197, 94, 0.1);  color: #4ade80; border-color: rgba(34, 197, 94, 0.25); }
 .zb-badge-blue   { background: rgba(56, 189, 248, 0.1); color: #38bdf8; border-color: rgba(56, 189, 248, 0.25); }
@@ -749,12 +752,12 @@ textarea.ant-input:disabled {
   50%       { opacity: 0; }
 }
 @keyframes zb-pulse-border {
-  0%, 100% { border-color: rgba(20, 184, 166, 0.25); }
-  50%       { border-color: rgba(20, 184, 166, 0.6); }
+  0%, 100% { border-color: color-mix(in srgb, var(--zb-accent) 25%, transparent); }
+  50%       { border-color: color-mix(in srgb, var(--zb-accent) 60%, transparent); }
 }
 @keyframes zb-pulse-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(20, 184, 166, 0); }
-  50%      { box-shadow: 0 0 20px 2px rgba(20, 184, 166, 0.10); }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--zb-accent) 0%, transparent); }
+  50%      { box-shadow: 0 0 20px 2px color-mix(in srgb, var(--zb-accent) 10%, transparent); }
 }
 @keyframes zb-shimmer {
   from { background-position: -200% 0; }
@@ -774,7 +777,7 @@ textarea.ant-input:disabled {
 .zb-pulse-border   { animation: zb-pulse-border 2s ease-in-out infinite; }
 .zb-pulse-glow     { animation: zb-pulse-glow 2.4s ease-in-out infinite; }
 .zb-shimmer {
-  background: linear-gradient(90deg, transparent 25%, rgba(20, 184, 166, 0.03) 50%, transparent 75%);
+  background: linear-gradient(90deg, transparent 25%, color-mix(in srgb, var(--zb-accent) 3%, transparent) 50%, transparent 75%);
   background-size: 200% 100%;
   animation: zb-shimmer 3s ease-in-out infinite;
 }
@@ -811,10 +814,10 @@ textarea.ant-input:disabled {
 }
 .zb-card-lift:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(20, 184, 166, 0.10) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05), 0 0 0 1px color-mix(in srgb, var(--zb-accent) 10%, transparent) !important;
 }
 .dark .zb-card-lift:hover {
-  box-shadow: 0 6px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(20, 184, 166, 0.12) !important;
+  box-shadow: 0 6px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px color-mix(in srgb, var(--zb-accent) 12%, transparent) !important;
 }
 
 /* Ambient accent line — top glow stripe */
@@ -862,7 +865,7 @@ textarea.ant-input:disabled {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 20% 0%, rgba(20, 184, 166, 0.04) 0%, transparent 50%),
+    radial-gradient(ellipse at 20% 0%, color-mix(in srgb, var(--zb-accent) 4%, transparent) 0%, transparent 50%),
     radial-gradient(ellipse at 80% 100%, rgba(45, 212, 191, 0.03) 0%, transparent 50%);
 }
 
@@ -876,7 +879,7 @@ textarea.ant-input:disabled {
   height: 60% !important;
   border-radius: 3px 0 0 3px !important;
   background: var(--zb-accent) !important;
-  box-shadow: -4px 0 8px rgba(20, 184, 166, 0.25) !important;
+  box-shadow: -4px 0 8px color-mix(in srgb, var(--zb-accent) 25%, transparent) !important;
 }
 
 /* ProTable row stagger entrance */
@@ -1284,3 +1287,11 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
   color: var(--zb-text-1);
   letter-spacing: 0;
 }
+
+/* ---------- 跟随主题主色的语义工具类（替代写死的 teal-* / #14b8a6） ---------- */
+.zb-acc-text { color: var(--zb-accent) !important; }
+.zb-acc-bg { background: var(--zb-accent) !important; }
+.zb-acc-bg-soft { background: color-mix(in srgb, var(--zb-accent) 10%, transparent) !important; }
+.zb-acc-bg-softer { background: color-mix(in srgb, var(--zb-accent) 6%, transparent) !important; }
+.zb-acc-border { border-color: var(--zb-accent) !important; }
+.zb-acc-border-soft { border-color: color-mix(in srgb, var(--zb-accent) 45%, transparent) !important; }

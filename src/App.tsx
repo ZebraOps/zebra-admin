@@ -6,6 +6,19 @@ import { RouterProvider } from 'react-router';
 import { router } from '@/router/routes';
 import { useThemeStore } from '@/store/theme';
 
+/** 把 #RRGGBB 转成带透明度的 rgba 字符串（antd token 需要具体颜色，不能直接用 CSS 变量） */
+function withAlpha(hex: string, alpha: number): string {
+  const h = hex.replace('#', '');
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+  const n = parseInt(full, 16);
+  if (Number.isNaN(n) || full.length !== 6) return `rgba(20,184,166,${alpha})`;
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+
 const localeMap = { 'zh-CN': zhCN, 'en-US': enUS } as const;
 
 function App() {
@@ -43,7 +56,7 @@ function App() {
             headerSplitColor: 'transparent',
             cellPaddingBlock: 10,
             cellPaddingInline: 12,
-            rowHoverBg: darkMode ? 'rgba(20,184,166,0.06)' : 'rgba(20,184,166,0.04)',
+            rowHoverBg: darkMode ? withAlpha(primaryColor, 0.06) : withAlpha(primaryColor, 0.04),
           },
           Card: {
             // 尺寸走 token，不再用 !important 覆盖

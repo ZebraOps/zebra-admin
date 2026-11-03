@@ -349,7 +349,7 @@ export default function Capabilities() {
                 </div>
               }
             >
-              <span className="shrink-0 cursor-pointer text-[11px] text-teal-600 hover:underline">+{acts.length - 3}</span>
+              <span className="shrink-0 cursor-pointer text-[11px] zb-acc-text hover:underline">+{acts.length - 3}</span>
             </Popover>
           ) : null}
         </div>

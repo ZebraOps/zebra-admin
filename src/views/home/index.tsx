@@ -15,7 +15,7 @@ import {
 const HomeCharts = lazy(() => import('./components/HomeCharts'));
 
 const stats = [
-  { title: '应用数量', value: 24, suffix: '个', accent: '#14b8a6', trend: 12, icon: <AppstoreOutlined /> },
+  { title: '应用数量', value: 24, suffix: '个', accent: 'var(--zb-accent)', trend: 12, icon: <AppstoreOutlined /> },
   { title: '今日构建', value: 8,  suffix: '次', accent: '#10b981', trend: 5,  icon: <ThunderboltOutlined /> },
   { title: '今日部署', value: 5,  suffix: '次', accent: '#6366f1', trend: -2, icon: <CloudUploadOutlined /> },
   { title: '告警数量', value: 2,  suffix: '个', accent: '#ef4444', trend: -1, icon: <AlertOutlined /> }
@@ -102,7 +102,7 @@ export default function HomePage() {
   const statusIcon = (status: string) => {
     if (status === 'success') return <CheckCircleFilled style={{ color: '#10b981', fontSize: 14 }} />;
     if (status === 'error') return <CloseCircleFilled style={{ color: '#ef4444', fontSize: 14 }} />;
-    return <SyncOutlined spin style={{ color: '#14b8a6', fontSize: 14 }} />;
+    return <SyncOutlined spin style={{ color: 'var(--zb-accent)', fontSize: 14 }} />;
   };
 
   return (
@@ -240,7 +240,7 @@ export default function HomePage() {
                     <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--zb-text-1)' }}>{svc.name}</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div className="zb-num" style={{ fontSize: 13, fontWeight: 600, color: svc.status === 'online' ? '#10b981' : '#14b8a6' }}>
+                    <div className="zb-num" style={{ fontSize: 13, fontWeight: 600, color: svc.status === 'online' ? '#10b981' : 'var(--zb-accent)' }}>
                       {svc.uptime}
                     </div>
                     <div style={{ fontSize: 10, color: 'var(--zb-text-3)', fontFamily: 'var(--zb-font-mono)', textTransform: 'uppercase' }}>

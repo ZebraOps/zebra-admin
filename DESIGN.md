@@ -51,6 +51,12 @@ spacing: { s1: 4px, s2: 8px, s3: 12px, s4: 16px, s5: 24px, s6: 32px }
 
 ## 2. Colors
 
+> **主色的唯一来源是 `--color-primary`**（主题配置写进 `documentElement` 的那个变量）。
+> `--zb-accent` / `--zb-accent-dim` / `--zb-accent-glow` / `--zb-accent2` 全部由它 `color-mix` 派生。
+> 任何地方都**不许再写死 `#14b8a6` 或 `teal-*` 工具类** —— 一旦写死，换主题就只有菜单变色，
+> 按钮/分页/图表仍是青绿（本仓库真实踩过这个坑）。
+> 语义色（成功 `#10b981` / 警告 / 危险）保持固定，不跟主色走，否则状态区分会丢。
+
 ### 品牌与强调
 
 | Token | Light | Dark | 用途 |

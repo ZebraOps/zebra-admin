@@ -377,7 +377,7 @@ export default function AgentConsole() {
                   onClick={() => setActiveId(i.id)}
                   className={`rounded-md border px-3 py-2 text-left transition ${
                     activeId === i.id
-                      ? 'border-teal-500 bg-teal-50'
+                      ? 'zb-acc-border zb-acc-bg-softer'
                       : 'border-slate-200 bg-white hover:border-slate-300'
                   }`}
                 >

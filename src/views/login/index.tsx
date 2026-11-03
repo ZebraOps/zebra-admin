@@ -118,7 +118,7 @@ export default function LoginPage() {
         {/* Top accent stripe */}
         <div style={{
           position: 'absolute', top: 0, left: 0, right: 0, height: 2,
-          background: 'linear-gradient(90deg, transparent, #14b8a6, transparent)',
+          background: 'linear-gradient(90deg, transparent, var(--zb-accent), transparent)',
           opacity: 0.5,
         }} />
         {/* Logo */}
@@ -128,7 +128,7 @@ export default function LoginPage() {
             style={{
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
               width: 48, height: 48, borderRadius: 10,
-              background: 'linear-gradient(135deg, #14b8a6, #0d9488)',
+              background: 'linear-gradient(135deg, var(--zb-accent), var(--zb-accent-dim))',
               boxShadow: '0 6px 24px rgba(20,184,166,.35)',
               fontFamily: 'var(--zb-font-mono)',
               fontSize: 17, fontWeight: 700, color: '#fff', letterSpacing: '-0.5px',
@@ -179,7 +179,7 @@ export default function LoginPage() {
                 borderRadius: 8, height: 44,
                 fontFamily: 'var(--zb-font-mono)', fontSize: 12, fontWeight: 600,
                 letterSpacing: '0.1em',
-                background: 'linear-gradient(135deg, #14b8a6, #0d9488)',
+                background: 'linear-gradient(135deg, var(--zb-accent), var(--zb-accent-dim))',
                 border: 'none',
                 boxShadow: loading ? 'none' : '0 4px 20px rgba(20,184,166,.30)',
                 transition: 'all 200ms ease',
@@ -193,7 +193,7 @@ export default function LoginPage() {
             name="userName"
             fieldProps={{
               size: 'large',
-              prefix: <UserOutlined style={{ color: '#14b8a6' }} />,
+              prefix: <UserOutlined style={{ color: 'var(--zb-accent)' }} />,
               style: { borderRadius: 6, fontFamily: 'var(--zb-font-mono)', fontSize: 13 },
               onPressEnter: () => formRef.current?.submit(),
             }}
@@ -204,7 +204,7 @@ export default function LoginPage() {
             name="password"
             fieldProps={{
               size: 'large',
-              prefix: <LockOutlined style={{ color: '#14b8a6' }} />,
+              prefix: <LockOutlined style={{ color: 'var(--zb-accent)' }} />,
               style: { borderRadius: 6, fontFamily: 'var(--zb-font-mono)', fontSize: 13 },
               onPressEnter: () => formRef.current?.submit(),
             }}

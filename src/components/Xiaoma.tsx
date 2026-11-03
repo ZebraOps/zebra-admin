@@ -200,8 +200,8 @@ export default function Xiaoma() {
                     <div
                       key={s.id}
                       onClick={() => void openSession(s.id)}
-                      className={`cursor-pointer rounded-lg border px-3 py-2 hover:border-teal-400 hover:bg-teal-50 ${
-                        s.id === sessionId ? 'border-teal-400 bg-teal-50' : 'border-slate-200'
+                      className={`cursor-pointer rounded-lg border px-3 py-2 hover:zb-acc-border-soft hover:zb-acc-bg-softer ${
+                        s.id === sessionId ? 'zb-acc-border-soft zb-acc-bg-softer' : 'border-slate-200'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -226,7 +226,7 @@ export default function Xiaoma() {
                   <div key={i} className={m.role === 'user' ? 'self-end max-w-[85%]' : 'self-start max-w-[92%]'}>
                     <div
                       className={`rounded-lg px-3 py-2 zb-text-ui ${
-                        m.role === 'user' ? 'whitespace-pre-wrap bg-teal-600 text-white' : 'zb-markdown bg-slate-100 text-slate-800'
+                        m.role === 'user' ? 'whitespace-pre-wrap zb-acc-bg text-white' : 'zb-markdown bg-slate-100 text-slate-800'
                       }`}
                     >
                       {m.role === 'user' ? m.content : (

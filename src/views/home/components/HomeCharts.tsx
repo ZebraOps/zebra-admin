@@ -29,7 +29,7 @@ const pieData = [
 	{ name: '进行中', value: 6 }
 ];
 
-const PIE_COLORS = ['#10b981', '#ef4444', '#14b8a6'];
+const PIE_COLORS = ['#10b981', '#ef4444', 'var(--zb-accent)'];
 
 interface Props {
 	cardStyle: React.CSSProperties;
@@ -52,7 +52,7 @@ export default function HomeCharts({ cardStyle, chartTooltipStyle }: Props) {
 						</div>
 						<div style={{ display: 'flex', gap: 16 }}>
 							<div className="flex items-center gap-1.5">
-								<div style={{ width: 10, height: 3, borderRadius: 2, background: '#14b8a6' }} />
+								<div style={{ width: 10, height: 3, borderRadius: 2, background: 'var(--zb-accent)' }} />
 								<span style={{ fontSize: 11, color: 'var(--zb-text-2)', fontFamily: 'var(--zb-font-mono)' }}>构建</span>
 							</div>
 							<div className="flex items-center gap-1.5">
@@ -65,8 +65,8 @@ export default function HomeCharts({ cardStyle, chartTooltipStyle }: Props) {
 						<AreaChart data={lineData}>
 							<defs>
 								<linearGradient id="gradBuilds" x1="0" y1="0" x2="0" y2="1">
-									<stop offset="0%" stopColor="#14b8a6" stopOpacity={0.2} />
-									<stop offset="100%" stopColor="#14b8a6" stopOpacity={0} />
+									<stop offset="0%" stopColor="var(--zb-accent)" stopOpacity={0.2} />
+									<stop offset="100%" stopColor="var(--zb-accent)" stopOpacity={0} />
 								</linearGradient>
 								<linearGradient id="gradDeploys" x1="0" y1="0" x2="0" y2="1">
 									<stop offset="0%" stopColor="#10b981" stopOpacity={0.15} />
@@ -80,10 +80,10 @@ export default function HomeCharts({ cardStyle, chartTooltipStyle }: Props) {
 							<Area
 								type="monotone" dataKey="builds"
 								name={t('page.home.builds', { defaultValue: '构建次数' })}
-								stroke="#14b8a6" strokeWidth={2}
+								stroke="var(--zb-accent)" strokeWidth={2}
 								fill="url(#gradBuilds)"
-								dot={{ r: 3, fill: '#14b8a6', strokeWidth: 0 }}
-								activeDot={{ r: 5, fill: '#14b8a6', stroke: 'rgba(20,184,166,0.3)', strokeWidth: 4 }}
+								dot={{ r: 3, fill: 'var(--zb-accent)', strokeWidth: 0 }}
+								activeDot={{ r: 5, fill: 'var(--zb-accent)', stroke: 'var(--zb-accent-glow)', strokeWidth: 4 }}
 							/>
 							<Area
 								type="monotone" dataKey="deploys"
