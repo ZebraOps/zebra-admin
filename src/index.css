@@ -385,7 +385,8 @@ body::before {
 }
 
 .ant-pro-table .ant-pro-table-search {
-  margin-bottom: 0;
+  /* 搜索卡片与下方表格卡片之间必须有间距，否则两块白卡贴成一片 */
+  margin-bottom: var(--zb-sp-4);
 }
 
 .ant-pro-query-filter {
