@@ -18,8 +18,10 @@ import { fetchEnvironments } from '@/service/api/publish/environment';
 import { fetchBuildTemplates } from '@/service/api/publish/build-template';
 import { fetchDeployTemplates } from '@/service/api/publish/deploy-template';
 import { fetchRepos } from '@/service/api/publish/repos';
+import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
 
 export default function PublishApplications() {
+  const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
   const [editRecord, setEditRecord] = useState<Application | null>(null);

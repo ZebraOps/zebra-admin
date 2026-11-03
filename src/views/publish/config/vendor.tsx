@@ -7,10 +7,12 @@ import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/vendor';
 import type { Vendor } from '@/service/api/publish/vendor';
+import usePageSize, { PAGE_SIZES } from '../../../hooks/usePageSize';
 
 const STATUS_COLORS: Record<string, string> = { active: 'success', inactive: 'default' };
 
 export default function PublishConfigVendor() {
+  const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
   const [editRecord, setEditRecord] = useState<Vendor | null>(null);

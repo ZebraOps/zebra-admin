@@ -10,6 +10,7 @@ import * as api from '@/service/api/rbac/menu';
 import type { MenuItem, MenuForm, SyncMenuItem } from '@/service/api/rbac/menu';
 import { staticMenus } from '@/router/menus';
 import type { MenuNode } from '@/store/route';
+import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   '0': { label: '启用', color: 'success' },
@@ -25,6 +26,7 @@ function buildTreeSelectData(tree: MenuItem[]): any[] {
 }
 
 export default function PermissionMenus() {
+  const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const { hasComp } = usePermission();
   const actionRef = useRef<ActionType>(null);

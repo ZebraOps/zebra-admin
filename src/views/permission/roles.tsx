@@ -10,6 +10,7 @@ import * as groupApi from '@/service/api/rbac/group';
 import type { Role, RoleForm } from '@/service/api/rbac/role';
 import type { Group } from '@/service/api/rbac/group';
 import { usePermission } from '@/hooks/usePermission';
+import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   '0': { label: '启用', color: 'success' },
@@ -17,6 +18,7 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
 };
 
 export default function PermissionRoles() {
+  const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
   const [editRecord, setEditRecord] = useState<Role | null>(null);

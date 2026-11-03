@@ -13,8 +13,10 @@ import {
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, PodInfo } from '@/service/api/publish/k8s-cluster';
+import usePageSize, { PAGE_SIZES } from '../../../hooks/usePageSize';
 
 export default function PublishContainerK8s() {
+  const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
   const [editRecord, setEditRecord] = useState<K8sCluster | null>(null);

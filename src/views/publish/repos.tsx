@@ -18,8 +18,10 @@ import {
 import { fetchLanguages } from '@/service/api/publish/language';
 import { fetchOrgTree } from '@/service/api/rbac/org';
 import type { OrgNode } from '@/service/api/rbac/org';
+import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
 
 export default function PublishRepos() {
+  const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
   const [editRecord, setEditRecord] = useState<Repo | null>(null);

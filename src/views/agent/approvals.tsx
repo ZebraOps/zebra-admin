@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Descriptions, Modal, Popconfirm, Segmented, Space, Table, Tag, message } from 'antd';
 import Pager from '../../components/Pager';
+import usePageSize from '../../hooks/usePageSize';
 
 /**
  * 审批台：agent 提议的写操作在这里由**人**决定。
@@ -56,7 +57,7 @@ export default function Approvals() {
   const [rows, setRows] = useState<Approval[]>([]);
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = usePageSize();   // 全局每页条数
   const [total, setTotal] = useState(0);
   const [tab, setTab] = useState<string>('pending');
   const [detail, setDetail] = useState<Approval | null>(null);

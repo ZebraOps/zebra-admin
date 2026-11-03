@@ -7,8 +7,10 @@ import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/rbac/position';
 import type { Position, PositionForm } from '@/service/api/rbac/position';
 import { usePermission } from '@/hooks/usePermission';
+import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
 
 export default function OrgPositions() {
+  const [pageSize] = usePageSize();
   const actionRef = useRef<ActionType>(null);
   const [editRecord, setEditRecord] = useState<Position | null>(null);
   const { hasComp } = usePermission();
@@ -66,7 +68,8 @@ export default function OrgPositions() {
         search={{ labelWidth: 80 }}
         toolBarRender={() => [hasComp('org_position_add') && <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>新增职位</Button>]}
         scroll={{ x: 'max-content' }}
-      />
+      pagination={{ pageSize, showSizeChanger: true, pageSizeOptions: PAGE_SIZES }}
+        />
       <ModalForm<PositionForm>
         key={editRecord?.position_id ?? 'new'}
         title={editRecord ? '编辑职位' : '新增职位'}

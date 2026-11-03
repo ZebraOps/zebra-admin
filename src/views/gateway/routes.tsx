@@ -7,8 +7,10 @@ import { PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined } from '@ant
 import * as api from '@/service/api/gateway/routes';
 import type { GatewayRoute, GatewayRouteForm } from '@/service/api/gateway/routes';
 import { usePermission } from '@/hooks/usePermission';
+import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
 
 export default function GatewayRoutes() {
+  const [pageSize] = usePageSize();
   const actionRef = useRef<ActionType>(null);
   const [editRecord, setEditRecord] = useState<GatewayRoute | null>(null);
   const { hasComp } = usePermission();

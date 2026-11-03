@@ -8,6 +8,7 @@ import { useAuthStore } from '@/store/auth';
 import { usePermission } from '@/hooks/usePermission';
 import * as api from '@/service/api/rbac/org';
 import type { OrgNode, OrgForm } from '@/service/api/rbac/org';
+import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
 
 const ORG_TYPE_MAP: Record<number, { label: string; color: string }> = {
   1: { label: '公司', color: 'blue' },
@@ -25,6 +26,7 @@ function toTreeSelectData(nodes: OrgNode[]): any[] {
 }
 
 export default function OrgDept() {
+  const [pageSize] = usePageSize();
   const actionRef = useRef<ActionType>(null);
   const [editRecord, setEditRecord] = useState<OrgNode | null>(null);
   const [modalOpen, setModalOpen] = useState(false);

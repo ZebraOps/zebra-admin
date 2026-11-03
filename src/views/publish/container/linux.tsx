@@ -14,8 +14,10 @@ import {
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/linux-machine';
 import type { LinuxMachine, DockerContainer } from '@/service/api/publish/linux-machine';
+import usePageSize, { PAGE_SIZES } from '../../../hooks/usePageSize';
 
 export default function PublishContainerLinux() {
+  const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
   const [editRecord, setEditRecord] = useState<LinuxMachine | null>(null);

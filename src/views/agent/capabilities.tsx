@@ -1,3 +1,4 @@
+import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert, Button, Card, Form, Input, Modal, Popconfirm, Popover, Select, Space, Switch,
@@ -61,6 +62,7 @@ async function jsonFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export default function Capabilities() {
+  const [pageSize] = usePageSize();
   const [tools, setTools] = useState<Tool[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [bindings, setBindings] = useState<Binding[]>([]);
@@ -438,7 +440,8 @@ export default function Capabilities() {
               key: 'tools', label: `工具（${tools.length}）`,
               children: (
                 <Table size="small" rowKey="name" loading={loading} dataSource={tools}
-                       columns={toolColumns as any} pagination={{ pageSize: 12 }} />
+                       columns={toolColumns as any}
+                       pagination={{ pageSize, showSizeChanger: true, pageSizeOptions: PAGE_SIZES }} />
               )
             },
             {

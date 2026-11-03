@@ -7,11 +7,13 @@ import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/gateway/whitelist';
 import type { Whitelist, WhitelistForm } from '@/service/api/gateway/whitelist';
 import { usePermission } from '@/hooks/usePermission';
+import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
 
 const METHOD_COLORS: Record<string, string> = { GET: 'success', POST: 'processing', PUT: 'warning', DELETE: 'error', PATCH: 'purple', '*': 'default' };
 const METHOD_OPTIONS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', '*'].map(m => ({ label: m, value: m }));
 
 export default function GatewayWhitelist() {
+  const [pageSize] = usePageSize();
   const actionRef = useRef<ActionType>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const { hasComp } = usePermission();

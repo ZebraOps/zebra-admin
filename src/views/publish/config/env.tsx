@@ -7,11 +7,13 @@ import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/environment';
 import type { Environment } from '@/service/api/publish/environment';
+import usePageSize, { PAGE_SIZES } from '../../../hooks/usePageSize';
 
 const TYPE_COLORS: Record<string, string> = { dev: 'processing', test: 'warning', prod: 'error' };
 const STATUS_COLORS: Record<string, string> = { active: 'success', inactive: 'default' };
 
 export default function PublishConfigEnv() {
+  const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
   const [editRecord, setEditRecord] = useState<Environment | null>(null);

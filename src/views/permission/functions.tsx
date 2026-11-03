@@ -11,6 +11,7 @@ import * as groupApi from '@/service/api/rbac/group';
 import type { FunctionItem, FunctionForm, SyncFunctionItem } from '@/service/api/rbac/function';
 import { staticFunctions } from '@/router/staticFunctions';
 import type { Group } from '@/service/api/rbac/group';
+import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   '0': { label: '启用', color: 'success' },
@@ -22,6 +23,7 @@ const METHOD_COLORS: Record<string, string> = {
 };
 
 export default function PermissionFunctions() {
+  const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const { hasComp } = usePermission();
   const actionRef = useRef<ActionType>(null);

@@ -11,6 +11,7 @@ import * as orgApi from '@/service/api/rbac/org';
 import type { OrgNode } from '@/service/api/rbac/org';
 import { useAuthStore } from '@/store/auth';
 import { usePermission } from '@/hooks/usePermission';
+import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   '0': { label: '启用', color: 'green' },
@@ -23,6 +24,7 @@ const SUPERUSER_MAP: Record<string, { label: string; color: string }> = {
 };
 
 export default function OrgUsers() {
+  const [pageSize] = usePageSize();
   const actionRef = useRef<ActionType>(null);
   const formRef = useRef<ProFormInstance>(null);
   const [editRecord, setEditRecord] = useState<User | null>(null);
@@ -143,7 +145,8 @@ export default function OrgUsers() {
         search={{ labelWidth: 80 }}
         toolBarRender={() => [hasComp('org_user_add') && <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>新增用户</Button>]}
         scroll={{ x: 'max-content' }}
-      />
+      pagination={{ pageSize, showSizeChanger: true, pageSizeOptions: PAGE_SIZES }}
+        />
       <Modal
         title={editRecord ? '编辑用户' : '新增用户'}
         open={modalOpen}

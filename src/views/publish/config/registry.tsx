@@ -7,8 +7,10 @@ import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/image-registry';
 import type { ImageRegistry } from '@/service/api/publish/image-registry';
+import usePageSize, { PAGE_SIZES } from '../../../hooks/usePageSize';
 
 export default function PublishConfigRegistry() {
+  const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
   const [editRecord, setEditRecord] = useState<ImageRegistry | null>(null);

@@ -14,6 +14,7 @@ import type { DeployTask, CreateDeployTaskRequest } from '@/service/api/publish/
 import { fetchK8sClusters } from '@/service/api/publish/k8s-cluster';
 import { fetchEnvironments } from '@/service/api/publish/environment';
 import { fetchApplications } from '@/service/api/publish/applications';
+import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
 
 const STATUS_CONFIG: Record<string, { color: string; label: string }> = {
   PENDING:   { color: 'default',    label: '等待中' },
@@ -46,6 +47,7 @@ const writeStoredIds = (ids: number[]) => {
 };
 
 export default function PublishTasks() {
+  const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
   const [modalOpen, setModalOpen] = useState(false);

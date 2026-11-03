@@ -17,6 +17,7 @@ import type { Component } from '@/service/api/rbac/component';
 import type { FunctionItem } from '@/service/api/rbac/function';
 import type { Group } from '@/service/api/rbac/group';
 import type { User } from '@/service/api/rbac/user';
+import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
 
 function buildTreeData(tree: MenuItem[]): any[] {
   return tree.map(node => ({
@@ -27,6 +28,7 @@ function buildTreeData(tree: MenuItem[]): any[] {
 }
 
 export default function PermissionAuthor() {
+  const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const { hasComp } = usePermission();
   const actionRef = useRef<ActionType>(null);

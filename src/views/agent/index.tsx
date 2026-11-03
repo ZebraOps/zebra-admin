@@ -1,4 +1,5 @@
 import Pager from '../../components/Pager';
+import usePageSize from '../../hooks/usePageSize';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Card, DatePicker, Empty, Input, InputNumber, Popover, Segmented, Select, Spin, Table, Tag, Tooltip, message } from 'antd';
 import { ReloadOutlined, CheckOutlined, CloseOutlined, ThunderboltOutlined, FilterOutlined } from '@ant-design/icons';
@@ -121,7 +122,7 @@ export default function AgentConsole() {
   const [sortAsc, setSortAsc] = useState(false);                     // false=最新在前
   const [incTotal, setIncTotal] = useState(0);
   const [page, setPage] = useState(1);                               // 服务端分页
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = usePageSize();   // 全局每页条数
   const [facets, setFacets] = useState<{ actors: { value: string; count: number }[]; states: Record<string, number> }>({ actors: [], states: {} });
   const [meta, setMeta] = useState<Meta | null>(null);
   const [target, setTarget] = useState<string>('');

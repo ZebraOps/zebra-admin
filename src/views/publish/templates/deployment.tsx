@@ -14,6 +14,7 @@ import * as api from '@/service/api/publish/deploy-template';
 import type { DeployTemplate, DeployTemplateRepo } from '@/service/api/publish/deploy-template';
 import { fetchRepos } from '@/service/api/publish/repos';
 import { fetchLanguages } from '@/service/api/publish/language';
+import usePageSize, { PAGE_SIZES } from '../../../hooks/usePageSize';
 
 const STATUS_COLORS: Record<string, string> = { active: 'success', inactive: 'default' };
 
@@ -27,6 +28,7 @@ interface DeployTemplateHistoryItem {
 }
 
 export default function PublishTemplatesDeployment() {
+  const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
   const [editRecord, setEditRecord] = useState<DeployTemplate | null>(null);
