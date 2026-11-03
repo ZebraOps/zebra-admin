@@ -1110,3 +1110,132 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
 .ant-radio-wrapper-disabled .ant-radio-inner::after { background: var(--zb-text-2) !important; }  /* 选中+禁用时圆点仍要看得出 */
 .ant-checkbox-disabled,
 .ant-radio-disabled { cursor: not-allowed; }
+
+/* ============================================================
+   全局分页器（Pager.tsx）与 antd 分页的统一外观
+   ------------------------------------------------------------
+   两种分页形态共用一套视觉：自写列表用 .zb-pager，
+   ProTable 用 antd 自带的 .ant-pagination —— 后者在这里被
+   改写成同一尺寸/同一色，避免两种分页器长得像两个产品。
+   ============================================================ */
+.zb-pager {
+  display: flex;
+  flex-wrap: wrap;                 /* 窄容器下换行而不是挤压 */
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--zb-sp-2) var(--zb-sp-3);
+  padding: var(--zb-sp-3) 0 0;
+  font-size: var(--zb-fs-caption);
+  color: var(--zb-text-2);
+  line-height: 1;
+}
+.zb-pager__info { display: inline-flex; align-items: baseline; gap: 6px; }
+.zb-pager__info b { color: var(--zb-text-1); font-weight: 600; font-size: var(--zb-fs-caption); }
+.zb-pager__range {
+  color: var(--zb-text-2);         /* 原来 text-3 对比不足 */
+  font-size: var(--zb-fs-micro);
+  font-variant-numeric: tabular-nums;
+}
+.zb-pager__right { display: inline-flex; align-items: center; gap: 2px; }
+
+.zb-pager__size {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: var(--zb-sp-2);
+  font-size: var(--zb-fs-micro);
+  color: var(--zb-text-2);
+}
+.zb-pager__size select {
+  height: 28px;
+  padding: 0 22px 0 8px;
+  font-size: var(--zb-fs-caption);
+  color: var(--zb-text-1);
+  background: var(--zb-surface);
+  border: 1px solid var(--zb-border);
+  border-radius: var(--zb-r);
+  cursor: pointer;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--zb-text-3) 50%),
+                    linear-gradient(135deg, var(--zb-text-3) 50%, transparent 50%);
+  background-position: calc(100% - 12px) 12px, calc(100% - 8px) 12px;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+}
+.zb-pager__size select:focus-visible { outline: 2px solid var(--zb-accent-glow); outline-offset: 1px; }
+
+.zb-pager__btn {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--zb-fs-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--zb-text-2);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--zb-r);
+  cursor: pointer;
+  transition: background var(--zb-t), color var(--zb-t);
+}
+.zb-pager__btn:hover:not(:disabled) { background: var(--zb-surface2); color: var(--zb-text-1); }
+.zb-pager__btn.is-active {
+  background: var(--zb-accent);
+  color: #fff;
+  font-weight: 600;
+}
+.zb-pager__btn.is-active:hover:not(:disabled) { background: var(--zb-accent); color: #fff; }
+.zb-pager__btn:disabled { color: var(--zb-text-3); cursor: not-allowed; opacity: .4; }
+.zb-pager__gap { color: var(--zb-text-3); letter-spacing: 1px; }
+.zb-pager--compact .zb-pager__btn { min-width: 26px; height: 26px; }
+
+/* antd 分页 → 同一套外观（ProTable / Table 的 pagination） */
+.ant-pagination {
+  font-size: var(--zb-fs-caption) !important;
+  color: var(--zb-text-2);
+  align-items: center;
+}
+.ant-pagination .ant-pagination-total-text { color: var(--zb-text-2); font-size: var(--zb-fs-caption); }
+.ant-pagination .ant-pagination-item,
+.ant-pagination .ant-pagination-prev,
+.ant-pagination .ant-pagination-next,
+.ant-pagination .ant-pagination-jump-prev,
+.ant-pagination .ant-pagination-jump-next {
+  min-width: 28px;
+  height: 28px;
+  line-height: 26px;
+  border-radius: var(--zb-r);
+  border-color: transparent;
+  background: transparent;
+}
+.ant-pagination .ant-pagination-item a { color: var(--zb-text-2); font-size: var(--zb-fs-caption); }
+.ant-pagination .ant-pagination-item:hover { background: var(--zb-surface2); }
+.ant-pagination .ant-pagination-item-active {
+  background: var(--zb-accent);
+  border-color: var(--zb-accent);
+}
+.ant-pagination .ant-pagination-item-active a,
+.ant-pagination .ant-pagination-item-active:hover a,
+.ant-pagination .ant-pagination-item-active a:focus { color: #fff !important; font-weight: 600; }
+.ant-pagination .ant-pagination-item-active:hover { background: var(--zb-accent); border-color: var(--zb-accent); }
+.ant-pagination .ant-pagination-prev .ant-pagination-item-link,
+.ant-pagination .ant-pagination-next .ant-pagination-item-link {
+  border: none;
+  border-radius: var(--zb-r);
+  color: var(--zb-text-2);
+  font-size: var(--zb-fs-caption);
+}
+.ant-pagination .ant-pagination-options .ant-select-selector {
+  height: 28px !important;
+  border-radius: var(--zb-r) !important;
+  font-size: var(--zb-fs-caption) !important;
+}
+.ant-pagination .ant-pagination-options-size-changer { margin-inline-end: 8px; }
+.ant-pagination .ant-pagination-options-quick-jumper { font-size: var(--zb-fs-caption); color: var(--zb-text-3); }
+.ant-pagination .ant-pagination-options-quick-jumper input {
+  height: 28px;
+  border-radius: var(--zb-r);
+  font-size: var(--zb-fs-caption);
+}
