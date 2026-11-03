@@ -159,7 +159,7 @@ export default function Xiaoma() {
         title={
           <div className="flex items-center gap-2">
             <span className="text-base font-semibold">小马</span>
-            <span className="text-xs font-normal text-slate-400">
+            <span className="zb-text-micro font-normal text-slate-400">
               {sessionId ? `会话 #${sessionId}` : '运维助手 · 读真实数据，写操作需审批'}
             </span>
           </div>
@@ -193,7 +193,7 @@ export default function Xiaoma() {
                 <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有历史对话" />
               ) : (
                 <div className="flex flex-col gap-2">
-                  <div className="text-xs text-slate-500">
+                  <div className="zb-text-caption text-slate-500">
                     点一条就接着聊：小马会带上那段对话的上下文（当前会话 #{sessionId ?? '—'}）
                   </div>
                   {sessions.map((s) => (
@@ -205,10 +205,10 @@ export default function Xiaoma() {
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-sm text-slate-800">{s.title || '（未命名）'}</span>
-                        <Tag className="!m-0 text-[10px]">{s.message_count} 条</Tag>
+                        <span className="truncate zb-text-ui text-slate-800">{s.title || '（未命名）'}</span>
+                        <Tag className="!m-0 zb-text-micro">{s.message_count} 条</Tag>
                       </div>
-                      <div className="mt-0.5 text-[11px] text-slate-400">
+                      <div className="mt-0.5 zb-text-micro text-slate-400">
                         #{s.id} · {String(s.created_at).slice(0, 19).replace('T', ' ')}
                       </div>
                     </div>
@@ -225,7 +225,7 @@ export default function Xiaoma() {
                 {msgs.map((m, i) => (
                   <div key={i} className={m.role === 'user' ? 'self-end max-w-[85%]' : 'self-start max-w-[92%]'}>
                     <div
-                      className={`rounded-lg px-3 py-2 text-sm ${
+                      className={`rounded-lg px-3 py-2 zb-text-ui ${
                         m.role === 'user' ? 'whitespace-pre-wrap bg-teal-600 text-white' : 'zb-markdown bg-slate-100 text-slate-800'
                       }`}
                     >
@@ -235,12 +235,12 @@ export default function Xiaoma() {
                           components={{
                             table: (props) => (
                               <div className="my-2 overflow-x-auto">
-                                <table className="w-full border-collapse text-[13px]" {...props} />
+                                <table className="w-full border-collapse zb-text-table" {...props} />
                               </div>
                             ),
                             th: (props) => <th className="border border-slate-300 bg-slate-200 px-2 py-1 text-left" {...props} />,
                             td: (props) => <td className="border border-slate-300 px-2 py-1 align-top" {...props} />,
-                            code: (props) => <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[12px]" {...props} />,
+                            code: (props) => <code className="rounded bg-slate-200 px-1 py-0.5 zb-text-code font-mono" {...props} />,
                             p: (props) => <p className="my-1" {...props} />,
                             ul: (props) => <ul className="my-1 list-disc pl-5" {...props} />,
                             ol: (props) => <ol className="my-1 list-decimal pl-5" {...props} />
@@ -253,7 +253,7 @@ export default function Xiaoma() {
                     {m.role === 'assistant' && Array.isArray((m as any).skills) && (m as any).skills.length > 0 && (
                       <div className="mt-1 flex flex-wrap gap-1">
                         {(m as any).skills.map((s: string) => (
-                          <Tag key={s} color="purple" className="text-[11px]">用过技能 {s}</Tag>
+                          <Tag key={s} color="purple" className="zb-text-micro">用过技能 {s}</Tag>
                         ))}
                       </div>
                     )}
@@ -275,7 +275,7 @@ export default function Xiaoma() {
           )}
           {!showHistory && (
             <>
-          <div className="mb-2 flex items-center gap-2 text-[11px] text-slate-500">
+          <div className="mb-2 flex items-center gap-2 zb-text-micro text-slate-500">
             <Switch size="small" checked={allowWrite} onChange={setAllowWrite} />
             允许写（仅提议，执行仍需人工审批）
             {allowWrite ? <Tag color="orange">写模式</Tag> : null}
@@ -295,7 +295,7 @@ export default function Xiaoma() {
             />
             <Button type="primary" icon={<SendOutlined />} loading={busy} onClick={() => void send()} />
           </div>
-          <div className="mt-2 text-[11px] text-slate-400">
+          <div className="mt-2 zb-text-micro text-slate-400">
             <Badge status="processing" /> 每次工具调用都会写入审计；写操作需要你在事件台审批
           </div>
             </>

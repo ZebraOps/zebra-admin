@@ -107,14 +107,14 @@ export default function McpServers() {
       render: (v: string, row: Server) => (
         <div>
           <div className="font-medium text-slate-800">{v}</div>
-          <div className="text-[11px] text-slate-400">{row.desc || '—'}</div>
+          <div className="zb-text-caption text-slate-400">{row.desc || '—'}</div>
         </div>
       ) },
     { title: '接入方式', dataIndex: 'transport', width: 110,
       render: (v: string, row: Server) => (
         <div>
           <Tag color={v === 'stdio' ? 'blue' : 'purple'}>{v}</Tag>
-          <div className="mt-1 break-all text-[11px] text-slate-500">
+          <div className="mt-1 break-all zb-text-code text-slate-500">
             {v === 'stdio' ? `${row.command} ${(row.args || []).join(' ')}` : row.url}
           </div>
         </div>
@@ -125,8 +125,8 @@ export default function McpServers() {
       render: (v: string, row: Server) => (
         <div>
           {v === 'ok' ? <Tag color="green">连通</Tag> : v === 'error' ? <Tag color="red">失败</Tag> : <Tag>未探测</Tag>}
-          {row.last_error && <div className="mt-1 break-all text-[11px] text-red-500">{row.last_error.slice(0, 90)}</div>}
-          {row.last_probe_at && <div className="text-[11px] text-slate-400">{row.last_probe_at.slice(0, 19).replace('T', ' ')}</div>}
+          {row.last_error && <div className="mt-1 break-all zb-text-caption text-red-500">{row.last_error.slice(0, 90)}</div>}
+          {row.last_probe_at && <div className="zb-text-caption text-slate-400">{row.last_probe_at.slice(0, 19).replace('T', ' ')}</div>}
         </div>
       ) },
     { title: '启用', dataIndex: 'enabled', width: 70,
@@ -146,11 +146,18 @@ export default function McpServers() {
 
   return (
     <div className="p-4">
-      <Card
-        title={<span>MCP 服务器</span>}
-        extra={<Button type="primary" onClick={() => { form.resetFields(); form.setFieldsValue({ transport: 'stdio', args: '' }); setAdding(true); }}>登记服务器</Button>}
-      >
-        <div className="mb-3 rounded bg-slate-50 px-3 py-2 text-xs text-slate-500">
+      <div className="mb-4 flex items-start justify-between gap-4">
+        <div>
+          <div className="zb-page__eyebrow">MCP Servers</div>
+          <h1 className="zb-page__title">MCP 服务器</h1>
+          <p className="zb-page__desc">
+            登记外部 MCP 服务器；启用且「只读」的工具会进入小马的工具集。RBAC 仍是最后一道闸。
+          </p>
+        </div>
+        <Button type="primary" onClick={() => { form.resetFields(); form.setFieldsValue({ transport: 'stdio', args: '' }); setAdding(true); }}>登记服务器</Button>
+      </div>
+      <Card>
+        <div className="mb-3 rounded bg-slate-50 px-3 py-2 zb-text-caption text-slate-500">
           启用且「只读」开启的服务器，其工具会以 <code className="rounded bg-slate-200 px-1">mcp_&lt;服务器&gt;__&lt;工具&gt;</code> 的名字
           进入小马的工具集（平台已有同名工具时不重复挂）。关闭「只读」后，只有写模式下才会挂上。
           <b className="text-slate-700">RBAC 仍是最后一道闸</b>：工具挂上不代表一定调得动。
