@@ -59,6 +59,39 @@ export default function MemoryPage() {
 
   const drawerBody = () => (msgsRef.current?.closest('.ant-drawer-body') as HTMLElement | null);
 
+  // 滚到接近顶部就自动加载更早的消息：不必先滚到顶再找按钮
+  const loadingRef = useRef(false);
+  loadingRef.current = loadingEarlier;
+
+  const lastLoadRef = useRef(0);
+  useEffect(() => {
+    if (!hasEarlier) return;
+    let el: HTMLElement | null = null;
+    let cancelled = false;
+    const onScroll = () => {
+      // 加载后锚点会把 scrollTop 设成几十像素，会再触发一次 scroll；
+      // 用 400ms 冷却挡住这种「自己触发自己」的连锁加载
+      if (Date.now() - lastLoadRef.current < 400) return;
+      if (el && el.scrollTop < 160 && !loadingRef.current) void loadEarlier();
+    };
+    // Drawer 走 portal，effect 执行时 .ant-drawer-body 可能还没挂上，
+    // 直接取会拿到 null 且依赖不变导致永不重试 —— 这里按帧重试到拿到为止
+    const attach = () => {
+      if (cancelled) return;
+      el = drawerBody();
+      if (!el) {
+        requestAnimationFrame(attach);
+        return;
+      }
+      el.addEventListener('scroll', onScroll, { passive: true });
+    };
+    attach();
+    return () => {
+      cancelled = true;
+      el?.removeEventListener('scroll', onScroll);
+    };
+  }, [hasEarlier, msgs?.length]);
+
   useLayoutEffect(() => {
     // 放到下一帧：Drawer 挂载动画期间 body 还没拿到最终高度，
     // 同步改 scrollTop 会被随后的一次布局覆盖掉（实测打开时滚不到底）
@@ -177,6 +210,7 @@ export default function MemoryPage() {
       message.error(e.message);
     } finally {
       setLoadingEarlier(false);
+      lastLoadRef.current = Date.now();
     }
   };
 
