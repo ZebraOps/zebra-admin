@@ -1,6 +1,6 @@
 const zhCN = {
   system: {
-    title: '斑马运维',
+    title: 'ZEBAIOPS',
     updateTitle: '系统版本更新通知',
     updateContent: '检测到系统有新版本发布，是否立即刷新页面？',
     updateConfirm: '立即刷新',

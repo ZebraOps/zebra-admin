@@ -1,6 +1,6 @@
 const enUS = {
   system: {
-    title: 'ZebraOps',
+    title: 'ZEBAIOPS',
     updateTitle: 'System Version Update Notification',
     updateContent: 'A new version has been detected. Refresh now?',
     updateConfirm: 'Refresh',

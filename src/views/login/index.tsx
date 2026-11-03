@@ -123,35 +123,29 @@ export default function LoginPage() {
         }} />
         {/* Logo */}
         <div style={{ textAlign: 'center', marginBottom: 32, position: 'relative' }}>
-          <div
+          <img
             className="zb-animate-scale zb-pulse-glow"
-            style={{
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              width: 48, height: 48, borderRadius: 10,
-              background: 'linear-gradient(135deg, var(--zb-accent), var(--zb-accent-dim))',
-              boxShadow: '0 6px 24px rgba(20,184,166,.35)',
-              fontFamily: 'var(--zb-font-mono)',
-              fontSize: 17, fontWeight: 700, color: '#fff', letterSpacing: '-0.5px',
-              marginBottom: 16,
-            }}
-          >
-            ZB
-          </div>
+            src="/public/brand/zebra-s2-tile-128.png"
+            srcSet="/public/brand/zebra-s2-tile-128.png 1x, /public/brand/zebra-s2-tile-256.png 2x"
+            alt="ZEBAIOPS"
+            width={48}
+            height={48}
+            style={{ borderRadius: 10, display: 'inline-block', marginBottom: 16 }}
+          />
           <h1 className="zb-animate-in zb-delay-1" style={{
             margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '0.1em',
             fontFamily: 'var(--zb-font-mono)',
             color: isDark ? '#f0f0f0' : '#111',
             textTransform: 'uppercase',
           }}>
-            ZEBRAOPS
+            ZEBAIOPS
           </h1>
           <p className="zb-animate-in zb-delay-2" style={{
-            margin: '6px 0 0', fontSize: 10,
-            fontFamily: 'var(--zb-font-mono)',
-            color: isDark ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.30)',
-            letterSpacing: '0.18em',
+            margin: '8px 0 0', fontSize: 12,
+            color: isDark ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.45)',
+            letterSpacing: '0.08em',
           }}>
-            黑白分明，运维有道
+            智能运维平台
           </p>
           <p className="zb-animate-in zb-delay-3" style={{
             margin: '8px 0 0', fontSize: 11,
