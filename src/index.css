@@ -282,6 +282,18 @@ body::before {
   box-shadow: 0 0 0 2px var(--zb-accent-glow) !important;
 }
 
+/* 输入框禁用态：antd 的禁用色在当前组合下不生效，这里直接钉死 */
+.ant-input:disabled,
+.ant-input[disabled],
+.ant-input-disabled,
+.ant-input-affix-wrapper-disabled,
+.ant-input-number-disabled,
+textarea.ant-input:disabled {
+  background: var(--zb-surface2) !important;
+  color: var(--zb-text-3) !important;
+  cursor: not-allowed !important;
+}
+
 /* Modal */
 .ant-modal-content {
   border-radius: var(--zb-r-xl) !important;
@@ -325,6 +337,18 @@ body::before {
 .ant-modal .ant-picker,
 .ant-modal .ant-input-number {
   min-height: 38px;
+}
+
+/* 禁用态：盖回 antd 的禁用底色，别让上面的 !important 让禁用输入框看起来可用 */
+.ant-modal .ant-input:disabled,
+.ant-modal .ant-input[disabled],
+.ant-modal .ant-input-affix-wrapper-disabled,
+.ant-modal .ant-select-disabled .ant-select-selector,
+.ant-modal .ant-picker.ant-picker-disabled,
+.ant-modal .ant-input-number-disabled {
+  background: var(--zb-surface2) !important;
+  color: var(--zb-text-3) !important;
+  cursor: not-allowed;
 }
 
 /* Pagination */
@@ -455,6 +479,15 @@ body::before {
 
 /* Switch */
 .ant-switch-checked { background-color: var(--zb-accent) !important; }
+/* 禁用态必须不像「开着」：上面那条 !important 会盖掉 antd 的禁用样式 */
+.ant-switch.ant-switch-disabled,
+.ant-switch:disabled {
+  background: var(--zb-border) !important;
+  opacity: 1 !important;
+  cursor: not-allowed;
+}
+.ant-switch.ant-switch-disabled .ant-switch-handle::before,
+.ant-switch:disabled .ant-switch-handle::before { opacity: 0.75; }
 
 /* ═══════════════════════════════════════════════════════════════
    UTILITY CLASSES
@@ -1060,3 +1093,20 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
 .ant-modal-body > .ant-descriptions { margin-bottom: var(--zb-sp-3); }
 /* 弹框里的表单：mt-2/mt-3 同样失效，统一给 12 */
 .ant-modal-body > .ant-form { margin-top: var(--zb-sp-3); }
+
+/* 勾选框 / 单选框禁用态：antd 的禁用底色在当前组合下没生效，这里钉死 */
+.ant-checkbox-disabled .ant-checkbox-inner,
+.ant-checkbox-wrapper-disabled .ant-checkbox-inner {
+  background: var(--zb-surface2) !important;
+  border-color: var(--zb-border) !important;
+}
+.ant-checkbox-disabled .ant-checkbox-inner::after { border-color: var(--zb-text-3) !important; }
+.ant-radio-disabled .ant-radio-inner,
+.ant-radio-wrapper-disabled .ant-radio-inner {
+  background: var(--zb-surface2) !important;
+  border-color: var(--zb-border) !important;
+}
+.ant-radio-disabled .ant-radio-inner::after,
+.ant-radio-wrapper-disabled .ant-radio-inner::after { background: var(--zb-text-3) !important; }
+.ant-checkbox-disabled,
+.ant-radio-disabled { cursor: not-allowed; }
