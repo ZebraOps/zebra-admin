@@ -518,11 +518,11 @@ body::before {
 
 .zb-page__title {
   margin: 0;
-  /* 只用字阶上的两档：24 → 30（见 DESIGN.md §3 具名文本样式） */
-  font-size: clamp(var(--zb-fs-h2), 2.2vw, var(--zb-fs-display));
-  line-height: 1.15;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  /* 控制台页面头用 h2 档（24px），不用 display（30px）——30 只留给仪表盘 hero */
+  font-size: var(--zb-fs-h2);
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--zb-text-1);
 }
 
@@ -1077,3 +1077,13 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
 .zb-nest-radius {
   border-radius: max(2px, calc(var(--zb-outer-r, 12px) - var(--zb-gap, 8px)));
 }
+
+/* 表格内的第二档：行标题用 500，说明文字用 caption 12（都在字阶上） */
+.zb-text-table-strong { font-size: var(--zb-fs-caption); font-weight: 500; line-height: 1.45; }
+.zb-text-caption      { font-size: 12px; font-weight: 400; line-height: 1.45; }
+
+/* 控件里的字号：分段器/标签页收到 13，跟表格一个密度 */
+.ant-segmented-item-label { font-size: var(--zb-fs-caption) !important; }
+.ant-tabs-tab .ant-tabs-tab-btn { font-size: var(--zb-fs-ui); }
+.ant-alert-description { font-size: var(--zb-fs-caption) !important; }
+.ant-alert-message { font-size: var(--zb-fs-ui) !important; font-weight: 500; }
