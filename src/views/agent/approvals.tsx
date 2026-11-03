@@ -160,8 +160,8 @@ export default function Approvals() {
     { title: '动作', width: 240,
       render: (_: unknown, r: Approval) => (
         <div>
-          <div className="text-slate-800">{r.tool}<span className="text-slate-400"> · </span>{r.action}</div>
-          <div className="text-[11px] text-slate-400">{r.perm}</div>
+          <div className="zb-text-table text-slate-800">{r.tool}<span className="text-slate-400"> · </span>{r.action}</div>
+          <div className="zb-text-micro text-slate-400">{r.perm}</div>
         </div>
       ) },
     { title: '风险', dataIndex: 'risk', width: 90,
@@ -177,7 +177,7 @@ export default function Approvals() {
       render: (v: string) => <Tag color={v === 'agent' ? 'geekblue' : 'default'}>{v === 'agent' ? '模型提议' : '人'}</Tag> },
     { title: '申请 / 决定', width: 190,
       render: (_: unknown, r: Approval) => (
-        <div className="text-[11px] text-slate-500">
+        <div className="zb-text-micro text-slate-500">
           <div>{r.requested_by || '—'}</div>
           <div>{r.decided_by ? `决定：${r.decided_by}` : ''}</div>
           <div>{String(r.created_at || '').slice(0, 19).replace('T', ' ')}</div>
@@ -206,22 +206,27 @@ export default function Approvals() {
 
   return (
     <div className="p-4">
-      <Card
-        title="审批台"
-        extra={
-          <Segmented
-            value={tab}
-            onChange={(v) => setTab(String(v))}
-            options={[
-              { label: '待审批', value: 'pending' },
-              { label: '已批准', value: 'approved' },
-              { label: '已执行', value: 'executed' },
-              { label: '已回滚', value: 'rolled_back' },
-              { label: '全部', value: 'all' }
-            ]}
-          />
-        }
-      >
+      <div className="mb-4 flex items-start justify-between gap-4">
+        <div>
+          <div className="zb-page__eyebrow">Approval Queue</div>
+          <h1 className="zb-page__title">审批台</h1>
+          <p className="zb-page__desc">
+            写操作只能由人批准 —— 小马能提议、能说明影响，但没有批准权。
+          </p>
+        </div>
+        <Segmented
+          value={tab}
+          onChange={(v) => setTab(String(v))}
+          options={[
+            { label: '待审批', value: 'pending' },
+            { label: '已批准', value: 'approved' },
+            { label: '已执行', value: 'executed' },
+            { label: '已回滚', value: 'rolled_back' },
+            { label: '全部', value: 'all' }
+          ]}
+        />
+      </div>
+      <Card>
         <Alert
           type="info"
           showIcon
@@ -238,7 +243,7 @@ export default function Approvals() {
             description={
               <div className="mt-1 space-y-1">
                 {pendingWrites.map((w) => (
-                  <div key={w.id} className="flex items-center gap-2 text-[12px]">
+                  <div key={w.id} className="flex items-center gap-2 zb-text-table">
                     <span className="font-mono">#{w.id}</span>
                     <span>{w.tool} · {w.action}</span>
                     <span className="text-slate-400">{String(w.created_at).slice(0, 19).replace('T', ' ')}</span>
@@ -266,11 +271,11 @@ export default function Approvals() {
           </Descriptions>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <div className="mb-1 text-xs font-medium text-slate-600">执行前状态（回滚依据）</div>
+              <div className="mb-1 zb-text-micro text-slate-600">执行前状态（回滚依据）</div>
               {pretty(detail.pre_state)}
             </div>
             <div>
-              <div className="mb-1 text-xs font-medium text-slate-600">申请内容（要改成什么）</div>
+              <div className="mb-1 zb-text-micro text-slate-600">申请内容（要改成什么）</div>
               {pretty(detail.args)}
             </div>
           </div>
