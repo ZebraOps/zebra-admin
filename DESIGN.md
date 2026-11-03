@@ -288,7 +288,7 @@ desc      13px 一句话说明（max 68ch）
 4. **卡片内元素按 `outer − gap` 算圆角**，别让内外两层圆角打架
 5. **UI 改完三件套**：`npx tsc --noEmit` → 拉一次 Vite 模块 URL 确认 200 → 截图看行高
 6. **不要用脚本生成 `.tsx`**：`\n` 会被转义成真实换行，报 `Unterminated string constant`；用 patch / write_file 直接写
-7. **不要在 antd 组件上用 Tailwind 的 `mb-*`/`mt-*`**：Tailwind v4 的 utilities 在 `@layer` 里，antd 的样式是运行时注入的**无层级**样式，无层级优先级高于任何 layer —— 写在 `<Alert className="mb-3">` 上的间距会被压成 0。要么用 wrapper 包一层，要么在 `index.css` 里给组件类统一加间距。
+7. **不要在 antd 组件上用 Tailwind 的 `mb-*`/`mt-*`**：Tailwind v4 的 utilities 在 `@layer` 里，antd 的样式是运行时注入的**无层级**样式，无层级优先级高于任何 layer —— 写在 `<Alert className="mb-3">` 上的间距会被压成 0。要么用 wrapper 包一层，要么在 `index.css` 里给组件类统一加间距。**改完跑一次 `python scripts/check-antd-spacing.py --strict`**，它会列出所有静默失效的写法（`!m-0` 这类带 `!` 的除外，它们有效）。
 
 > 这三条（具名样式 / 值必须解析到 token / 嵌套圆角）来自 [`elayadesign/ai-design-skills`](https://github.com/elayadesign/ai-design-skills)。**没有整包装它的原因**：它要求字号一律落在 Tailwind 默认步长上，而我们的 13 / 11 不在步长里，照它执行会把表格密度改成 12，等于推翻已经调好的东西。取规则，不取工具。
 

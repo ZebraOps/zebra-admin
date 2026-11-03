@@ -321,7 +321,7 @@ export default function AgentConsole() {
 
                   {target === 'observe' || target === 'hypothesize' ? (
                     <Input
-                      className="mt-2"
+                      style={{ marginTop: 'var(--zb-sp-2)' }}
                       size="small"
                       placeholder="症状（客观描述，不下结论）"
                       value={form.symptom || ''}
@@ -330,7 +330,7 @@ export default function AgentConsole() {
                   ) : null}
                   {target === 'hypothesize' || target === 'plan' ? (
                     <Input
-                      className="mt-2"
+                      style={{ marginTop: 'var(--zb-sp-2)' }}
                       size="small"
                       placeholder="假设（为什么会出现这个症状）"
                       value={form.hypothesis || ''}
@@ -339,7 +339,7 @@ export default function AgentConsole() {
                   ) : null}
                   {target === 'plan' || target === 'awaiting_approval' ? (
                     <Input.TextArea
-                      className="mt-2"
+                      style={{ marginTop: 'var(--zb-sp-2)' }}
                       rows={3}
                       placeholder="方案：一行一步，例如&#10;reload 网关配置&#10;回查 /admin/routes 确认 200"
                       value={form.plan || ''}
@@ -370,7 +370,7 @@ export default function AgentConsole() {
                   ) : null}
                   {target === 'verifying' ? (
                     <Input.TextArea
-                      className="mt-2"
+                      style={{ marginTop: 'var(--zb-sp-2)' }}
                       rows={3}
                       placeholder='验证结果 JSON，例如 {"before":"5xx 12%","after":"5xx 0%"}'
                       value={form.verify_result || ''}
@@ -378,7 +378,7 @@ export default function AgentConsole() {
                     />
                   ) : null}
                   <Input
-                    className="mt-2"
+                    style={{ marginTop: 'var(--zb-sp-2)' }}
                     size="small"
                     placeholder="备注（写入时间线，会留痕）"
                     value={form.note || ''}
@@ -425,7 +425,7 @@ export default function AgentConsole() {
                       <span className="font-medium">{a.tool}</span>
                       <span className="text-slate-400"> / </span>
                       <span className="font-mono text-xs">{a.action}</span>
-                      <Tag className="ml-2" color={RISK_COLOR[a.risk]}>{a.risk}</Tag>
+                      <Tag style={{ marginLeft: 'var(--zb-sp-2)' }} color={RISK_COLOR[a.risk]}>{a.risk}</Tag>
                     </div>
                     <div className="flex gap-1">
                       <Tooltip title="批准后 agent 才能带 approval_id 执行">

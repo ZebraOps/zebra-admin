@@ -230,7 +230,6 @@ export default function Approvals() {
         <Alert
           type="info"
           showIcon
-          className="mb-3"
           message="写操作只能由人批准。小马能提议、能说明影响，但没有批准权——它的身份里没有 agent:approval:decide。"
           description="批准后回到小马那里说「审批单 N 已批准，继续执行」，它才会带着 approval_id 真正调用。执行完自动回查验证；验证通过且是「改」类动作时，可以一键回滚。"
         />
@@ -238,10 +237,9 @@ export default function Approvals() {
           <Alert
             type="warning"
             showIcon
-            className="mb-3"
-            message={`有 ${pendingWrites.length} 条写入停在「已发出、未记账」状态——它们可能已经生效，需要人工核对`}
+              message={`有 ${pendingWrites.length} 条写入停在「已发出、未记账」状态——它们可能已经生效，需要人工核对`}
             description={
-              <div className="mt-1 space-y-1">
+              <div className="space-y-1">
                 {pendingWrites.map((w) => (
                   <div key={w.id} className="flex items-center gap-2 zb-text-table">
                     <span className="font-mono">#{w.id}</span>
@@ -261,7 +259,7 @@ export default function Approvals() {
       {detail && (
         <Modal open width={860} title={`审批单 #${detail.id} · ${detail.tool}.${detail.action}`}
                onCancel={() => setDetail(null)} footer={<Button onClick={() => setDetail(null)}>关闭</Button>}>
-          <Descriptions size="small" column={2} bordered className="mb-3">
+          <Descriptions size="small" column={2} bordered>
             <Descriptions.Item label="状态">{detail.status}</Descriptions.Item>
             <Descriptions.Item label="验证">{detail.verify_status || '—'}</Descriptions.Item>
             <Descriptions.Item label="风险">{detail.risk}</Descriptions.Item>

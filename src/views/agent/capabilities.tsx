@@ -280,7 +280,7 @@ export default function Capabilities() {
         <div>
           <div className="zb-text-table-strong text-slate-800">
             {row.title_zh || v}
-            {row.source === 'manual' ? <Tag className="ml-1" color="cyan">手工</Tag> : null}
+            {row.source === 'manual' ? <Tag color="cyan" style={{ marginLeft: 'var(--zb-sp-1)' }}>手工</Tag> : null}
           </div>
           <div className="font-mono text-[11px] text-slate-400">{v}</div>
         </div>
@@ -497,7 +497,7 @@ export default function Capabilities() {
                    <OkBtn />
                  </>
                )}>
-          <Form form={skillEditForm} layout="vertical" className="mt-2">
+          <Form form={skillEditForm} layout="vertical">
             <div className="grid grid-cols-2 gap-3">
               <Form.Item name="desc" label="一句话说明（模型靠它判断何时使用）" rules={[{ required: true }]}>
                 <Input />
@@ -552,7 +552,7 @@ export default function Capabilities() {
       {addingTool && (
         <Modal title="新增工具（映射到网关接口）" open width={620}
                onCancel={() => setAddingTool(false)} onOk={() => void addTool()} okText="保存">
-          <Alert className="mb-3" type="info" showIcon
+          <Alert type="info" showIcon
                  message="手工工具 = 把一个网关接口包成工具"
                  description="填网关路径（例如 /rbac/users）。权限仍然由 RBAC 决定：这个用户没有对应权限点，调用就是 403。" />
           <Form form={toolForm} layout="vertical">
@@ -592,7 +592,7 @@ export default function Capabilities() {
       {addingSkill && (
         <Modal title="新增技能（写到 skills/ 目录）" open width={860}
                onCancel={() => setAddingSkill(false)} onOk={() => void addSkill()} okText="保存">
-          <Alert className="mb-3" type="warning" showIcon
+          <Alert type="warning" showIcon
                  message="技能 = 一段可复用的作业指导"
                  description="目前技能只登记、不注入 prompt（N2-2 才会生效）。用中文写清楚步骤，将来直接给模型读。" />
           <Form form={skillForm} layout="vertical">
@@ -619,11 +619,10 @@ export default function Capabilities() {
           <Alert
             type="warning"
             showIcon
-            className="mb-2"
-            message="给某个主体加第一条绑定后，它进入「白名单模式」：只有绑定的对象能用，其余全部不可见。"
+                        message="给某个主体加第一条绑定后，它进入「白名单模式」：只有绑定的对象能用，其余全部不可见。"
             description="想全局限制用左上角「启用」开关；只想放行一两个工具给某个人时，才用绑定。"
           />
-          <Form form={form} layout="vertical" className="mt-3">
+          <Form form={form} layout="vertical">
             <Form.Item label="主体类型" required>
               <Select
                 value={subjectKind}

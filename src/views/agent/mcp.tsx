@@ -167,7 +167,7 @@ export default function McpServers() {
 
       {adding && (
         <Modal title="登记 MCP 服务器" open width={620} onCancel={() => setAdding(false)} onOk={() => void add()} okText="保存">
-          <Form form={form} layout="vertical" className="mt-2">
+          <Form form={form} layout="vertical">
             <div className="grid grid-cols-2 gap-3">
               <Form.Item name="name" label="名称" rules={[{ required: true }]}>
                 <Input placeholder="如 github-mcp" />

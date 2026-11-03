@@ -181,7 +181,7 @@ export default function ModelSettings() {
           <div className="whitespace-nowrap">入 {row.cost_in} · 缓存 {row.cost_cache_in}</div>
           <div className="whitespace-nowrap">
             出 {row.cost_out}
-            {row.peak_pricing ? <Tag className="ml-1" color="orange">峰谷计价</Tag> : null}
+            {row.peak_pricing ? <Tag color="orange" style={{ marginLeft: 'var(--zb-sp-1)' }}>峰谷计价</Tag> : null}
           </div>
         </div>
       )
@@ -265,7 +265,7 @@ export default function ModelSettings() {
         width={560}
         destroyOnClose
       >
-        <Form form={form} layout="vertical" className="mt-3">
+        <Form form={form} layout="vertical">
           <Form.Item name="provider" label="服务商" rules={[{ required: true }]}>
             <Select
               options={Object.keys(PRESETS).map((k) => ({ value: k, label: k }))}

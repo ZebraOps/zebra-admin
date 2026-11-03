@@ -226,7 +226,7 @@ export default function MemoryPage() {
 
       {adding && (
         <Modal title="新增记忆" open onCancel={() => setAdding(false)} onOk={() => void add()} okText="保存">
-          <Form form={form} layout="vertical" className="mt-2">
+          <Form form={form} layout="vertical">
             <Form.Item name="kind" label="类型" initialValue="fact">
               <Select options={[
                 { value: 'fact', label: '事实（环境、id、名称）' },
