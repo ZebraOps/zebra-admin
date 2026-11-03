@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Card, Drawer, Empty, Form, Input, Modal, Popconfirm, Select, Space, Table, Tabs, Tag, message } from 'antd';
+import Pager from '../../components/Pager';
+import usePageSize from '../../hooks/usePageSize';
 
 /**
  * 记忆：小马跨会话记住的东西 + 过去的对话记录。
@@ -48,18 +50,21 @@ export default function MemoryPage() {
   const [adding, setAdding] = useState(false);
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
+  const [pageSize] = usePageSize();      // 跟随全局每页条数
+  const [pg, setPg] = useState({ mem: 1, arch: 1, sess: 1 });
+  // 页码收敛：条数变化后不落在空白页
+  const clampPage = (p: number, n: number) => Math.min(p, Math.max(1, Math.ceil(n / pageSize)));
+  const slicePage = <T,>(arr: T[], p: number) => arr.slice((p - 1) * pageSize, p * pageSize);
 
   const load = async () => {
     setLoading(true);
     try {
-      const [m, a, s] = await Promise.all([
+      const [m, a] = await Promise.all([
         api<{ items: Memory[] }>(''),
         api<{ items: Memory[] }>('/archived'),
-        api<{ items: Session[] }>('/sessions')
       ]);
       setItems(m.items || []);
       setArchived(a.items || []);
-      setSessions(s.items || []);
     } catch (e: any) {
       message.error(e.message);
     } finally {
@@ -68,6 +73,25 @@ export default function MemoryPage() {
   };
 
   useEffect(() => { void load(); }, []);
+
+  // 对话记录会无限增长，必须服务端分页（以前后端写死 50 条，第 51 条起看不到）
+  const [sessTotal, setSessTotal] = useState(0);
+  const [sessLoading, setSessLoading] = useState(false);
+  const loadSessions = async () => {
+    setSessLoading(true);
+    try {
+      const r = await api<{ items: Session[]; total: number }>(
+        `/sessions?limit=${pageSize}&offset=${(pg.sess - 1) * pageSize}`,
+      );
+      setSessions(r.items || []);
+      setSessTotal(r.total ?? (r.items || []).length);
+    } catch (e: any) {
+      message.error(e.message);
+    } finally {
+      setSessLoading(false);
+    }
+  };
+  useEffect(() => { void loadSessions(); }, [pg.sess, pageSize]);
 
   const openSession = async (id: number) => {
     try {
@@ -154,7 +178,7 @@ export default function MemoryPage() {
                     </Space>
                   </div>
                   <Table
-                    rowKey="id" size="small" dataSource={items} pagination={false}
+                    rowKey="id" size="small" dataSource={slicePage(items, clampPage(pg.mem, items.length))} pagination={false}
                     columns={[
                       { title: '类型', dataIndex: 'kind', width: 90,
                         render: (v: string) => {
@@ -175,6 +199,14 @@ export default function MemoryPage() {
                         ) }
                     ]}
                   />
+                  {items.length > 0 && (
+                    <Pager
+                      total={items.length}
+                      page={clampPage(pg.mem, items.length)}
+                      pageSize={pageSize}
+                      onChange={(p2) => setPg((v) => ({ ...v, mem: p2 }))}
+                    />
+                  )}
                 </>
               )
             },
@@ -184,8 +216,9 @@ export default function MemoryPage() {
               children: archived.length === 0 ? (
                 <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有归档的记忆" />
               ) : (
+                <>
                 <Table
-                  rowKey="id" size="small" dataSource={archived} pagination={false}
+                  rowKey="id" size="small" dataSource={slicePage(archived, clampPage(pg.arch, archived.length))} pagination={false}
                   columns={[
                     { title: '类型', dataIndex: 'kind', width: 90,
                       render: (v: string) => {
@@ -201,14 +234,24 @@ export default function MemoryPage() {
                       ) }
                   ]}
                 />
+                  {archived.length > 0 && (
+                    <Pager
+                      total={archived.length}
+                      page={clampPage(pg.arch, archived.length)}
+                      pageSize={pageSize}
+                      onChange={(p2) => setPg((v) => ({ ...v, arch: p2 }))}
+                    />
+                  )}
+                </>
               )
             },
             {
               key: 'sessions',
-              label: `对话记录 (${sessions.length})`,
+              label: `对话记录 (${sessTotal})`,
               children: (
+                <>
                 <Table
-                  rowKey="id" size="small" dataSource={sessions} pagination={false}
+                  rowKey="id" size="small" dataSource={sessions} loading={sessLoading} pagination={false}
                   columns={[
                     { title: '#', dataIndex: 'id', width: 70 },
                     { title: '标题', dataIndex: 'title', render: (v: string) => v || '（未命名）' },
@@ -218,6 +261,15 @@ export default function MemoryPage() {
                       render: (_: unknown, r: Session) => <Button size="small" onClick={() => void openSession(r.id)}>查看</Button> }
                   ]}
                 />
+                  {sessTotal > 0 && (
+                    <Pager
+                      total={sessTotal}
+                      page={pg.sess}
+                      pageSize={pageSize}
+                      onChange={(p2) => setPg((v) => ({ ...v, sess: p2 }))}
+                    />
+                  )}
+                </>
               )
             }
           ]}
