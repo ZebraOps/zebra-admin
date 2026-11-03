@@ -1192,6 +1192,15 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
 .zb-pager--compact .zb-pager__btn { min-width: 26px; height: 26px; }
 
 /* antd 分页 → 同一套外观（ProTable / Table 的 pagination） */
+/* antd 默认把整条分页（含「共 N 条」）一起右对齐，导致总数贴着页码；
+   自写 Pager 是「总数最左、控件最右」。这里用 margin-right:auto 把总数顶到最左。 */
+.ant-table-pagination,
+.ant-pagination {
+  width: 100%;
+  justify-content: flex-start !important;
+}
+.ant-pagination .ant-pagination-total-text { margin-right: auto !important; }
+
 .ant-pagination {
   margin-top: var(--zb-sp-3) !important;
   font-size: var(--zb-fs-caption) !important;
