@@ -54,6 +54,19 @@ const STATE_COLOR: Record<string, string> = {
   acting: 'gold', verifying: 'cyan', closed: 'green', aborted: 'default'
 };
 
+/** 状态的中文名：界面显示中文，英文通过 tooltip 保留（和审计日志、后端一致） */
+const STATE_LABEL: Record<string, string> = {
+  observe: '观测',
+  hypothesize: '假设',
+  plan: '方案',
+  awaiting_approval: '待审批',
+  acting: '执行中',
+  verifying: '验证中',
+  closed: '已关闭',
+  aborted: '已中止'
+};
+const stateText = (s: string) => STATE_LABEL[s] || s;
+
 const RISK_COLOR: Record<string, string> = { read: 'default', write: 'orange', destructive: 'red' };
 
 /** 推进状态时动态字段的中文名 / 提示 / 示例——顺序和文案都只在这一处维护 */
@@ -196,6 +209,10 @@ export default function AgentConsole() {
 
   const timeline = useMemo(() => detail?.timeline || [], [detail]);
 
+  // 目标状态决定的必填字段：空着就不让点「推进」，省一次后端往返
+  const requiredNow = target ? (meta?.required?.[target] || []) : [];
+  const missing = requiredNow.filter((k: string) => !String(form[k] || '').trim());
+
   if (loading) {
     return <div className="flex h-64 items-center justify-center"><Spin /></div>;
   }
@@ -256,7 +273,7 @@ export default function AgentConsole() {
                     <Tag color={SEVERITY[i.severity]?.color}>{SEVERITY[i.severity]?.text || i.severity}</Tag>
                   </div>
                   <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-500">
-                    <Tag color={STATE_COLOR[i.state]}>{i.state}</Tag>
+                    <Tooltip title={i.state}><Tag color={STATE_COLOR[i.state]}>{stateText(i.state)}</Tag></Tooltip>
                     <span>{i.actor}</span>
                     <span>{new Date(i.created_at).toLocaleTimeString('zh-CN')}</span>
                   </div>
@@ -271,7 +288,7 @@ export default function AgentConsole() {
           size="small"
           title="事件回放"
           className="xl:col-span-2"
-          extra={detail ? <Tag color={STATE_COLOR[detail.incident.state]}>{detail.incident.state}</Tag> : null}
+          extra={detail ? <Tooltip title={detail.incident.state}><Tag color={STATE_COLOR[detail.incident.state]}>{stateText(detail.incident.state)}</Tag></Tooltip> : null}
         >
           {!detail ? (
             <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="选择左侧事件查看时间线" />
@@ -297,9 +314,9 @@ export default function AgentConsole() {
                     />
                     <div className="flex items-center gap-2 text-xs">
                       <span className="font-mono text-slate-400">{new Date(e.ts).toLocaleTimeString('zh-CN')}</span>
-                      <span className="text-slate-400">{e.from_state || 'start'}</span>
+                      <span className="text-slate-400" title={e.from_state || 'start'}>{e.from_state ? stateText(e.from_state) : '开始'}</span>
                       <span className="text-slate-300">→</span>
-                      <Tag color={STATE_COLOR[e.to_state]}>{e.to_state}</Tag>
+                      <Tag color={STATE_COLOR[e.to_state]} title={e.to_state}>{stateText(e.to_state)}</Tag>
                       <span className="text-slate-500">{e.actor}</span>
                     </div>
                     {e.note ? <div className="mt-0.5 text-xs text-slate-600">{e.note}</div> : null}
@@ -313,8 +330,8 @@ export default function AgentConsole() {
                   <div className="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     <span className="zb-text-caption font-medium text-slate-700">推进状态</span>
                     <span className="zb-text-caption text-slate-500">
-                      当前 <code className="zb-text-code text-slate-700">{detail.incident.state}</code>
-                      {' · '}可去往 {(meta.transitions[detail.incident.state] || []).join(' / ') || '无'}
+                      当前 <span className="font-medium text-slate-700" title={detail.incident.state}>{stateText(detail.incident.state)}</span>
+                      {' · '}可去往 {(meta.transitions[detail.incident.state] || []).map(stateText).join(' / ') || '无'}
                     </span>
                   </div>
 
@@ -328,7 +345,7 @@ export default function AgentConsole() {
                       placeholder="选择要推进到的状态"
                       value={target || undefined}
                       onChange={(v) => { setTarget(v); setForm({}); }}
-                      options={(meta.transitions[detail.incident.state] || []).map((st) => ({ value: st, label: st }))}
+                      options={(meta.transitions[detail.incident.state] || []).map((st) => ({ value: st, label: stateText(st) }))}
                     />
                   </label>
 
@@ -385,15 +402,19 @@ export default function AgentConsole() {
                     />
                   </label>
                   <div className="mt-3 flex items-center justify-between gap-2">
-                    <span className="zb-text-micro text-slate-400">
-                      {target ? '带 * 的字段为必填' : '先选目标状态，再填该状态要求的字段'}
+                    <span className={`zb-text-micro ${missing.length > 0 ? 'text-red-500' : 'text-slate-400'}`}>
+                      {!target
+                        ? '先选目标状态，再填该状态要求的字段'
+                        : missing.length > 0
+                          ? `还差：${missing.map((k: string) => FIELD_LABEL[k] || k).join('、')}`
+                          : '必填项已齐，可以推进'}
                     </span>
                     <Button
                       type="primary"
                       size="small"
                       icon={<ThunderboltOutlined />}
                       loading={busy === -1}
-                      disabled={!target}
+                      disabled={!target || missing.length > 0}
                       onClick={() => void advance()}
                     >
                       推进

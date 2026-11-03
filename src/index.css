@@ -348,8 +348,18 @@ body::before {
   color: #fff !important;
   font-weight: 500 !important;
 }
-.ant-btn-primary:hover { background: var(--zb-accent-dim) !important; border-color: var(--zb-accent-dim) !important; }
+.ant-btn-primary:hover:not(:disabled) { background: var(--zb-accent-dim) !important; border-color: var(--zb-accent-dim) !important; }
 .ant-btn-primary:active { transform: translateY(0.5px); }
+/* 禁用态必须看起来是禁用的：上面两条 !important 会把 antd 的灰色盖掉 */
+.ant-btn-primary:disabled,
+.ant-btn-primary.ant-btn-disabled,
+.ant-btn-primary[disabled] {
+  background: var(--zb-surface2) !important;
+  border-color: var(--zb-border) !important;
+  color: var(--zb-text-3) !important;
+  box-shadow: none !important;
+}
+.ant-btn:disabled { cursor: not-allowed; }
 
 /* Form labels */
 .ant-form-item-label > label {
