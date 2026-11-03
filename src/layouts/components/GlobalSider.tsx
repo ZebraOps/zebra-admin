@@ -60,20 +60,15 @@ export default function GlobalSider() {
         <img
           src="/public/brand/zebra-hero-tile-128.png"
           srcSet="/public/brand/zebra-hero-tile-128.png 1x, /public/brand/zebra-hero-tile-256.png 2x"
-          alt="ZebraOps"
+          alt="ZEBAIOPS"
           width={28}
           height={28}
           style={{ borderRadius: 4, flexShrink: 0, display: 'block' }}
         />
         {!collapsed && (
-          <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
-            <span style={{ fontFamily: 'var(--zb-font-mono)', fontSize: 13, fontWeight: 600, color: 'var(--zb-text-1)', letterSpacing: '0.04em' }}>
-              ZEBRAOPS
-            </span>
-            <span style={{ fontFamily: 'var(--zb-font-mono)', fontSize: 9, fontWeight: 400, color: 'var(--zb-text-3)', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
-              system it operations
-            </span>
-          </div>
+          <span style={{ fontFamily: 'var(--zb-font-mono)', fontSize: 13, fontWeight: 600, color: 'var(--zb-text-1)', letterSpacing: '0.04em', lineHeight: 1.2 }}>
+            ZEBAIOPS
+          </span>
         )}
       </div>
 
