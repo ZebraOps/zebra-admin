@@ -17,7 +17,7 @@ import type { Component } from '@/service/api/rbac/component';
 import type { FunctionItem } from '@/service/api/rbac/function';
 import type { Group } from '@/service/api/rbac/group';
 import type { User } from '@/service/api/rbac/user';
-import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
+import usePageSize, { antdPagination } from '../../hooks/usePageSize';
 
 function buildTreeData(tree: MenuItem[]): any[] {
   return tree.map(node => ({
@@ -198,7 +198,7 @@ export default function PermissionAuthor() {
         toolBarRender={() => [
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => setRoleModalOpen(true)}>新增角色</Button>
         ]}
-        scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }}
+        scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
       <Drawer
         title={`配置权限 - ${currentRole?.role_name ?? ''}`}

@@ -14,7 +14,7 @@ import type { DeployTask, CreateDeployTaskRequest } from '@/service/api/publish/
 import { fetchK8sClusters } from '@/service/api/publish/k8s-cluster';
 import { fetchEnvironments } from '@/service/api/publish/environment';
 import { fetchApplications } from '@/service/api/publish/applications';
-import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
+import usePageSize, { antdPagination } from '../../hooks/usePageSize';
 
 const STATUS_CONFIG: Record<string, { color: string; label: string }> = {
   PENDING:   { color: 'default',    label: '等待中' },
@@ -176,7 +176,7 @@ export default function PublishTasks() {
             </Button>
           </Space>
         ]}
-        search={false} scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }}
+        search={false} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
         options={false}
       />
 

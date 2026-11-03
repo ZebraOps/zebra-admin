@@ -7,7 +7,7 @@ import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/image-registry';
 import type { ImageRegistry } from '@/service/api/publish/image-registry';
-import usePageSize, { PAGE_SIZES } from '../../../hooks/usePageSize';
+import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 
 export default function PublishConfigRegistry() {
   const [pageSize] = usePageSize();
@@ -62,7 +62,7 @@ export default function PublishConfigRegistry() {
         }}
         headerTitle={t('route.publish_config_registry', { defaultValue: '镜像仓库' })}
         toolBarRender={() => [<Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>{t('common.add', { defaultValue: '新增' })}</Button>]}
-        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }}
+        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
       <ModalForm<Partial<ImageRegistry>>
         key={editRecord?.id ?? 'new'}

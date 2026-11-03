@@ -7,7 +7,7 @@ import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/gateway/whitelist';
 import type { Whitelist, WhitelistForm } from '@/service/api/gateway/whitelist';
 import { usePermission } from '@/hooks/usePermission';
-import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
+import usePageSize, { antdPagination } from '../../hooks/usePageSize';
 
 const METHOD_COLORS: Record<string, string> = { GET: 'success', POST: 'processing', PUT: 'warning', DELETE: 'error', PATCH: 'purple', '*': 'default' };
 const METHOD_OPTIONS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', '*'].map(m => ({ label: m, value: m }));
@@ -80,7 +80,7 @@ export default function GatewayWhitelist() {
         toolBarRender={() => [
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}>新增白名单</Button>
         ]}
-        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }}
+        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
       <ModalForm<WhitelistForm>
         title="新增白名单"

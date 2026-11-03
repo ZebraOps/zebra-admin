@@ -62,3 +62,20 @@ export default function usePageSize(): [number, (n: number) => void] {
 
   return [size, setPageSizeGlobal];
 }
+
+/**
+ * antd / ProTable 用的分页配置。
+ *
+ * 存在的理由：antd 默认文案是「第 1-2 条/总共 2 条」，和自写 Pager 的
+ * 「共 93 条 第 1–50 条」是两套说法；同一个产品里两种分页文案会被当成两个模块。
+ * 这里统一文案、尺寸和每页选项，剩下的视觉差异交给 index.css 的 .ant-pagination 规则。
+ */
+export function antdPagination(pageSize: number) {
+  return {
+    pageSize,
+    showSizeChanger: true,
+    pageSizeOptions: PAGE_SIZES.map(String),
+    showTotal: (total: number, range: [number, number]) =>
+      total > 0 ? `共 ${total} 条　第 ${range[0]}–${range[1]} 条` : '共 0 条',
+  };
+}

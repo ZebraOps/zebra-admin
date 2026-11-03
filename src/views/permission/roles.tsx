@@ -10,7 +10,7 @@ import * as groupApi from '@/service/api/rbac/group';
 import type { Role, RoleForm } from '@/service/api/rbac/role';
 import type { Group } from '@/service/api/rbac/group';
 import { usePermission } from '@/hooks/usePermission';
-import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
+import usePageSize, { antdPagination } from '../../hooks/usePageSize';
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   '0': { label: '启用', color: 'success' },
@@ -97,7 +97,7 @@ export default function PermissionRoles() {
         }}
         headerTitle={t('route.permission_roles', { defaultValue: '角色管理' })}
         toolBarRender={() => [<Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>{t('common.add', { defaultValue: '新增' })}</Button>]}
-        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }}
+        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
       <ModalForm<RoleForm>
         key={editRecord?.role_id ?? 'new'}

@@ -14,7 +14,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/linux-machine';
 import type { LinuxMachine, DockerContainer } from '@/service/api/publish/linux-machine';
-import usePageSize, { PAGE_SIZES } from '../../../hooks/usePageSize';
+import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 
 export default function PublishContainerLinux() {
   const [pageSize] = usePageSize();
@@ -209,7 +209,7 @@ export default function PublishContainerLinux() {
             {t('common.add', { defaultValue: '新增' })}
           </Button>
         ]}
-        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }}
+        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
 
       <ModalForm<Partial<LinuxMachine>>
@@ -263,7 +263,7 @@ export default function PublishContainerLinux() {
         <ProTable<DockerContainer>
           rowKey="id" search={false} columns={containerColumns}
           dataSource={containers} loading={containersLoading}
-          pagination={{ pageSize: 20 }} options={false}
+          pagination={antdPagination(pageSize)} options={false}
           scroll={{ x: 'max-content' }}
         />
       </Drawer>

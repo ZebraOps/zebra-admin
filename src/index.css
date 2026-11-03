@@ -1142,7 +1142,7 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-right: var(--zb-sp-2);
+  margin-left: var(--zb-sp-2);
   font-size: var(--zb-fs-micro);
   color: var(--zb-text-2);
 }
@@ -1193,6 +1193,7 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
 
 /* antd 分页 → 同一套外观（ProTable / Table 的 pagination） */
 .ant-pagination {
+  margin-top: var(--zb-sp-3) !important;
   font-size: var(--zb-fs-caption) !important;
   color: var(--zb-text-2);
   align-items: center;
@@ -1229,7 +1230,14 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
 }
 .ant-pagination .ant-pagination-options .ant-select-selector {
   height: 28px !important;
+  min-height: 28px !important;   /* antd 的 ant-select-sm 用 min-height 顶着，只改 height 无效 */
   border-radius: var(--zb-r) !important;
+  font-size: var(--zb-fs-caption) !important;
+}
+/* 让 antd 的每页选择器与自写 Pager 的 select 同高，行高会被 antd 默认值撑高 */
+.ant-pagination .ant-pagination-options .ant-select { height: 28px !important; }
+.ant-pagination .ant-pagination-options .ant-select-selection-item {
+  line-height: 26px !important;
   font-size: var(--zb-fs-caption) !important;
 }
 .ant-pagination .ant-pagination-options-size-changer { margin-inline-end: 8px; }

@@ -7,7 +7,7 @@ import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/language';
 import type { Language } from '@/service/api/publish/language';
-import usePageSize, { PAGE_SIZES } from '../../../hooks/usePageSize';
+import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 
 const STATUS_COLORS: Record<string, string> = { active: 'success', inactive: 'default' };
 
@@ -75,7 +75,7 @@ export default function PublishConfigLanguage() {
         }}
         headerTitle={t('route.publish_config_language', { defaultValue: '开发语言' })}
         toolBarRender={() => [<Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>{t('common.add', { defaultValue: '新增' })}</Button>]}
-        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }}
+        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
       <ModalForm<Partial<Language>>
         key={editRecord?.id ?? 'new'}

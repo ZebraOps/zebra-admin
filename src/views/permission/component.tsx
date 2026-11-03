@@ -10,7 +10,7 @@ import * as api from '@/service/api/rbac/component';
 import * as groupApi from '@/service/api/rbac/group';
 import type { Component, ComponentForm } from '@/service/api/rbac/component';
 import type { Group } from '@/service/api/rbac/group';
-import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
+import usePageSize, { antdPagination } from '../../hooks/usePageSize';
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   '0': { label: '启用', color: 'success' },
@@ -109,7 +109,7 @@ export default function PermissionComponent() {
           }}>同步组件</Button>,
           hasComp('permission_component_add') && <Button key="add" type="primary" icon={<SyncOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>{t('common.add', { defaultValue: '新增' })}</Button>
         ]}
-        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }}
+        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
       <ModalForm<ComponentForm>
         key={editRecord?.component_id ?? 'new'}

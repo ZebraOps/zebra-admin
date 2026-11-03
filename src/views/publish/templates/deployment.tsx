@@ -14,7 +14,7 @@ import * as api from '@/service/api/publish/deploy-template';
 import type { DeployTemplate, DeployTemplateRepo } from '@/service/api/publish/deploy-template';
 import { fetchRepos } from '@/service/api/publish/repos';
 import { fetchLanguages } from '@/service/api/publish/language';
-import usePageSize, { PAGE_SIZES } from '../../../hooks/usePageSize';
+import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 
 const STATUS_COLORS: Record<string, string> = { active: 'success', inactive: 'default' };
 
@@ -238,7 +238,7 @@ export default function PublishTemplatesDeployment() {
             {t('common.add', { defaultValue: '新增' })}
           </Button>
         ]}
-        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }}
+        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
 
       <ModalForm<Partial<DeployTemplate>>
@@ -290,7 +290,7 @@ export default function PublishTemplatesDeployment() {
         <ProTable<DeployTemplateHistoryItem>
           rowKey="id" search={false} columns={historyColumns}
           dataSource={historyList} loading={historyLoading}
-          pagination={{ pageSize: 20 }} options={false}
+          pagination={antdPagination(pageSize)} options={false}
         />
       </Drawer>
 
@@ -311,7 +311,7 @@ export default function PublishTemplatesDeployment() {
         <ProTable<DeployTemplateRepo>
           rowKey="id" search={false} columns={linkedRepoColumns}
           dataSource={linkedRepos} loading={linkedLoading}
-          pagination={{ pageSize: 20 }} options={false}
+          pagination={antdPagination(pageSize)} options={false}
           scroll={{ x: 'max-content' }}
         />
       </Drawer>

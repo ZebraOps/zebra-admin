@@ -7,7 +7,7 @@ import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/environment';
 import type { Environment } from '@/service/api/publish/environment';
-import usePageSize, { PAGE_SIZES } from '../../../hooks/usePageSize';
+import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 
 const TYPE_COLORS: Record<string, string> = { dev: 'processing', test: 'warning', prod: 'error' };
 const STATUS_COLORS: Record<string, string> = { active: 'success', inactive: 'default' };
@@ -77,7 +77,7 @@ export default function PublishConfigEnv() {
         }}
         headerTitle={t('route.publish_config_env', { defaultValue: '环境配置' })}
         toolBarRender={() => [<Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>{t('common.add', { defaultValue: '新增' })}</Button>]}
-        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }}
+        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
       <ModalForm<Partial<Environment>>
         key={editRecord?.id ?? 'new'}

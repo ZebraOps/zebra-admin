@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/rbac/group';
 import type { Group, GroupForm } from '@/service/api/rbac/group';
 import { usePermission } from '@/hooks/usePermission';
-import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
+import usePageSize, { antdPagination } from '../../hooks/usePageSize';
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   '0': { label: '启用', color: 'success' },
@@ -81,7 +81,7 @@ export default function PermissionGroups() {
         toolBarRender={() => [
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>{t('common.add', { defaultValue: '新增' })}</Button>
         ]}
-        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }}
+        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
       <ModalForm<GroupForm>
         key={editRecord?.group_id ?? 'new'}

@@ -13,7 +13,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, PodInfo } from '@/service/api/publish/k8s-cluster';
-import usePageSize, { PAGE_SIZES } from '../../../hooks/usePageSize';
+import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 
 export default function PublishContainerK8s() {
   const [pageSize] = usePageSize();
@@ -163,7 +163,7 @@ export default function PublishContainerK8s() {
             {t('common.add', { defaultValue: '新增' })}
           </Button>
         ]}
-        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }}
+        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
 
       <ModalForm<Partial<K8sCluster>>
@@ -224,7 +224,7 @@ export default function PublishContainerK8s() {
         <ProTable<PodInfo>
           rowKey="name" search={false} columns={podColumns}
           dataSource={pods} loading={podsLoading}
-          pagination={{ pageSize: 20 }}
+          pagination={antdPagination(pageSize)}
           options={false} scroll={{ x: 'max-content' }}
         />
       </Drawer>

@@ -7,7 +7,7 @@ import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { usePermission } from '@/hooks/usePermission';
 import * as api from '@/service/api/rbac/job';
 import type { Job, JobForm } from '@/service/api/rbac/job';
-import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
+import usePageSize, { antdPagination } from '../../hooks/usePageSize';
 
 export default function OrgJob() {
   const [pageSize] = usePageSize();
@@ -68,7 +68,7 @@ export default function OrgJob() {
         search={{ labelWidth: 80 }}
         toolBarRender={() => [hasComp('org_job_add') && <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>新增岗位</Button>]}
         scroll={{ x: 'max-content' }}
-      pagination={{ pageSize, showSizeChanger: true, pageSizeOptions: PAGE_SIZES }}
+      pagination={antdPagination(pageSize)}
         />
       <ModalForm<JobForm>
         key={editRecord?.job_id ?? 'new'}

@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/build-template';
 import type { BuildTemplate } from '@/service/api/publish/build-template';
 import { fetchLanguages } from '@/service/api/publish/language';
-import usePageSize, { PAGE_SIZES } from '../../../hooks/usePageSize';
+import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 
 interface TemplateHistory {
   id: number;
@@ -156,7 +156,7 @@ export default function PublishTemplatesBuild() {
             {t('common.add', { defaultValue: '新增' })}
           </Button>
         ]}
-        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }}
+        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
 
       <ModalForm<Partial<BuildTemplate>>
@@ -197,7 +197,7 @@ export default function PublishTemplatesBuild() {
         <ProTable<TemplateHistory>
           rowKey="id" search={false} columns={historyColumns}
           dataSource={historyList} loading={historyLoading}
-          pagination={{ pageSize: 20 }} options={false}
+          pagination={antdPagination(pageSize)} options={false}
           expandable={{
             expandedRowRender: (record) => (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>

@@ -1,4 +1,5 @@
-import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
+import usePageSize from '../../hooks/usePageSize';
+import Pager from '../../components/Pager';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert, Button, Card, Form, Input, Modal, Popconfirm, Popover, Select, Space, Switch,
@@ -62,11 +63,14 @@ async function jsonFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export default function Capabilities() {
-  const [pageSize] = usePageSize();
+  const [pageSize, setPageSize] = usePageSize();
+  const [page, setPage] = useState(1);
   const [tools, setTools] = useState<Tool[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [bindings, setBindings] = useState<Binding[]>([]);
   const [loading, setLoading] = useState(true);
+  // 页码收敛：全局条数变小或数据变化时不落在空白页
+  const curPage = Math.min(page, Math.max(1, Math.ceil(tools.length / pageSize)));
   const [syncing, setSyncing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [addingTool, setAddingTool] = useState(false);
@@ -439,9 +443,19 @@ export default function Capabilities() {
             {
               key: 'tools', label: `工具（${tools.length}）`,
               children: (
-                <Table size="small" rowKey="name" loading={loading} dataSource={tools}
-                       columns={toolColumns as any}
-                       pagination={{ pageSize, showSizeChanger: true, pageSizeOptions: PAGE_SIZES }} />
+                <>
+                  <Table size="small" rowKey="name" loading={loading}
+                         dataSource={tools.slice((curPage - 1) * pageSize, curPage * pageSize)}
+                         columns={toolColumns as any} pagination={false} />
+                  {tools.length > 0 && (
+                    <Pager
+                      total={tools.length}
+                      page={curPage}
+                      pageSize={pageSize}
+                      onChange={(p2, ps) => { setPage(p2); setPageSize(ps); }}
+                    />
+                  )}
+                </>
               )
             },
             {

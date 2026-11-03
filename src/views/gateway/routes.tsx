@@ -7,7 +7,7 @@ import { PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined } from '@ant
 import * as api from '@/service/api/gateway/routes';
 import type { GatewayRoute, GatewayRouteForm } from '@/service/api/gateway/routes';
 import { usePermission } from '@/hooks/usePermission';
-import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
+import usePageSize, { antdPagination } from '../../hooks/usePageSize';
 
 export default function GatewayRoutes() {
   const [pageSize] = usePageSize();
@@ -100,7 +100,7 @@ export default function GatewayRoutes() {
           <Button key="reload" icon={<ReloadOutlined />} onClick={handleReload}>重载路由</Button>,
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>新增路由</Button>
         ]}
-        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }}
+        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
       <ModalForm<GatewayRouteForm>
         key={editRecord?.ID ?? 'new'}

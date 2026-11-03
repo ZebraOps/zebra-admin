@@ -64,21 +64,6 @@ export default function Pager({
       </span>
 
       <div className="zb-pager__right">
-        {!compact && (
-          <label className="zb-pager__size">
-            <select
-              value={pageSize}
-              disabled={disabled}
-              onChange={(e) => onChange(1, Number(e.target.value))}
-            >
-              {pageSizeOptions.map((n) => (
-                <option key={n} value={n}>{n}</option>
-              ))}
-            </select>
-            条/页
-          </label>
-        )}
-
         <button
           type="button"
           className="zb-pager__btn"
@@ -123,6 +108,22 @@ export default function Pager({
         >
           <RightOutlined />
         </button>
+
+        {!compact && (
+          <label className="zb-pager__size">
+            <select
+              value={pageSize}
+              disabled={disabled}
+              onChange={(e) => onChange(1, Number(e.target.value))}
+            >
+              {pageSizeOptions.map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
+            </select>
+            条/页
+          </label>
+        )}
+
       </div>
     </div>
   );

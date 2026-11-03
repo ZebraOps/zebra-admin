@@ -18,7 +18,7 @@ import { fetchEnvironments } from '@/service/api/publish/environment';
 import { fetchBuildTemplates } from '@/service/api/publish/build-template';
 import { fetchDeployTemplates } from '@/service/api/publish/deploy-template';
 import { fetchRepos } from '@/service/api/publish/repos';
-import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
+import usePageSize, { antdPagination } from '../../hooks/usePageSize';
 
 export default function PublishApplications() {
   const [pageSize] = usePageSize();
@@ -186,7 +186,7 @@ export default function PublishApplications() {
             {t('common.add', { defaultValue: '新增应用' })}
           </Button>
         ]}
-        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }}
+        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
 
       <ModalForm<Partial<Application>>
@@ -238,7 +238,7 @@ export default function PublishApplications() {
         <ProTable<ApplicationDeployment>
           rowKey="id" search={false} columns={deployColumns}
           dataSource={deployList} loading={deployLoading}
-          pagination={{ pageSize: 20 }} options={false}
+          pagination={antdPagination(pageSize)} options={false}
           scroll={{ x: 'max-content' }}
         />
       </Drawer>

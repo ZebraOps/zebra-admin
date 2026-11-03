@@ -18,7 +18,7 @@ import {
 import { fetchLanguages } from '@/service/api/publish/language';
 import { fetchOrgTree } from '@/service/api/rbac/org';
 import type { OrgNode } from '@/service/api/rbac/org';
-import usePageSize, { PAGE_SIZES } from '../../hooks/usePageSize';
+import usePageSize, { antdPagination } from '../../hooks/usePageSize';
 
 export default function PublishRepos() {
   const [pageSize] = usePageSize();
@@ -225,7 +225,7 @@ export default function PublishRepos() {
             {t('common.add', { defaultValue: '新增仓库' })}
           </Button>
         ]}
-        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }}
+        search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
 
       <ModalForm<Partial<Repo>>
@@ -290,7 +290,7 @@ export default function PublishRepos() {
         <ProTable<RepoTemplate>
           rowKey="id" search={false} columns={tmplColumns}
           dataSource={tmplList} loading={tmplLoading}
-          pagination={{ pageSize: 20 }} options={false}
+          pagination={antdPagination(pageSize)} options={false}
           scroll={{ x: 'max-content' }}
         />
       </Drawer>
