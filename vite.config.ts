@@ -17,7 +17,9 @@ export default defineConfig(({ mode }) => {
       }
     },
     server: {
-      host: '0.0.0.0',
+      // 只监听回环：dev server 不再对局域网/公网开放。
+      // 公网入口走 nginx 边缘（deploy/nginx/default.conf）托管构建产物。
+      host: '127.0.0.1',
       port: 4120,
       // 内网穿透用：允许 Cloudflare 隧道域名（本地开发默认只信任 localhost）
       allowedHosts: ['.trycloudflare.com', '.zops.org.cn'],
