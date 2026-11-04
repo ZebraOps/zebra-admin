@@ -131,6 +131,11 @@ export default function LoginPage() {
         <ProForm<LoginFormValues>
           formRef={formRef}
           submitter={{
+            // 文案走 searchConfig.submitText：ProForm 会 cloneElement 覆盖 children，
+            // 直接塞 children 是无效的（试过，按钮还是显示默认的"提交"）
+            searchConfig: {
+              submitText: loading ? '正在牵马…' : '放马进来',
+            },
             render: (_, dom) => (
               <div className="zb-submit-wrap">
                 {dom[1]}
