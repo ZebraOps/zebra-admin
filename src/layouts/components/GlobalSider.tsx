@@ -70,8 +70,8 @@ export default function GlobalSider() {
         }}
       >
         <img
-          src="/public/brand/zebra-s2-tile-128.png"
-          srcSet="/public/brand/zebra-s2-tile-128.png 1x, /public/brand/zebra-s2-tile-256.png 2x"
+          src="/brand/zebra-s2-tile-128.png"
+          srcSet="/brand/zebra-s2-tile-128.png 1x, /brand/zebra-s2-tile-256.png 2x"
           alt="ZEBRA·AIOPS"
           width={28}
           height={28}
