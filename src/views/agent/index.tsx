@@ -2,7 +2,8 @@ import Pager from '../../components/Pager';
 import usePageSize from '../../hooks/usePageSize';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Card, DatePicker, Empty, Input, InputNumber, Popover, Segmented, Select, Spin, Table, Tag, Tooltip, message } from 'antd';
-import { ReloadOutlined, CheckOutlined, CloseOutlined, ThunderboltOutlined, FilterOutlined } from '@ant-design/icons';
+import { ReloadOutlined, CheckOutlined, CloseOutlined, ThunderboltOutlined, FilterOutlined, PartitionOutlined } from '@ant-design/icons';
+import { useNavigate } from 'react-router';
 
 /**
  * 智能运维事件台 —— 数据全部来自控制面 API（/agent/api/*，本机 4125）。
@@ -10,6 +11,22 @@ import { ReloadOutlined, CheckOutlined, CloseOutlined, ThunderboltOutlined, Filt
  */
 
 const API = '/agent/api';
+
+/**
+ * 从事件文本推测「在架构图的哪一段」。
+ *
+ * 这是 heuristic，不是事实：事件里没有结构化的服务归属，只有标题和症状。
+ * 猜不准就回落到 Gateway —— 所有请求都过它，至少不会跳到一个无关的图。
+ */
+function topologyHint(i: { title?: string; symptom?: string | null }): { view: 'architecture' | 'delivery'; focus: string } {
+  const t = `${i.title ?? ''} ${i.symptom ?? ''}`;
+  if (/kind|pod|集群|重启|滚动/i.test(t)) return { view: 'delivery', focus: 'kind' };
+  if (/发布|部署|deploy|jenkins|镜像|registry|流水线/i.test(t)) return { view: 'delivery', focus: 'cicd' };
+  if (/权限|角色|岗位|用户|rbac/i.test(t)) return { view: 'architecture', focus: 'rbac' };
+  if (/检索|知识库|rag|向量/i.test(t)) return { view: 'architecture', focus: 'rag' };
+  if (/助手|小马|会话/i.test(t)) return { view: 'architecture', focus: 'xiaoma' };
+  return { view: 'architecture', focus: 'gw' };
+}
 
 type Stats = { pending_approvals: number; open_incidents: number; unverified_writes: number; tool_calls: number };
 type Incident = {
@@ -106,6 +123,7 @@ function Kpi({ label, value, hint }: { label: string; value: number | string; hi
 }
 
 export default function AgentConsole() {
+  const navigate = useNavigate();
   const [stats, setStats] = useState<Stats | null>(null);
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [approvals, setApprovals] = useState<Approval[]>([]);
@@ -412,7 +430,23 @@ export default function AgentConsole() {
           size="small"
           title="事件回放"
           className="xl:col-span-2"
-          extra={detail ? <Tooltip title={detail.incident.state}><Tag color={STATE_COLOR[detail.incident.state]}>{stateText(detail.incident.state)}</Tag></Tooltip> : null}
+          extra={detail ? (
+            <div className="flex items-center gap-2">
+              <Button
+                size="small"
+                type="text"
+                icon={<PartitionOutlined />}
+                title="按事件关键词跳到架构图对应位置（推测，可能不准）"
+                onClick={() => {
+                  const h = topologyHint(detail.incident);
+                  navigate(`/agent/topology?view=${h.view}&focus=${h.focus}&from=${detail.incident.id}`);
+                }}
+              >
+                看架构图
+              </Button>
+              <Tooltip title={detail.incident.state}><Tag color={STATE_COLOR[detail.incident.state]}>{stateText(detail.incident.state)}</Tag></Tooltip>
+            </div>
+          ) : null}
         >
           {!detail ? (
             <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="选择左侧事件查看时间线" />

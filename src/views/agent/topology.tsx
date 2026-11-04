@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Drawer, Segmented, Spin, Tag, Tooltip } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
+import { useNavigate, useSearchParams } from 'react-router';
 
 /**
  * 系统架构 —— 图的语言按 SeeCode 的三条规矩来，数据是本机实时探测。
@@ -53,7 +54,14 @@ function surface(kind: NodeKind, focal: boolean) {
 
 export default function TopologyPage() {
   const [data, setData] = useState<Topology | null>(null);
-  const [viewKey, setViewKey] = useState<'architecture' | 'delivery'>('architecture');
+  // 支持从事件中心跳过来：/agent/topology?view=delivery&focus=cicd&from=12
+  const [sp, setSp] = useSearchParams();
+  const navigate = useNavigate();
+  const focusParam = sp.get('focus');
+  const fromId = sp.get('from');
+  const [viewKey, setViewKey] = useState<'architecture' | 'delivery'>(
+    () => (sp.get('view') === 'delivery' ? 'delivery' : 'architecture')
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [picked, setPicked] = useState<TopoNode | null>(null);
@@ -132,7 +140,18 @@ export default function TopologyPage() {
                 { label: data?.views?.delivery?.title ?? '发布链路', value: 'delivery' }
               ]}
             />
-            <span className="zb-text-caption">{view ? `${view.nodes.length} 节点 · ${view.edges.length} 条链路` : ''}</span>
+            <div className="flex items-center gap-3">
+              {focusParam && (
+                <span className="zb-text-caption">
+                  聚焦 {byId.get(focusParam)?.title ?? focusParam}
+                  {fromId ? ` · 来自事件 #${fromId}` : ''}（按关键词推测）
+                  <Button type="link" size="small" onClick={() => { setSp({}); navigate('/agent/topology', { replace: true }); }}>
+                    清除
+                  </Button>
+                </span>
+              )}
+              <span className="zb-text-caption">{view ? `${view.nodes.length} 节点 · ${view.edges.length} 条链路` : ''}</span>
+            </div>
           </div>
 
           {!data || !view ? (
@@ -193,6 +212,7 @@ export default function TopologyPage() {
                 if (!n || !p) return null;
                 const s = surface(n.kind, vn.id === focalId);
                 const stroke = n.state === 'down' ? '#ef4444' : s.stroke;
+                const dimmed = !!focusParam && vn.id !== focusParam;
                 return (
                   <g
                     key={vn.id}
@@ -200,12 +220,17 @@ export default function TopologyPage() {
                     onMouseEnter={() => setHover(n.id)}
                     onMouseLeave={() => setHover(null)}
                     style={{ cursor: 'pointer' }}
+                    opacity={dimmed ? 0.4 : 1}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(ev) => ev.key === 'Enter' && setPicked(n)}
                   >
                     <rect x={p.x} y={p.y} width={C.nodeW} height={C.nodeH} rx="10"
                           fill={s.bg} stroke={stroke} strokeWidth={s.width} />
+                    {focusParam === vn.id && (
+                      <rect x={p.x - 5} y={p.y - 5} width={C.nodeW + 10} height={C.nodeH + 10} rx="13"
+                            fill="none" stroke="var(--zb-accent)" strokeWidth="1.4" strokeDasharray="4 4" opacity="0.85" />
+                    )}
                     <circle cx={p.x + 12} cy={p.y + 13} r="3.2"
                             fill={n.state === 'ok' ? '#10b981' : n.state === 'down' ? '#ef4444' : '#cbd5e1'} />
                     <text x={p.x + 22} y={p.y + 17.5} fontSize="12.5" fontWeight="600" fill="#0f172a">{n.title}</text>
