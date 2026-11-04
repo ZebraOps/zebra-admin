@@ -32,6 +32,7 @@ export const staticMenus: MenuNode[] = [
       // 按使用频度排序：先看事件、再批审批，然后调能力；配置类靠后，MCP 登记最少用放最底
       { key: 'agent_console', label: 'route.agent_console', icon: 'mdi:timeline-clock-outline', path: '/agent/console' },
       { key: 'agent_approvals', label: 'route.agent_approvals', icon: 'mdi:clipboard-check-outline', path: '/agent/approvals' },
+      { key: 'agent_topology', label: 'route.agent_topology', icon: 'mdi:transit-connection-variant', path: '/agent/topology' },
       { key: 'agent_capabilities', label: 'route.agent_capabilities', icon: 'mdi:puzzle-outline', path: '/agent/capabilities' },
       { key: 'agent_models', label: 'route.agent_models', icon: 'mdi:robot-outline', path: '/agent/models' },
       { key: 'agent_memory', label: 'route.agent_memory', icon: 'mdi:brain', path: '/agent/memory' },

@@ -72,6 +72,7 @@ const zhCN = {
     home: '首页',
     agent: '智能运维',
     agent_console: '事件中心',
+    agent_topology: '系统架构',
     agent_models: '模型配置',
     agent_capabilities: '能力管理',
     agent_mcp: 'MCP 服务器',

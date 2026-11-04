@@ -72,6 +72,7 @@ const enUS = {
     home: 'Dashboard',
     agent: 'AIOps',
     agent_console: 'Event Center',
+    agent_topology: 'Topology',
     agent_models: 'Models',
     agent_capabilities: 'Capabilities',
     agent_mcp: 'MCP Servers',
