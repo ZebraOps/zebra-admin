@@ -2,7 +2,7 @@ import Pager from '../../components/Pager';
 import usePageSize from '../../hooks/usePageSize';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Card, DatePicker, Empty, Input, InputNumber, Popover, Segmented, Select, Spin, Table, Tag, Tooltip, message } from 'antd';
-import { ReloadOutlined, CheckOutlined, CloseOutlined, ThunderboltOutlined, FilterOutlined, PartitionOutlined } from '@ant-design/icons';
+import { ReloadOutlined, CheckOutlined, CloseOutlined, ThunderboltOutlined, FilterOutlined, PartitionOutlined, SearchOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router';
 
 /**
@@ -133,7 +133,8 @@ export default function AgentConsole() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<number | null>(null);
   const [scope, setScope] = useState<'open' | 'all'>('open');
-  const [q, setQ] = useState('');                       // 关键字：标题 / 症状 / 编号
+  const [q, setQ] = useState('');                       // 关键字：标题 / 症状 / 编号（已提交的）
+  const [qDraft, setQDraft] = useState('');             // 输入框里的草稿，点「搜索」或回车才提交
   const [range, setRange] = useState<[string, string] | null>(null);  // 创建时间范围（YYYY-MM-DD）
   const [statesSel, setStatesSel] = useState<string[]>([]);          // 多状态筛选
   const [actor, setActor] = useState('');                            // 操作人筛选
@@ -318,71 +319,89 @@ export default function AgentConsole() {
           className="xl:col-span-1"
         >
           {/* 复盘要能定位：搜索常驻，时间与状态收进筛选弹层，避免挤压列表高度 */}
-          <div className="mb-2 flex items-center gap-2">
-            <Input.Search
-              size="small"
+          <div className="mb-3 flex items-center gap-2">
+            {/* 用 Input + 独立 Button，而不是 Input.Search：
+               后者按钮是 addon，天生贴在输入框右侧，没法加间距也改不了高度 */}
+            <Input
               allowClear
-              className="flex-1"
+              className="flex-1 zb-search-34"
               placeholder="搜标题 / 症状 / 编号"
-              defaultValue={q}
-              onSearch={(v) => setQ(v)}
-              onChange={(e) => { if (!e.target.value) setQ(''); }}
+              value={qDraft}
+              onChange={(e) => { setQDraft(e.target.value); if (!e.target.value) setQ(''); }}
+              onPressEnter={() => setQ(qDraft)}
             />
+            <Button icon={<SearchOutlined />} onClick={() => setQ(qDraft)}>搜索</Button>
             <Popover
               trigger="click"
               placement="bottomRight"
               title="筛选"
+              styles={{ body: { padding: 16 } }}
               content={
-                <div className="flex w-64 flex-col gap-2">
-                  <span className="zb-text-micro text-slate-400">创建时间</span>
-                  <DatePicker.RangePicker
-                    size="small"
-                    placeholder={['起', '止']}
-                    onChange={(dates) => setRange(dates && dates[0] && dates[1]
-                      ? [dates[0].format('YYYY-MM-DD'), dates[1].format('YYYY-MM-DD')]
-                      : null)}
-                  />
-                  <span className="zb-text-micro text-slate-400">状态</span>
-                  <Select
-                    size="small"
-                    mode="multiple"
-                    allowClear
-                    maxTagCount="responsive"
-                    placeholder="不限"
-                    value={statesSel}
-                    onChange={(v) => setStatesSel(v as string[])}
-                    options={Object.keys(STATE_LABEL).map((st) => ({
-                      value: st,
-                      label: `${STATE_LABEL[st]}${facets.states?.[st] ? ` (${facets.states[st]})` : ''}`,
-                    }))}
-                  />
-                  <span className="zb-text-micro text-slate-400">操作人</span>
-                  <Select
-                    size="small"
-                    allowClear
-                    showSearch
-                    placeholder="不限"
-                    value={actor || undefined}
-                    onChange={(v) => setActor(v || '')}
-                    options={facets.actors.map((a) => ({ value: a.value, label: `${a.value} (${a.count})` }))}
-                  />
-                  <span className="zb-text-micro text-slate-400">排序</span>
-                  <Segmented
-                    size="small"
-                    block
-                    value={sortAsc ? 'asc' : 'desc'}
-                    onChange={(v) => setSortAsc(v === 'asc')}
-                    options={[{ label: '最新在前', value: 'desc' }, { label: '时间正序', value: 'asc' }]}
-                  />
-                  <Button size="small" onClick={() => { setRange(null); setStatesSel([]); setActor(''); setQ(''); setSortAsc(false); }}>清空筛选</Button>
+                <div className="zb-filter-pop flex w-72 flex-col gap-4">
+                  {/* 每组自带 6px 标签间距，组与组之间 16px —— 靠间距对比分层，不用分割线 */}
+                  <label className="flex flex-col gap-1.5">
+                    <span className="zb-text-caption text-slate-500">创建时间</span>
+                    <DatePicker.RangePicker
+                      placeholder={['起', '止']}
+                      onChange={(dates) => setRange(dates && dates[0] && dates[1]
+                        ? [dates[0].format('YYYY-MM-DD'), dates[1].format('YYYY-MM-DD')]
+                        : null)}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="zb-text-caption text-slate-500">状态</span>
+                    <Select
+                      mode="multiple"
+                      allowClear
+                      maxTagCount="responsive"
+                      placeholder="不限"
+                      value={statesSel}
+                      onChange={(v) => setStatesSel(v as string[])}
+                      options={Object.keys(STATE_LABEL).map((st) => ({
+                        value: st,
+                        label: `${STATE_LABEL[st]}${facets.states?.[st] ? ` (${facets.states[st]})` : ''}`,
+                      }))}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="zb-text-caption text-slate-500">操作人</span>
+                    <Select
+                      allowClear
+                      showSearch
+                      placeholder="不限"
+                      value={actor || undefined}
+                      onChange={(v) => setActor(v || '')}
+                      options={facets.actors.map((a) => ({ value: a.value, label: `${a.value} (${a.count})` }))}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="zb-text-caption text-slate-500">排序</span>
+                    <Segmented
+                      block
+                      value={sortAsc ? 'asc' : 'desc'}
+                      onChange={(v) => setSortAsc(v === 'asc')}
+                      options={[{ label: '最新在前', value: 'desc' }, { label: '时间正序', value: 'asc' }]}
+                    />
+                  </label>
+                  {/* 操作区和筛选条件分开：加一条极淡分割线 + 16px 间距 */}
+                  <div className="pt-1" style={{ borderTop: '1px solid var(--zb-border)', marginTop: 4 }}>
+                    <Button
+                      block
+                      style={{ height: 34 }}
+                      onClick={() => { setRange(null); setStatesSel([]); setActor(''); setQ(''); setQDraft(''); setSortAsc(false); }}
+                    >
+                      清空筛选
+                    </Button>
+                  </div>
                 </div>
               }
             >
               <Button
-                size="small"
                 type={range || statesSel.length || actor || sortAsc ? 'primary' : 'default'}
                 icon={<FilterOutlined />}
-              />
+              >
+                筛选
+              </Button>
             </Popover>
           </div>
           {incidents.length === 0 ? (

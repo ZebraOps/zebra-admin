@@ -1446,3 +1446,7 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
 @media (prefers-reduced-motion: reduce) {
   .zb-topo__edge { animation: none !important; }
 }
+
+/* 事件中心的搜索框：和同排按钮统一到 34px（antd 的 affix wrapper 默认 38） */
+.zb-search-34.ant-input-affix-wrapper { height: 34px; min-height: 34px; }
+.zb-search-34.ant-input-affix-wrapper > input.ant-input { height: 32px; min-height: 32px; }
