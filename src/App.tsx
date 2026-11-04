@@ -63,7 +63,7 @@ function App() {
             bodyPadding: 24,     // 普通卡片
             bodyPaddingSM: 16,   // size="small" 时也不低于 16
             headerHeight: 52,
-            headerPadding: '0 24px',
+            headerPadding: 24,   // antd 用 `padding: 0 ${unit(headerPadding)}`，传数字 24 才等于 '0 24px'
             headerFontSize: 20,
           },
           Button: {
