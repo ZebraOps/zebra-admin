@@ -34,7 +34,8 @@ export default function LoginPage() {
       message.success(t('page.login.loginSuccess', { defaultValue: '登录成功' }));
       navigate('/home', { replace: true });
     } else {
-      message.error(t('page.login.loginFailed', { defaultValue: '登录失败，请检查用户名和密码' }));
+      // 失败提示：保留"账号或口令不对"这个事实，语气上不训人
+      message.error(t('page.login.loginFailed', { defaultValue: '门没开：账号或口令不对，再试一次' }));
     }
   };
 
@@ -134,7 +135,7 @@ export default function LoginPage() {
             // 文案走 searchConfig.submitText：ProForm 会 cloneElement 覆盖 children，
             // 直接塞 children 是无效的（试过，按钮还是显示默认的"提交"）
             searchConfig: {
-              submitText: loading ? '正在牵马…' : '放马进来',
+              submitText: loading ? '正在备马…' : '上马出发',
             },
             render: (_, dom) => (
               <div className="zb-submit-wrap">

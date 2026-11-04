@@ -115,8 +115,11 @@ instance.interceptors.response.use(
     const serverData = error.response?.data as { code?: number; message?: string; detail?: string } | undefined;
     const msg = serverData?.message || serverData?.detail || error.message || '请求失败';
 
+    // 登录接口的错误由登录页自己说 —— 否则后端"用户名或密码错误"和页面文案会各弹一次
+    const isAuthCall = (error.config?.url ?? '').includes('/login/access-token');
+
     // 权限不足时弹窗提示，并标记已处理，业务代码不再重复提示
-    if (error.response?.status === 400 || error.response?.status === 403) {
+    if (!isAuthCall && (error.response?.status === 400 || error.response?.status === 403)) {
       antMessage.error(msg);
       return Promise.reject({ code: serverData?.code ?? error.response?.status, message: msg, _handled: true });
     }
