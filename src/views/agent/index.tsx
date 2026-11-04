@@ -477,7 +477,12 @@ export default function AgentConsole() {
                       <Tag color={STATE_COLOR[e.to_state]} title={e.to_state}>{stateText(e.to_state)}</Tag>
                       <span className="text-slate-500">{e.actor}</span>
                     </div>
-                    {e.note ? <div className="mt-0.5 text-xs text-slate-600">{e.note}</div> : null}
+                    {e.note ? (
+                      <div className="mt-1.5 flex gap-1.5 text-xs text-slate-600">
+                        <span className="text-slate-300">└</span>
+                        <span>{e.note}</span>
+                      </div>
+                    ) : null}
                   </div>
                 ))}
               </div>
@@ -547,7 +552,7 @@ export default function AgentConsole() {
 
 
                   {/* 备注放最后：可选字段，单独一行，不参与必填校验 */}
-                  <label className="mt-3 flex flex-col gap-1">
+                  <label className="mt-4 flex flex-col gap-1.5">
                     <span className="zb-text-caption text-slate-500">
                       备注 <span className="text-slate-400">（可选，写入时间线）</span>
                     </span>
