@@ -1,27 +1,37 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Badge, Button, Card, Drawer, Empty, Spin, Tag, Tooltip } from 'antd';
+import { Alert, Badge, Button, Card, Drawer, Segmented, Spin, Tag, Tooltip } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
 
 /**
- * 系统架构 —— 把「谁连谁、走哪个端口、现在活没活」画成一张图。
+ * 系统架构 —— 图的语言按 SeeCode 的三条规矩来，数据是本机实时探测。
  *
- * 为什么单独做一页而不是塞进首页：
- *   排障时第一个问题是"这条链路断在哪一段"，需要一张能点、能刷新、
- *   带实时健康色的图；首页那个位置留给指标，塞图只会两边都看不清。
+ * 规矩（SeeCode 技能，解决"信息全但读不动"）：
+ *   1. 一张图 ≤ 9 节点 / 12 边 —— 18 个节点拆成「网络架构 / 发布链路」两个视图
+ *   2. 只允许 1 个焦点节点 + 一条主路径，其余一律退到背景
+ *   3. 节点 1–3 个词，技术细节进 sub；边上只写 1–2 个词
  *
- * 数据来自控制面 /agent/api/topology（4125）：节点清单是设计事实（写在后端），
- * 健康状态是每 5 秒一轮的真实探测（HTTP 状态码 / TCP 建连）。
+ * 与 SeeCode 导出图的分工：那边是快照（写作/评审），这里是活的（排障）。
  */
 
 const API = '/agent/api';
 
 type NodeKind = 'ext' | 'cloud' | 'tunnel' | 'edge' | 'app' | 'svc' | 'data' | 'dev' | 'risk';
+type EdgeKind = 'primary' | 'link' | 'call' | 'async';
 type TopoNode = {
-  id: string; title: string; sub: string; col: number; row: number;
-  kind: NodeKind; bind: string; state: 'ok' | 'down' | 'n/a'; detail: string; ms: number;
+  id: string; title: string; sub: string; kind: NodeKind; bind: string;
+  state: 'ok' | 'down' | 'n/a'; detail: string; ms: number;
 };
-type TopoEdge = { from: string; to: string; label: string; style: 'flow' | 'tunnel' | 'dev' };
-type Topology = { nodes: TopoNode[]; edges: TopoEdge[]; summary: { ok: number; down: number; risks: string[]; checked_at: string } };
+type ViewNode = { id: string; col: number; row: number };
+type ViewEdge = { from: string; to: string; label: string; kind: EdgeKind };
+type View = { title: string; desc: string; caption: string; nodes: ViewNode[]; edges: ViewEdge[] };
+type Topology = {
+  nodes: TopoNode[];
+  views: Record<string, View>;
+  focal: Record<string, string>;
+  summary: { ok: number; down: number; risks: string[]; checked_at: string };
+};
+
+const C = { nodeW: 136, nodeH: 58, colGap: 172, rowGap: 88, padX: 16, padY: 30 };
 
 function authHeader(): Record<string, string> {
   try {
@@ -33,31 +43,17 @@ function authHeader(): Record<string, string> {
   }
 }
 
-/* 配色与后端 kinds 对齐：类型定色相，健康状态定描边 */
-const KIND: Record<NodeKind, { bg: string; line: string; text: string }> = {
-  ext:    { bg: '#e7f6f4', line: '#14b8a6', text: '#0f766e' },
-  cloud:  { bg: '#fff7ed', line: '#f59e0b', text: '#b45309' },
-  tunnel: { bg: '#eef2ff', line: '#6366f1', text: '#4338ca' },
-  edge:   { bg: '#ecfeff', line: '#0891b2', text: '#155e75' },
-  app:    { bg: '#f8fafc', line: '#94a3b8', text: '#334155' },
-  svc:    { bg: '#f0fdfa', line: '#14b8a6', text: '#0f766e' },
-  data:   { bg: '#f5f3ff', line: '#8b5cf6', text: '#5b21b6' },
-  dev:    { bg: '#fefce8', line: '#a16207', text: '#854d0e' },
-  risk:   { bg: '#fef2f2', line: '#ef4444', text: '#b91c1c' }
-};
-
-const C = { nodeW: 128, nodeH: 54, colGap: 140, rowGap: 74, padX: 18, padY: 34 };
-
-function layout(nodes: TopoNode[]) {
-  const map = new Map<string, { x: number; y: number }>();
-  nodes.forEach((n) => {
-    map.set(n.id, { x: C.padX + n.col * C.colGap, y: C.padY + n.row * C.rowGap });
-  });
-  return map;
+/* 只给存储留一点色调，其余一律中性 —— 让焦点节点真的成为焦点 */
+function surface(kind: NodeKind, focal: boolean) {
+  if (focal) return { bg: '#f0fdfa', stroke: 'var(--zb-accent)', width: 2 };
+  if (kind === 'data' || kind === 'risk') return { bg: '#faf5ff', stroke: '#ddd6fe', width: 1 };
+  if (kind === 'ext' || kind === 'cloud' || kind === 'tunnel') return { bg: '#fafafa', stroke: '#e2e8f0', width: 1 };
+  return { bg: '#ffffff', stroke: '#e2e8f0', width: 1 };
 }
 
 export default function TopologyPage() {
   const [data, setData] = useState<Topology | null>(null);
+  const [viewKey, setViewKey] = useState<'architecture' | 'delivery'>('architecture');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [picked, setPicked] = useState<TopoNode | null>(null);
@@ -80,18 +76,27 @@ export default function TopologyPage() {
 
   useEffect(() => {
     void load();
-    // 15 秒轮询：后端自己还有 5 秒缓存，实际探测频率不会失控
+    // 15 秒轮询：后端还有 5 秒缓存，实际探测频率不会失控
     timer.current = window.setInterval(() => void load(), 15000);
     return () => {
       if (timer.current) window.clearInterval(timer.current);
     };
   }, [load]);
 
-  const pos = useMemo(() => layout(data?.nodes ?? []), [data]);
-  const width = C.padX * 2 + 6 * C.colGap + C.nodeW;
-  const height = C.padY * 2 + 4 * C.rowGap + C.nodeH;
-
   const byId = useMemo(() => new Map((data?.nodes ?? []).map((n) => [n.id, n])), [data]);
+  const view = data?.views?.[viewKey];
+  const focalId = data?.focal?.[viewKey];
+
+  const pos = useMemo(() => {
+    const m = new Map<string, { x: number; y: number }>();
+    (view?.nodes ?? []).forEach((n) => m.set(n.id, { x: C.padX + n.col * C.colGap, y: C.padY + n.row * C.rowGap }));
+    return m;
+  }, [view]);
+
+  const cols = Math.max(0, ...(view?.nodes ?? []).map((n) => n.col));
+  const rows = Math.max(0, ...(view?.nodes ?? []).map((n) => n.row));
+  const W = C.padX * 2 + cols * C.colGap + C.nodeW;
+  const H = C.padY * 2 + rows * C.rowGap + C.nodeH;
 
   return (
     <div className="zb-page">
@@ -100,44 +105,49 @@ export default function TopologyPage() {
           <div className="zb-page__eyebrow">TOPOLOGY</div>
           <h1 className="zb-page__title">系统架构</h1>
           <p className="zb-page__desc">
-            当前入口只有一层：Cloudflare → 隧道 → edge(nginx) → 服务。图上的描边颜色是每 5 秒一轮的真实探测结果，
-            点节点看端口与探测详情。
+            {view?.desc ?? '一张图一个主题：先看请求怎么进来，再看发布怎么出去。'}。
+            <span style={{ marginLeft: 4 }}>节点状态点是每 5 秒一轮的真实探测。</span>
           </p>
         </div>
         <div className="flex items-center gap-3">
           {data && (
             <span className="zb-text-caption">
-              {data.summary.checked_at} · 在线 {data.summary.ok} / 异常 {data.summary.down}
+              全站探测 {data.summary.ok + data.summary.down} 项 · 异常 {data.summary.down} · 更新于 {data.summary.checked_at.slice(11)}
             </span>
           )}
-          <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void load(true)}>
-            重新探测
-          </Button>
+          <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void load(true)}>重新探测</Button>
         </div>
       </div>
 
       {error && <Alert type="error" showIcon message={`拓扑加载失败：${error}`} style={{ marginBottom: 16 }} />}
 
       <div className="flex gap-4 items-start flex-wrap">
-        <Card style={{ flex: '1 1 720px', minWidth: 0 }} styles={{ body: { padding: 16 } }}>
-          {!data ? (
-            <div className="flex items-center justify-center" style={{ height: 300 }}>
-              <Spin />
-            </div>
-          ) : data.nodes.length === 0 ? (
-            <Empty />
+        <Card style={{ flex: '1 1 760px', minWidth: 0 }} styles={{ body: { padding: 20 } }}>
+          <div className="flex items-center justify-between" style={{ marginBottom: 12 }}>
+            <Segmented
+              value={viewKey}
+              onChange={(v) => setViewKey(v as 'architecture' | 'delivery')}
+              options={[
+                { label: data?.views?.architecture?.title ?? '网络架构', value: 'architecture' },
+                { label: data?.views?.delivery?.title ?? '发布链路', value: 'delivery' }
+              ]}
+            />
+            <span className="zb-text-caption">{view ? `${view.nodes.length} 节点 · ${view.edges.length} 条链路` : ''}</span>
+          </div>
+
+          {!data || !view ? (
+            <div className="flex items-center justify-center" style={{ height: 320 }}><Spin /></div>
           ) : (
-            <svg viewBox={`0 0 ${width} ${height}`} width="100%" role="img" aria-label="系统架构拓扑图">
+            <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`${view.title}拓扑图`}>
               <defs>
-                <marker id="tp-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                  <path d="M0,0 L10,5 L0,10 z" fill="#14b8a6" />
-                </marker>
-                <marker id="tp-arrow-dev" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                  <path d="M0,0 L10,5 L0,10 z" fill="#a16207" />
-                </marker>
+                {(['primary', 'link', 'call', 'async'] as EdgeKind[]).map((k) => (
+                  <marker key={k} id={`tp-arrow-${k}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0,0 L10,5 L0,10 z" fill={k === 'primary' ? '#12a191' : k === 'link' ? '#c57f08' : '#94a3b8'} />
+                  </marker>
+                ))}
               </defs>
 
-              {data.edges.map((e) => {
+              {view.edges.map((e) => {
                 const a = pos.get(e.from);
                 const b = pos.get(e.to);
                 if (!a || !b) return null;
@@ -146,72 +156,104 @@ export default function TopologyPage() {
                 const x2 = b.x;
                 const y2 = b.y + C.nodeH / 2;
                 const mx = (x1 + x2) / 2;
-                const cls = e.style === 'dev' ? 'zb-topo__edge zb-topo__edge--dev'
-                  : e.style === 'tunnel' ? 'zb-topo__edge zb-topo__edge--tunnel' : 'zb-topo__edge';
+                const dim = hover && hover !== e.from && hover !== e.to;
                 return (
                   <path
-                    key={`${e.from}-${e.to}`}
-                    d={`M ${x1} ${y1} C ${mx} ${y1} ${mx} ${y2} ${x2 - 4} ${y2}`}
-                    className={cls}
-                    opacity={hover && hover !== e.from && hover !== e.to ? 0.12 : 1}
-                    markerEnd={e.style === 'dev' ? 'url(#tp-arrow-dev)' : 'url(#tp-arrow)'}
+                    key={`${e.from}-${e.to}-${e.label}`}
+                    d={`M ${x1} ${y1} C ${mx} ${y1} ${mx} ${y2} ${x2 - 5} ${y2}`}
+                    className={`zb-topo__edge zb-topo__edge--${e.kind}`}
+                    opacity={dim ? 0.1 : 1}
+                    markerEnd={`url(#tp-arrow-${e.kind})`}
                   >
                     <title>{`${byId.get(e.from)?.title} → ${byId.get(e.to)?.title}：${e.label}`}</title>
                   </path>
                 );
               })}
 
-              {data.nodes.map((n) => {
-                const p = pos.get(n.id)!;
-                const k = KIND[n.kind];
-                // 描边只表达健康：绿=在线、红=不可达、灰=未探测。填充才表达组件类型。
-                const stroke = n.state === 'down' ? '#ef4444' : n.state === 'ok' ? '#10b981' : '#cbd5e1';
+              {/* 标签单独一层，避免压在线条上 */}
+              {view.edges.map((e) => {
+                const a = pos.get(e.from);
+                const b = pos.get(e.to);
+                if (!a || !b) return null;
+                const mx = a.x + C.nodeW + (b.x - a.x - C.nodeW) / 2;
+                const my = (a.y + b.y) / 2 + C.nodeH / 2;
+                const dim = hover && hover !== e.from && hover !== e.to;
+                return (
+                  <text key={`lbl-${e.from}-${e.to}-${e.label}`} x={mx} y={my - 5} textAnchor="middle"
+                        fontSize="10.5" fill={e.kind === 'primary' ? '#12a191' : '#94a3b8'}
+                        opacity={dim ? 0.1 : 1} fontWeight={e.kind === 'primary' ? 600 : 400}>
+                    {e.label}
+                  </text>
+                );
+              })}
+
+              {view.nodes.map((vn) => {
+                const n = byId.get(vn.id);
+                const p = pos.get(vn.id);
+                if (!n || !p) return null;
+                const s = surface(n.kind, vn.id === focalId);
+                const stroke = n.state === 'down' ? '#ef4444' : s.stroke;
                 return (
                   <g
-                    key={n.id}
+                    key={vn.id}
                     onClick={() => setPicked(n)}
                     onMouseEnter={() => setHover(n.id)}
                     onMouseLeave={() => setHover(null)}
                     style={{ cursor: 'pointer' }}
-                    tabIndex={0}
                     role="button"
+                    tabIndex={0}
                     onKeyDown={(ev) => ev.key === 'Enter' && setPicked(n)}
                   >
-                    <rect x={p.x} y={p.y} width={C.nodeW} height={C.nodeH} rx="9" fill={k.bg} stroke={stroke} strokeWidth="1.4" />
-                    <rect x={p.x} y={p.y} width="3.5" height={C.nodeH} rx="2" fill={k.line} />
-                    <text x={p.x + 12} y={p.y + 22} fontSize="12.5" fontWeight="700" fill={k.text}>{n.title}</text>
-                    <text x={p.x + 12} y={p.y + 38} fontSize="10.5" fill="#64748b">{n.sub}</text>
-                    <circle cx={p.x + C.nodeW - 11} cy={p.y + 12} r="3.4" fill={n.state === 'ok' ? '#10b981' : n.state === 'down' ? '#ef4444' : '#cbd5e1'} />
+                    <rect x={p.x} y={p.y} width={C.nodeW} height={C.nodeH} rx="10"
+                          fill={s.bg} stroke={stroke} strokeWidth={s.width} />
+                    <circle cx={p.x + 12} cy={p.y + 13} r="3.2"
+                            fill={n.state === 'ok' ? '#10b981' : n.state === 'down' ? '#ef4444' : '#cbd5e1'} />
+                    <text x={p.x + 22} y={p.y + 17.5} fontSize="12.5" fontWeight="600" fill="#0f172a">{n.title}</text>
+                    <text x={p.x + 12} y={p.y + 36} fontSize="10.5" fill="#64748b">{n.sub}</text>
+                    <text x={p.x + 12} y={p.y + 51} fontSize="10" fill="#94a3b8">{n.bind}</text>
                   </g>
                 );
               })}
             </svg>
           )}
-          <div className="flex items-center gap-4" style={{ marginTop: 8 }}>
-            <span className="zb-text-caption"><i className="zb-topo__dot zb-topo__dot--ok" /> 在线</span>
-            <span className="zb-text-caption"><i className="zb-topo__dot zb-topo__dot--down" /> 不可达</span>
-            <span className="zb-text-caption"><i className="zb-topo__dot zb-topo__dot--risk" /> 待收口风险</span>
-            <span className="zb-text-caption">填充=组件类型，描边=健康状态；悬停节点只看它的链路</span>
+
+          <div className="flex items-center flex-wrap gap-4" style={{ marginTop: 10 }}>
+            <span className="zb-text-micro"><i className="zb-topo__line zb-topo__line--primary" /> 主路径</span>
+            <span className="zb-text-micro"><i className="zb-topo__line zb-topo__line--link" /> 接口</span>
+            <span className="zb-text-micro"><i className="zb-topo__line zb-topo__line--call" /> 调用</span>
+            <span className="zb-text-micro"><i className="zb-topo__line zb-topo__line--async" /> 异步</span>
+            <span className="zb-text-micro"><i className="zb-topo__dot zb-topo__dot--ok" /> 在线</span>
+            <span className="zb-text-micro"><i className="zb-topo__dot zb-topo__dot--down" /> 不可达</span>
+            <span className="zb-text-micro"><i className="zb-topo__swatch zb-topo__swatch--focal" /> 焦点</span>
+            <span className="zb-text-micro"><i className="zb-topo__swatch zb-topo__swatch--store" /> 存储</span>
           </div>
+          {view && <div className="zb-text-caption" style={{ marginTop: 8 }}>{view.caption}</div>}
         </Card>
 
-        <Card title="链路明细" style={{ flex: '0 0 320px' }} styles={{ body: { padding: 12 } }}>
-          {!data ? null : (
+        <Card title="链路明细" style={{ flex: '0 0 300px' }} styles={{ body: { padding: 12 } }}>
+          {!data || !view ? null : (
             <>
-              <div className="flex flex-wrap gap-2" style={{ marginBottom: 12 }}>
-                {data.nodes.filter((n) => n.state === 'down').length === 0
-                  ? <Tag color="green">全部在线</Tag>
+              <div className="flex flex-wrap gap-2" style={{ marginBottom: 10 }}>
+                {data.summary.down === 0
+                  ? <Tag color="green">运行状态：全部在线</Tag>
                   : data.nodes.filter((n) => n.state === 'down').map((n) => <Tag color="red" key={n.id}>{n.title} 不可达</Tag>)}
-                {data.nodes.filter((n) => n.kind === 'risk').map((n) => (
-                  <Tooltip key={n.id} title={n.bind ? `当前绑定 ${n.bind}` : ''}>
-                    <Tag color="orange">{n.title}</Tag>
-                  </Tooltip>
-                ))}
+                {data.nodes
+                  .filter((n) => n.kind === 'risk' && view.nodes.some((vn) => vn.id === n.id))
+                  .map((n) => (
+                    <Tooltip key={n.id} title={n.bind ? `当前绑定 ${n.bind}` : ''}><Tag color="orange">安全风险 · {n.title}</Tag></Tooltip>
+                  ))}
               </div>
-              <div style={{ maxHeight: 380, overflowY: 'auto' }}>
-                {data.edges.map((e) => (
-                  <div key={`${e.from}-${e.to}`} className="flex items-center justify-between" style={{ padding: '6px 0', borderBottom: '1px solid var(--zb-border)' }}>
-                    <span className="zb-text-caption" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 190 }}>
+              {data.nodes.some((n) => n.kind === 'risk' && !view.nodes.some((vn) => vn.id === n.id)) && (
+                <div className="zb-text-micro" style={{ marginBottom: 8 }}>
+                  另有 {data.nodes.filter((n) => n.kind === 'risk' && !view.nodes.some((vn) => vn.id === n.id)).length} 个待收口风险项不在本视图：
+                  {data.nodes.filter((n) => n.kind === 'risk' && !view.nodes.some((vn) => vn.id === n.id)).map((n) => n.title).join(' / ')}
+                </div>
+              )}
+              <div style={{ maxHeight: 340, overflowY: 'auto' }}>
+                {view.edges.map((e) => (
+                  <div key={`${e.from}-${e.to}-${e.label}`} className="flex items-center justify-between"
+                       style={{ padding: '6px 0', borderBottom: '1px solid var(--zb-border)' }}>
+                    <span className="zb-text-caption" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 180 }}>
                       {byId.get(e.from)?.title} → {byId.get(e.to)?.title}
                     </span>
                     <span className="zb-text-micro">{e.label}</span>
