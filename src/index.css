@@ -1375,3 +1375,45 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
   .zb-login-bg__scan,
   .zb-login-bg__orb { animation: none !important; }
 }
+
+/* ---------- 边框流光（components/ui/button-border.tsx） ----------
+   原理同 shadcn button-border：外层用 mask 只留边框那一圈，
+   内层光斑按 offset-path 沿圆角矩形跑，视觉上就是一条光在描边。
+   纯 CSS，不依赖 motion。 */
+.zb-trace {
+  position: absolute;
+  pointer-events: none;
+  border-radius: inherit;
+  border: 2px solid transparent;
+  /* 不能用 overflow: hidden：它按 padding-box 裁剪，会把正好走在边框上的光斑整个切掉，
+     只剩抗锯齿的 1px 残影。可见区域交给 mask 控制即可。 */
+  -webkit-mask-image: linear-gradient(transparent, transparent), linear-gradient(#000, #000);
+  mask-image: linear-gradient(transparent, transparent), linear-gradient(#000, #000);
+  -webkit-mask-clip: padding-box, border-box;
+  mask-clip: padding-box, border-box;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.zb-trace__dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  aspect-ratio: 1;
+  offset-rotate: 0deg;
+  /* 两头都淡出：只留中间实心的光核，否则末端是硬边，看起来像描边断了 */
+  background: linear-gradient(90deg, transparent 0%, var(--zb-trace-color, var(--zb-accent)) 45%, var(--zb-trace-color, var(--zb-accent)) 55%, transparent 100%);
+  animation-name: zb-trace-run;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes zb-trace-run {
+  from { offset-distance: 0%; }
+  to   { offset-distance: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zb-trace__dot { animation: none; opacity: 0; }
+}
+
+/* 登录按钮的流光需要一个和按钮等大的定位容器（ProForm 会覆盖按钮 children） */
+.zb-submit-wrap { position: relative; border-radius: 8px; }
+.zb-submit-wrap .zb-trace { z-index: 1; }

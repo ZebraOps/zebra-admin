@@ -8,6 +8,7 @@ import { useState, useRef } from 'react';
 import type { ProFormInstance } from '@ant-design/pro-components';
 import { useThemeStore } from '@/store/theme';
 import LoginBackdrop from './LoginBackdrop';
+import { TracedBorder } from '@/components/ui/button-border';
 
 interface LoginFormValues {
   userName: string;
@@ -130,7 +131,13 @@ export default function LoginPage() {
         <ProForm<LoginFormValues>
           formRef={formRef}
           submitter={{
-            render: (_, dom) => dom[1],
+            render: (_, dom) => (
+              <div className="zb-submit-wrap">
+                {dom[1]}
+                {/* 边框流光：沿按钮外沿循环的高光，loading 时暂停，避免和进度圈抢注意力 */}
+                <TracedBorder color="#fff" size={44} radius={8} duration={4} inset={1} paused={loading} />
+              </div>
+            ),
             submitButtonProps: {
               type: 'primary',
               size: 'large',
@@ -138,15 +145,15 @@ export default function LoginPage() {
               block: true,
               className: 'zb-btn-glow',
               style: {
+                position: 'relative',
                 borderRadius: 8, height: 44,
                 fontFamily: 'var(--zb-font-mono)', fontSize: 12, fontWeight: 600,
                 letterSpacing: '0.1em',
                 background: 'linear-gradient(135deg, var(--zb-accent), var(--zb-accent-dim))',
                 border: 'none',
-                boxShadow: loading ? 'none' : '0 4px 20px rgba(20,184,166,.30)',
+                boxShadow: loading ? 'none' : '0 4px 20px color-mix(in srgb, var(--zb-accent) 30%, transparent)',
                 transition: 'all 200ms ease',
               },
-              children: t('page.login.login', { defaultValue: 'SIGN IN' }),
             },
           }}
           onFinish={handleSubmit}
