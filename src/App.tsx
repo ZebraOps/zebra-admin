@@ -30,6 +30,20 @@ function App() {
   return (
     <ConfigProvider
       locale={locale}
+      renderEmpty={() => (
+        // 全局空态：所有表格/列表统一成「一个小图标 + 为什么空 + 下一步」，
+        // 不再各自留一个白洞（antd 默认只有一个灰图）
+        <div className="zb-empty">
+          <span className="zb-empty__icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+              <rect x="3" y="5" width="18" height="14" rx="2.5" />
+              <path d="M3 10h18M8 15h5" />
+            </svg>
+          </span>
+          <span className="zb-empty__t">还没有数据</span>
+          <span className="zb-empty__d">换个筛选条件，或者先新建一条。</span>
+        </div>
+      )}
       theme={{
         algorithm: darkMode ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
         token: {

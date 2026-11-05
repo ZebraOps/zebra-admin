@@ -29,7 +29,7 @@ const pieData = [
 	{ name: '进行中', value: 6 }
 ];
 
-const PIE_COLORS = ['#10b981', '#ef4444', 'var(--zb-accent)'];
+const PIE_COLORS = ['#10b981', '#ef4444', '#a3a3a3'];
 
 interface Props {
 	cardStyle: React.CSSProperties;
@@ -69,7 +69,7 @@ export default function HomeCharts({ cardStyle, chartTooltipStyle }: Props) {
 									<stop offset="100%" stopColor="var(--zb-accent)" stopOpacity={0} />
 								</linearGradient>
 								<linearGradient id="gradDeploys" x1="0" y1="0" x2="0" y2="1">
-									<stop offset="0%" stopColor="#10b981" stopOpacity={0.15} />
+									<stop offset="0%" stopColor="#6366f1" stopOpacity={0.12} />
 									<stop offset="100%" stopColor="#10b981" stopOpacity={0} />
 								</linearGradient>
 							</defs>
@@ -88,10 +88,10 @@ export default function HomeCharts({ cardStyle, chartTooltipStyle }: Props) {
 							<Area
 								type="monotone" dataKey="deploys"
 								name={t('page.home.deploys', { defaultValue: '部署次数' })}
-								stroke="#10b981" strokeWidth={2}
+								stroke="#6366f1" strokeWidth={2}
 								fill="url(#gradDeploys)"
-								dot={{ r: 3, fill: '#10b981', strokeWidth: 0 }}
-								activeDot={{ r: 5, fill: '#10b981', stroke: 'rgba(16,185,129,0.3)', strokeWidth: 4 }}
+								dot={{ r: 3, fill: '#6366f1', strokeWidth: 0 }}
+								activeDot={{ r: 5, fill: '#6366f1', stroke: 'rgba(99,102,241,0.3)', strokeWidth: 4 }}
 							/>
 						</AreaChart>
 					</ResponsiveContainer>

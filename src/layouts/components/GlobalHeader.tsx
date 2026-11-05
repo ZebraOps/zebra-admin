@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import multiavatar from '@multiavatar/multiavatar';
 import { App, Button, Tooltip, Dropdown, Space, Modal, Tag, Typography, Empty, type MenuProps } from 'antd';
 import {
   MenuFoldOutlined,
@@ -19,6 +18,13 @@ import { useAuthStore } from '@/store/auth';
 import { useThemeStore } from '@/store/theme';
 
 const GlobalSearch = lazy(() => import('./GlobalSearch'));
+
+/** 头像只用首字母：随机生成的卡通头像读起来像演示数据，正式后台不合适 */
+function initials(name: string): string {
+  const s = (name || '').trim();
+  if (!s) return '?';
+  return s.slice(0, 1).toUpperCase();
+}
 
 export default function GlobalHeader() {
   const { t, i18n } = useTranslation();
@@ -174,10 +180,9 @@ export default function GlobalHeader() {
 
           <Dropdown menu={{ items: userMenuItems }} placement="bottomRight">
             <Space style={{ cursor: 'pointer', padding: '4px 8px', borderRadius: 6 }}>
-              <span
-                style={{ width: 28, height: 28, borderRadius: '50%', overflow: 'hidden', display: 'inline-flex', flexShrink: 0 }}
-                dangerouslySetInnerHTML={{ __html: multiavatar((userInfo?.userName || 'Admin') + (userInfo?.avatar || '')) }}
-              />
+              <span className="zb-avatar zb-avatar--sm">
+                {initials(userInfo?.userName || 'Admin')}
+              </span>
               {!isMobile && (
                 <span style={{ fontSize: 13, color: 'var(--zb-text-1)', fontWeight: 500 }}>
                   {userInfo?.userName || 'Admin'}
@@ -200,10 +205,9 @@ export default function GlobalHeader() {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span
-              style={{ width: 44, height: 44, borderRadius: '50%', overflow: 'hidden', display: 'inline-flex', flexShrink: 0 }}
-              dangerouslySetInnerHTML={{ __html: multiavatar((userInfo?.userName || 'Admin') + (userInfo?.avatar || '')) }}
-            />
+            <span className="zb-avatar zb-avatar--lg">
+              {initials(userInfo?.userName || 'Admin')}
+            </span>
             <div>
               <Typography.Text strong>{userInfo?.userName || 'Admin'}</Typography.Text>
               {userInfo?.email && (

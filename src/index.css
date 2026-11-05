@@ -231,6 +231,7 @@ body::before {
   font-weight: 600 !important;
   letter-spacing: 0.04em !important;
   text-transform: none !important;
+  font-variant-numeric: tabular-nums;
   color: var(--zb-text-1) !important;
   white-space: nowrap;
   background: var(--zb-surface2) !important;
@@ -1719,3 +1720,103 @@ body.zb-resizing iframe { pointer-events: none; }
   .zb-xm-working i,
   .zb-xm-skel__row { animation: none !important; }
 }
+
+/* ================================================================
+   产品化打磨（finesse · product register）
+   KPI 卡 / 服务状态 / 环境标签 / 表格数字 / 空态
+   规则：数字一律 tabular-nums；语义色只表达好坏，不表达涨跌；
+        分隔用发丝线，不用灰底方块（灰块读起来像禁用输入框）
+   ================================================================ */
+
+.zb-kpi { display: flex; flex-direction: column; gap: 6px; }
+.zb-kpi__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.zb-kpi__label { font-size: 12.5px; font-weight: 500; color: var(--zb-text-2); letter-spacing: 0.01em; }
+.zb-kpi__icon {
+  width: 28px; height: 28px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 8px; font-size: 14px;
+  color: var(--zb-accent);
+  background: color-mix(in srgb, var(--zb-accent) 9%, transparent);
+}
+.zb-kpi__icon.is-danger { color: var(--zb-danger); background: color-mix(in srgb, var(--zb-danger) 9%, transparent); }
+.zb-kpi__value {
+  font-size: 32px; font-weight: 700; line-height: 1.05; letter-spacing: -0.03em;
+  color: var(--zb-text-1); font-variant-numeric: tabular-nums;
+}
+.zb-kpi__value small {
+  margin-left: 5px; font-size: 11px; font-weight: 500;
+  color: var(--zb-text-3); font-family: var(--zb-font-mono);
+}
+.zb-kpi__delta {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11.5px; font-family: var(--zb-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.zb-kpi__delta.is-good { color: var(--zb-success); }
+.zb-kpi__delta.is-bad { color: var(--zb-danger); }
+.zb-kpi__delta em { font-style: normal; color: var(--zb-text-3); }
+
+.zb-svc { display: flex; flex-direction: column; }
+.zb-svc__row {
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1fr) 72px 56px 34px;
+  align-items: center; gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--zb-border);
+}
+.zb-svc__row:last-child { border-bottom: none; }
+.zb-svc__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--zb-success); }
+.zb-svc__dot.is-degraded { background: var(--zb-warning); }
+.zb-svc__name {
+  font-size: 13px; font-weight: 500; color: var(--zb-text-1);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.zb-svc__bar { height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--zb-border) 70%, transparent); overflow: hidden; }
+.zb-svc__bar i { display: block; height: 100%; background: color-mix(in srgb, var(--zb-success) 55%, transparent); }
+.zb-svc__row.is-degraded .zb-svc__bar i { background: color-mix(in srgb, var(--zb-warning) 70%, transparent); }
+.zb-svc__uptime {
+  font-size: 12.5px; color: var(--zb-text-1); text-align: right;
+  font-variant-numeric: tabular-nums; font-family: var(--zb-font-mono);
+}
+.zb-svc__uptime.is-warn { color: var(--zb-warning); }
+.zb-svc__state { font-size: 11px; text-align: right; color: var(--zb-text-3); }
+.zb-svc__state.is-degraded { color: var(--zb-warning); font-weight: 600; }
+
+/* 环境标签：按环境区分，不再一律橙黄（那读起来像告警） */
+.zb-env {
+  display: inline-block; padding: 1px 5px; border-radius: 3px;
+  font-size: 9.5px; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; font-family: var(--zb-font-mono);
+  color: var(--zb-text-2); background: var(--zb-surface2);
+}
+.zb-env.is-production { color: #b45309; background: rgba(245, 158, 11, 0.12); }
+.zb-env.is-staging { color: #6366f1; background: rgba(99, 102, 241, 0.1); }
+.zb-env.is-dev { color: var(--zb-text-2); background: var(--zb-surface2); }
+
+/* 表格：数字与时间等宽，纵向比较才对得齐（表头规则在文件上部，就地合并） */
+.ant-table-tbody > tr > td { font-variant-numeric: tabular-nums; }
+.ant-table-tbody > tr > td.zb-col-num { text-align: right; }
+
+/* 空态：一个小图标 + 一句"为什么空 + 下一步"，不留白洞 */
+.zb-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 12px; }
+.zb-empty__icon {
+  width: 34px; height: 34px; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--zb-text-3); background: var(--zb-surface2); font-size: 16px;
+}
+.zb-empty__t { font-size: 13px; font-weight: 500; color: var(--zb-text-2); }
+.zb-empty__d { font-size: 12px; color: var(--zb-text-3); text-align: center; max-width: 320px; line-height: 1.6; }
+
+/* 头像：首字母，accent 淡底。圆形里做 1px 光学上移，字母才不会看着偏下 */
+.zb-avatar {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: none; border-radius: 50%;
+  background: color-mix(in srgb, var(--zb-accent) 12%, transparent);
+  color: color-mix(in srgb, var(--zb-accent) 70%, #000);
+  font-weight: 600; letter-spacing: 0.01em;
+  border: 1px solid color-mix(in srgb, var(--zb-accent) 18%, transparent);
+}
+.zb-avatar--sm { width: 28px; height: 28px; font-size: 12px; }
+.zb-avatar--lg { width: 44px; height: 44px; font-size: 17px; }
+.zb-avatar > * { transform: translateY(-0.5px); }
+

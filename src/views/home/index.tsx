@@ -15,11 +15,12 @@ import {
 const HomeCharts = lazy(() => import('./components/HomeCharts'));
 
 const stats = [
-  { title: '应用数量', value: 24, suffix: '个', accent: 'var(--zb-accent)', trend: 12, icon: <AppstoreOutlined /> },
-  { title: '今日构建', value: 8,  suffix: '次', accent: '#10b981', trend: 5,  icon: <ThunderboltOutlined /> },
-  { title: '今日部署', value: 5,  suffix: '次', accent: '#6366f1', trend: -2, icon: <CloudUploadOutlined /> },
-  { title: '告警数量', value: 2,  suffix: '个', accent: '#ef4444', trend: -1, icon: <AlertOutlined /> }
-];
+  // good: 这项指标「涨」是好事还是坏事 —— 告警数下降才是好，不能按涨跌配红绿
+  { title: '应用数量', value: 24, suffix: '个', trend: 12, good: 'up', tone: 'accent', icon: <AppstoreOutlined /> },
+  { title: '今日构建', value: 8,  suffix: '次', trend: 5,  good: 'up', tone: 'accent', icon: <ThunderboltOutlined /> },
+  { title: '今日部署', value: 5,  suffix: '次', trend: -2, good: 'up', tone: 'accent', icon: <CloudUploadOutlined /> },
+  { title: '告警数量', value: 2,  suffix: '个', trend: -1, good: 'down', tone: 'danger', icon: <AlertOutlined /> }
+] as const;
 
 const activities = [
   { time: '2 分钟前', action: '部署成功', target: 'zebra-gateway', env: 'production', status: 'success' },
@@ -118,46 +119,18 @@ export default function HomePage() {
                 cursor: 'default',
               }}
             >
-              {/* Ambient glow */}
-              <div style={{
-                position: 'absolute', top: -20, right: -20,
-                width: 80, height: 80, borderRadius: '50%',
-                background: stat.accent, opacity: 0.06, filter: 'blur(20px)',
-                pointerEvents: 'none',
-              }} />
-
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', position: 'relative' }}>
-                <div>
-                  <div className="zb-section-label" style={{ marginBottom: 8 }}>{stat.title}</div>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-                    <span className="zb-num" style={{
-                      fontSize: 36, fontWeight: 700, color: stat.accent,
-                      lineHeight: 1, letterSpacing: '-0.04em',
-                    }}>
-                      {stat.value}
-                    </span>
-                    <span style={{
-                      fontFamily: 'var(--zb-font-mono)', fontSize: 11,
-                      color: 'var(--zb-text-3)', fontWeight: 500,
-                    }}>{stat.suffix}</span>
-                  </div>
-                  <div style={{
-                    display: 'flex', alignItems: 'center', gap: 4,
-                    marginTop: 8, fontSize: 11, fontFamily: 'var(--zb-font-mono)',
-                    color: stat.trend > 0 ? '#10b981' : '#ef4444',
-                  }}>
-                    <span>{stat.trend > 0 ? '▲' : '▼'} {Math.abs(stat.trend)}</span>
-                    <span style={{ color: 'var(--zb-text-3)' }}>较昨日</span>
-                  </div>
+              <div className="zb-kpi">
+                <div className="zb-kpi__top">
+                  <span className="zb-kpi__label">{stat.title}</span>
+                  <span className={`zb-kpi__icon is-${stat.tone}`}>{stat.icon}</span>
                 </div>
-                <div style={{
-                  width: 40, height: 40, borderRadius: 8,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 18, color: stat.accent,
-                  background: `color-mix(in srgb, ${stat.accent} 10%, transparent)`,
-                  border: `1px solid color-mix(in srgb, ${stat.accent} 15%, transparent)`,
-                }}>
-                  {stat.icon}
+                <div className="zb-kpi__value">
+                  {stat.value}
+                  <small>{stat.suffix}</small>
+                </div>
+                <div className={`zb-kpi__delta is-${(stat.trend > 0) === (stat.good === 'up') ? 'good' : 'bad'}`}>
+                  <span>{stat.trend > 0 ? '▲' : '▼'} {Math.abs(stat.trend)}</span>
+                  <em>较昨日</em>
                 </div>
               </div>
             </div>
@@ -198,7 +171,7 @@ export default function HomePage() {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--zb-text-1)' }}>{act.action}</span>
-                      <span className="zb-badge zb-badge-orange" style={{ fontSize: 9 }}>{act.env}</span>
+                      <span className={`zb-env is-${act.env}`}>{act.env}</span>
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--zb-text-3)', fontFamily: 'var(--zb-font-mono)', marginTop: 2 }}>
                       {act.target}
@@ -220,33 +193,16 @@ export default function HomePage() {
               <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--zb-text-1)' }}>服务状态</div>
               <div className="zb-section-label" style={{ marginTop: 4 }}>SERVICE HEALTH</div>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="zb-svc">
               {services.map((svc) => (
-                <div
-                  key={svc.name}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 12,
-                    padding: '10px 12px',
-                    borderRadius: 'var(--zb-r-sm)',
-                    background: 'var(--zb-surface2)',
-                    border: '1px solid var(--zb-border)',
-                    transition: 'border-color 200ms ease',
-                  }}
-                  onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(20,184,166,0.15)')}
-                  onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--zb-border)')}
-                >
-                  <div className={`zb-dot ${svc.status === 'online' ? 'zb-dot-green' : 'zb-dot-teal'}`} />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--zb-text-1)' }}>{svc.name}</div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div className="zb-num" style={{ fontSize: 13, fontWeight: 600, color: svc.status === 'online' ? '#10b981' : 'var(--zb-accent)' }}>
-                      {svc.uptime}
-                    </div>
-                    <div style={{ fontSize: 10, color: 'var(--zb-text-3)', fontFamily: 'var(--zb-font-mono)', textTransform: 'uppercase' }}>
-                      {svc.status}
-                    </div>
-                  </div>
+                <div key={svc.name} className={`zb-svc__row is-${svc.status}`}>
+                  <span className={`zb-svc__dot is-${svc.status}`} />
+                  <span className="zb-svc__name">{svc.name}</span>
+                  <span className="zb-svc__bar"><i style={{ width: svc.uptime }} /></span>
+                  <span className={`zb-svc__uptime${svc.status === 'online' ? '' : ' is-warn'}`}>{svc.uptime}</span>
+                  <span className={`zb-svc__state is-${svc.status}`}>
+                    {svc.status === 'online' ? '正常' : '降级'}
+                  </span>
                 </div>
               ))}
             </div>
