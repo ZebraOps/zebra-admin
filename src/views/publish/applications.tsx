@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ProTable, ModalForm, ProFormText, ProFormDigit, ProFormSelect, ProFormTextArea,
+  ProFormDependency, ProForm,
   type ActionType, type ProColumns
 } from '@ant-design/pro-components';
-import { Button, message, Drawer, Tag, Space, Popconfirm } from 'antd';
+import { Button, message, Drawer, Tag, Space, Popconfirm, Modal } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
+import PreflightCard from '@/components/PreflightCard';
+import RadioCards from '@/components/RadioCards';
 import { isHandledError } from '@/service/request';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined, AppstoreOutlined,
@@ -194,13 +197,22 @@ export default function PublishApplications() {
         key={editRecord?.id ?? 'new'}
         title={editRecord ? '编辑应用' : '新增应用'}
         open={modalOpen} onOpenChange={setModalOpen}
-        modalProps={{ onCancel: () => setModalOpen(false), transitionName: '', maskTransitionName: '' }}
+        modalProps={{ onCancel: () => setModalOpen(false), transitionName: '', maskTransitionName: '',
+          // 加了提交检查卡之后弹窗会变高：body 内部滚动，别让底部操作区被视口切掉
+          styles: { body: { maxHeight: 'min(62vh, 560px)', overflowY: 'auto', paddingRight: 6 } } }}
         initialValues={editRecord ?? {}}
         onFinish={async (values) => {
           try {
-            if (editRecord?.id) await api.updateApplication(editRecord.id, values);
-            else await api.createApplication(values as any);
-            message.success('保存成功');
+            if (editRecord?.id) { await api.updateApplication(editRecord.id, values); message.success('保存成功'); }
+            else {
+              await api.createApplication(values as any);
+              // 创建是有后果的动作：说清楚"下一步要做什么才能发版"，而不是一句"保存成功"
+              Modal.success({
+                title: `应用「${values.c_name}」已创建`,
+                content: '下一步：在列表里点「部署配置」，为它指定环境、构建源与模板；配完才能发版。',
+                okText: '知道了',
+              });
+            }
             actionRef.current?.reload();
             return true;
           } catch (e: any) {
@@ -209,16 +221,57 @@ export default function PublishApplications() {
           }
         }}
       >
-        <ProFormText name="c_name" label="中文名称" rules={[{ required: true }]} placeholder="请输入中文名称" />
-        <ProFormText name="e_name" label="英文名称" rules={[{ required: true }]} placeholder="请输入英文名称" />
-        <ProFormSelect name="repo_id" label="关联仓库" options={repoOptions} showSearch placeholder="请选择关联仓库" fieldProps={{ optionFilterProp: 'label' }} />
-        <ProFormDigit name="listen_port" label="监听端口" min={1} max={65535} placeholder="请输入监听端口" />
-        <ProFormSelect
-          name="health_check_type" label="健康检查类型" placeholder="请选择健康检查类型"
-          options={[{ label: 'HTTP', value: 'http' }, { label: 'TCP', value: 'tcp' }, { label: '自定义', value: 'custom' }]}
-        />
-        <ProFormText name="health_check_url" label="健康检查URL" placeholder="/health" />
+        {/* 两列排布：字段短，单列会把提交检查卡挤到滚动区外 */}
+        <ProForm.Group>
+          <ProFormText name="c_name" label="中文名称" rules={[{ required: true }]} placeholder="请输入中文名称"
+            width="md" fieldProps={{ maxLength: 40, id: 'app-c_name' }} />
+          <ProFormText name="e_name" label="英文名称" rules={[{ required: true }]} placeholder="请输入英文名称"
+            width="md" tooltip="用于镜像名与访问域名，创建后不建议再改"
+            fieldProps={{ maxLength: 40, id: 'app-e_name' }} />
+        </ProForm.Group>
+        <ProForm.Group>
+          <ProFormSelect name="repo_id" label="关联仓库" options={repoOptions} showSearch placeholder="请选择关联仓库"
+            width="md" fieldProps={{ optionFilterProp: 'label' }}
+            tooltip="只有关联了仓库，才能建构建模板与部署配置" />
+          <ProFormDigit name="listen_port" label="监听端口" min={1} max={65535} placeholder="请输入监听端口"
+            width="md" tooltip="容器对外暴露的端口，健康检查与网关转发都按它走" />
+        </ProForm.Group>
+        <ProForm.Group>
+          <ProFormSelect
+            name="health_check_type" label="健康检查类型" placeholder="请选择健康检查类型" width="md"
+            options={[{ label: 'HTTP', value: 'http' }, { label: 'TCP', value: 'tcp' }, { label: '自定义', value: 'custom' }]}
+            tooltip="部署完成后按此方式探测，探测失败会判为发布失败"
+          />
+          <ProFormText name="health_check_url" label="健康检查URL" placeholder="/health" width="md"
+            tooltip="仅 HTTP 类型需要；建议返回 200 且不带鉴权" />
+        </ProForm.Group>
         <ProFormText name="description" label="描述" placeholder="请输入描述" />
+        <ProFormDependency name={['c_name', 'e_name', 'repo_id', 'listen_port', 'health_check_type', 'health_check_url']}>
+          {(v) => (
+            <PreflightCard
+              rows={[
+                { label: '中文名称', ok: Boolean(v.c_name), value: v.c_name },
+                { label: '英文名称', ok: Boolean(v.e_name), value: v.e_name },
+                { label: '关联仓库', ok: Boolean(v.repo_id), value: repoOptions.find((o) => o.value === v.repo_id)?.label },
+                { label: '监听端口', ok: Boolean(v.listen_port), value: v.listen_port ? `${v.listen_port}` : undefined },
+                {
+                  label: '健康检查',
+                  // 没选类型不算通过；选了 http 必须有 URL
+                  ok: Boolean(v.health_check_type) && (v.health_check_type !== 'http' || Boolean(v.health_check_url)),
+                  value: v.health_check_type
+                    ? `${String(v.health_check_type).toUpperCase()}${v.health_check_url ? ` ${v.health_check_url}` : ''}`
+                    : undefined,
+                },
+                {
+                  label: '描述',
+                  ok: Boolean(v.description),
+                  blocking: false,
+                  value: v.description || '未填写，列表里只能看到名称',
+                },
+              ]}
+            />
+          )}
+        </ProFormDependency>
       </ModalForm>
 
       {/* 部署配置抽屉 */}
@@ -249,7 +302,8 @@ export default function PublishApplications() {
         key={`deploy-${deployFormRecord?.id ?? 'new'}`}
         title={deployFormRecord ? '编辑部署配置' : '新增部署配置'}
         open={deployFormOpen} onOpenChange={setDeployFormOpen}
-        modalProps={{ onCancel: () => setDeployFormOpen(false), transitionName: '', maskTransitionName: '' }}
+        modalProps={{ onCancel: () => setDeployFormOpen(false), transitionName: '', maskTransitionName: '',
+          styles: { body: { maxHeight: 'min(62vh, 560px)', overflowY: 'auto', paddingRight: 6 } } }}
         initialValues={
           deployFormRecord
             ? { ...deployFormRecord }
@@ -262,8 +316,14 @@ export default function PublishApplications() {
               application_id: deployApp?.id ?? values.application_id,
             };
             if (deployFormRecord?.id) await api.updateApplicationDeployment(deployFormRecord.id, data);
-            else await api.createApplicationDeployment(data);
-            message.success('保存成功');
+            else {
+              await api.createApplicationDeployment(data);
+              Modal.success({
+                title: '部署配置已创建',
+                content: `环境：${envOptions.find((o) => o.value === data.environment_id)?.label ?? data.environment_id}；构建源：${data.build_source === 'tag' ? 'Git Tag' : 'Git Branch'}。下一次发布就按这条配置执行。`,
+                okText: '知道了',
+              });
+            }
             if (deployApp) await loadDeployments(deployApp.id);
             actionRef.current?.reload();
             return true;
@@ -274,15 +334,46 @@ export default function PublishApplications() {
         }}
       >
         <ProFormDigit name="application_id" label="应用ID" disabled fieldProps={{ precision: 0 }} />
-        <ProFormSelect name="environment_id" label="环境" rules={[{ required: true }]} placeholder="请选择环境" options={envOptions} showSearch fieldProps={{ optionFilterProp: 'label' }} />
-        <ProFormSelect
-          name="build_source" label="构建源" rules={[{ required: true }]} placeholder="请选择构建源"
-          options={[{ label: 'Git Tag', value: 'tag' }, { label: 'Git Branch', value: 'branch' }]}
-        />
-        <ProFormSelect name="build_template_id" label="构建模板" options={buildTplOptions} showSearch placeholder="请选择构建模板" fieldProps={{ optionFilterProp: 'label' }} />
-        <ProFormSelect name="deployment_template_id" label="部署模板" options={deployTplOptions} showSearch placeholder="请选择部署模板" fieldProps={{ optionFilterProp: 'label' }} />
-        <ProFormDigit name="platform_credential_id" label="平台凭据ID" min={1} fieldProps={{ precision: 0 }} />
+        <ProFormSelect name="environment_id" label="环境" rules={[{ required: true }]} placeholder="请选择环境" options={envOptions} showSearch fieldProps={{ optionFilterProp: 'label' }}
+          tooltip="同一个应用在不同环境各有一条配置，互不影响" />
+        <ProForm.Item name="build_source" label="构建源" rules={[{ required: true }]}
+          extra={<span className="zb-field-hint">构建源决定每次部署拿到的代码是哪一份，选错会部署到非预期的版本</span>}>
+          <RadioCards
+            options={[
+              { value: 'tag', title: 'Git Tag', desc: '按发布标签构建，同一标签每次产物一致' },
+              { value: 'branch', title: 'Git Branch', desc: '跟随分支最新提交，每次部署内容可能不同' },
+            ]}
+          />
+        </ProForm.Item>
+        <ProFormSelect name="build_template_id" label="构建模板" options={buildTplOptions} showSearch placeholder="请选择构建模板" fieldProps={{ optionFilterProp: 'label' }}
+          tooltip="不填则使用平台默认构建模板" />
+        <ProFormSelect name="deployment_template_id" label="部署模板" options={deployTplOptions} showSearch placeholder="请选择部署模板" fieldProps={{ optionFilterProp: 'label' }}
+          tooltip="决定生成的 k8s 资源形态（Deployment / StatefulSet）" />
+        <ProFormDigit name="platform_credential_id" label="平台凭据ID" min={1} fieldProps={{ precision: 0 }}
+          tooltip="私有镜像仓库需要填写；公共镜像可留空" />
         <ProFormTextArea name="description" label="描述" fieldProps={{ rows: 3, placeholder: '请输入描述' }} />
+        <ProFormDependency name={['environment_id', 'build_source', 'build_template_id', 'deployment_template_id']}>
+          {(v) => (
+            <PreflightCard
+              rows={[
+                { label: '环境', ok: Boolean(v.environment_id), value: envOptions.find((o) => o.value === v.environment_id)?.label },
+                { label: '构建源', ok: Boolean(v.build_source), value: v.build_source === 'tag' ? 'Git Tag（产物可复现）' : v.build_source === 'branch' ? 'Git Branch（跟随最新）' : undefined },
+                {
+                  label: '构建模板',
+                  ok: Boolean(v.build_template_id),
+                  blocking: false,
+                  value: buildTplOptions.find((o) => o.value === v.build_template_id)?.label ?? '未选，用平台默认',
+                },
+                {
+                  label: '部署模板',
+                  ok: Boolean(v.deployment_template_id),
+                  blocking: false,
+                  value: deployTplOptions.find((o) => o.value === v.deployment_template_id)?.label ?? '未选，用平台默认',
+                },
+              ]}
+            />
+          )}
+        </ProFormDependency>
       </ModalForm>
     </>
   );

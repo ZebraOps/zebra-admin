@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ProTable, ModalForm, ProFormText, ProFormDigit, ProFormSelect,
+  ProTable, ModalForm, ProFormText, ProFormDigit, ProFormSelect, ProFormDependency, ProForm,
   type ActionType, type ProColumns
 } from '@ant-design/pro-components';
 import { Button, Tag, message, Space, Alert, Tooltip } from 'antd';
@@ -9,6 +9,7 @@ import {
   PlusOutlined, ReloadOutlined, DeleteOutlined, InfoCircleOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import PreflightCard from '@/components/PreflightCard';
 import * as api from '@/service/api/publish/deploy-task';
 import type { DeployTask, CreateDeployTaskRequest } from '@/service/api/publish/deploy-task';
 import { fetchK8sClusters } from '@/service/api/publish/k8s-cluster';
@@ -209,15 +210,49 @@ export default function PublishTasks() {
           }
         }}
       >
-        <ProFormSelect name="project_id" label="应用" rules={[{ required: true }]} options={appOptions} showSearch fieldProps={{ optionFilterProp: 'label' }} />
-        <ProFormSelect name="env_id" label="环境" rules={[{ required: true }]} options={envOptions} showSearch fieldProps={{ optionFilterProp: 'label' }} />
-        <ProFormText name="git_ref" label="Git 引用（分支/标签）" rules={[{ required: true }]} placeholder="main" />
-        <ProFormSelect name="k8s_cluster_id" label="K8s 集群" rules={[{ required: true }]} options={clusterOptions} showSearch fieldProps={{ optionFilterProp: 'label' }} />
-        <ProFormText name="k8s_namespace" label="K8s 命名空间" placeholder="default" />
-        <ProFormText name="jenkins_job_name" label="Jenkins 任务名称" rules={[{ required: true }]} />
-        <ProFormText name="harbor_project" label="Harbor 项目" rules={[{ required: true }]} />
-        <ProFormText name="image_name" label="镜像名称" rules={[{ required: true }]} />
+        {/* 发布任务是最有后果的操作：两列排布 + 提交前把真实取值列出来 */}
+        <ProForm.Group>
+          <ProFormSelect name="project_id" label="应用" rules={[{ required: true }]} options={appOptions}
+            showSearch width="md" fieldProps={{ optionFilterProp: 'label' }}
+            tooltip="决定用哪个应用的部署配置来发布" />
+          <ProFormSelect name="env_id" label="环境" rules={[{ required: true }]} options={envOptions}
+            showSearch width="md" fieldProps={{ optionFilterProp: 'label' }}
+            tooltip="发布到这个环境；生产环境会影响线上流量" />
+        </ProForm.Group>
+        <ProForm.Group>
+          <ProFormSelect name="k8s_cluster_id" label="K8s 集群" rules={[{ required: true }]} options={clusterOptions}
+            showSearch width="md" fieldProps={{ optionFilterProp: 'label' }} />
+          <ProFormText name="k8s_namespace" label="K8s 命名空间" placeholder="default" width="md"
+            tooltip="留空则用 default；命名空间不存在会直接失败" />
+        </ProForm.Group>
+        <ProForm.Group>
+          <ProFormText name="git_ref" label="Git 引用（分支/标签）" rules={[{ required: true }]} placeholder="main" width="md"
+            tooltip="分支会取最新提交，标签则固定到你指定的那一次" />
+          <ProFormText name="jenkins_job_name" label="Jenkins 任务名称" rules={[{ required: true }]} width="md"
+            tooltip="必须已存在于 Jenkins，平台不会自动创建" />
+        </ProForm.Group>
+        <ProForm.Group>
+          <ProFormText name="harbor_project" label="Harbor 项目" rules={[{ required: true }]} width="md" />
+          <ProFormText name="image_name" label="镜像名称" rules={[{ required: true }]} width="md"
+            tooltip="推送到 Harbor 后的镜像名，不能与应用已有镜像冲突" />
+        </ProForm.Group>
         <ProFormText name="deployment_name" label="K8s Deployment 名称" placeholder="留空则自动按应用ID生成" />
+        <ProFormDependency name={['project_id', 'env_id', 'k8s_cluster_id', 'git_ref', 'jenkins_job_name', 'harbor_project', 'image_name', 'k8s_namespace', 'deployment_name']}>
+          {(v) => (
+            <PreflightCard
+              rows={[
+                { label: '应用', ok: Boolean(v.project_id), value: appOptions.find((o) => o.value === v.project_id)?.label },
+                { label: '环境', ok: Boolean(v.env_id), value: envOptions.find((o) => o.value === v.env_id)?.label },
+                { label: 'K8s 集群', ok: Boolean(v.k8s_cluster_id), value: clusterOptions.find((o) => o.value === v.k8s_cluster_id)?.label },
+                { label: 'Git 引用', ok: Boolean(v.git_ref), value: v.git_ref },
+                { label: 'Jenkins', ok: Boolean(v.jenkins_job_name), value: v.jenkins_job_name },
+                { label: '镜像', ok: Boolean(v.harbor_project && v.image_name), value: v.harbor_project && v.image_name ? `${v.harbor_project}/${v.image_name}` : undefined },
+                { label: '命名空间', ok: true, blocking: false, value: v.k8s_namespace || 'default' },
+                { label: 'Deployment', ok: true, blocking: false, value: v.deployment_name || '按应用ID自动生成' },
+              ]}
+            />
+          )}
+        </ProFormDependency>
       </ModalForm>
     </>
   );
