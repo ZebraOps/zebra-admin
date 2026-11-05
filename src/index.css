@@ -1642,6 +1642,8 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-xm-approve__row em.is-failed { color: var(--zb-danger); }
 .zb-xm-approve__row em.is-rejected { color: var(--zb-text-3); }
 .zb-xm-approve__tag.is-done { color: var(--zb-success); background: color-mix(in srgb, var(--zb-success) 12%, transparent); }
+.zb-xm-step.is-retried .zb-xm-dot { background: var(--zb-text-3); }
+.zb-xm-step.is-retried .zb-xm-step__meta { color: var(--zb-text-3); }
 .zb-xm-approve__body { margin-top: 6px; font-size: 12px; line-height: 1.6; color: var(--zb-text-2); }
 .zb-xm-approve__acts { margin-top: 10px; display: flex; gap: 8px; }
 .zb-xm-approve__done { margin-top: 8px; font-size: 11.5px; }

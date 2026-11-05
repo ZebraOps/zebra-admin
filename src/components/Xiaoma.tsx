@@ -317,6 +317,14 @@ export default function Xiaoma() {
     }
   }, [syncMessages]);
 
+  // 「失败」要分两种：后面同名工具又成功了的＝自动重试成功（不影响结果），
+  // 只有到最后都没补上的才算真失败。否则头部一直挂红，看着像每次都出问题。
+  const fails = tools.filter((t) => t.status === 'error');
+  const hardFails = fails.filter((t) => {
+    const idx = tools.indexOf(t);
+    return !tools.slice(idx + 1).some((x) => x.tool === t.tool && x.status === 'done');
+  });
+
   return (
     <>
       {open && (
@@ -327,8 +335,8 @@ export default function Xiaoma() {
         title={
           <div className="zb-xm-head">
             <span className="zb-xm-head__name">小马</span>
-            <span className={`zb-xm-state${busy ? ' is-run' : tools.some((t) => t.status === 'error') ? ' is-warn' : ''}`}>
-              <i /> {busy ? '正在干活' : tools.some((t) => t.status === 'error') ? '有失败' : '待命'}
+            <span className={`zb-xm-state${busy ? ' is-run' : hardFails.length ? ' is-warn' : ''}`}>
+              <i /> {busy ? '正在干活' : hardFails.length ? '有失败' : '待命'}
             </span>
             <span className="zb-xm-head__sess">{sessionId ? `会话 #${sessionId}` : '新对话'}</span>
           </div>
@@ -455,13 +463,15 @@ export default function Xiaoma() {
                 {tools.length > 0 ? (
                   <div className="zb-xm-run">
                     <div className="zb-xm-run__head">
-                      <span className={`zb-xm-dot ${tools.some((t) => t.status === 'running') ? 'is-run' : tools.some((t) => t.status === 'error') ? 'is-err' : 'is-ok'}`} />
+                      <span className={`zb-xm-dot ${tools.some((t) => t.status === 'running') ? 'is-run' : hardFails.length ? 'is-err' : 'is-ok'}`} />
                       <span className="zb-xm-run__title">
                         {tools.some((t) => t.status === 'running')
                           ? '正在调用工具'
-                          : tools.some((t) => t.status === 'error')
-                            ? `调用了 ${tools.length} 个工具，${tools.filter((t) => t.status === 'error').length} 个失败`
-                            : `调用了 ${tools.length} 个工具`}
+                          : hardFails.length
+                            ? `调用了 ${tools.length} 个工具，${hardFails.length} 个失败`
+                            : fails.length
+                              ? `调用了 ${tools.length} 个工具，${fails.length} 步重试后成功`
+                              : `调用了 ${tools.length} 个工具`}
                       </span>
                       <span className="zb-xm-run__sum">
                         {(() => {
@@ -473,16 +483,20 @@ export default function Xiaoma() {
                       </span>
                     </div>
                     <ol className="zb-xm-steps">
-                      {tools.map((t) => (
-                        <li key={t.id} className={`zb-xm-step is-${t.status}`}>
+                      {tools.map((t) => {
+                        const retried = t.status === 'error'
+                          && tools.slice(tools.indexOf(t) + 1).some((x) => x.tool === t.tool && x.status === 'done');
+                        return (
+                        <li key={t.id} className={`zb-xm-step ${retried ? 'is-retried' : `is-${t.status}`}`}>
                           <span className="zb-xm-dot" />
                           <code className="zb-xm-step__name">{t.tool}</code>
                           <span className="zb-xm-step__meta">
-                            {t.http != null ? `HTTP ${t.http}` : t.status === 'running' ? '进行中' : ''}
+                            {retried ? '重试已成功' : t.http != null ? `HTTP ${t.http}` : t.status === 'running' ? '进行中' : ''}
                             {t.t1 ? ` · ${((t.t1 - t.t0) / 1000).toFixed(1)}s` : ''}
                           </span>
                         </li>
-                      ))}
+                        );
+                      })}
                     </ol>
                   </div>
                 ) : null}
