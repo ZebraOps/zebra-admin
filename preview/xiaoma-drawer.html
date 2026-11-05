@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>小马对话框 · 状态预览（非生产文件，看完可删）</title>
+<link rel="stylesheet" href="./_css.css">
+<style>
+  body { margin: 0; background: var(--zb-bg); font-family: var(--zb-font-sans); color: var(--zb-text-1); }
+  .wrap { display: grid; grid-template-columns: repeat(2, 460px); gap: 20px; padding: 24px; }
+  .panel { height: 560px; background: var(--zb-surface); border: 1px solid var(--zb-border);
+           border-radius: 12px; display: flex; flex-direction: column; overflow: hidden;
+           box-shadow: var(--zb-shadow); }
+  .h { padding: 12px 16px; border-bottom: 1px solid var(--zb-border); }
+  .cap { font-size: 11px; color: var(--zb-text-3); margin: 0 0 6px 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div>
+    <p class="cap">状态 1 · 空态（starter）+ 输入框空（发送键禁用）</p>
+    <div class="panel">
+      <div class="h"><div class="zb-xm-head">
+        <span class="zb-xm-head__name">小马</span>
+        <span class="zb-xm-state"><i></i> 待命</span>
+        <span class="zb-xm-head__sess">读真实数据</span>
+      </div></div>
+      <div class="zb-xm-thread">
+        <div class="zb-xm-starter">
+          <div class="zb-xm-starter__t">问它现场的情况，不用先想好句式</div>
+          <div class="zb-xm-starter__d">读的是真实数据；涉及改动的，它只能提议，批准在你手上。</div>
+          <div class="zb-xm-starter__list">
+            <button class="zb-xm-chip">现在集群里有哪些 pod 没就绪？</button>
+            <button class="zb-xm-chip">最近一次发布失败，卡在哪一步？</button>
+            <button class="zb-xm-chip">今天有多少条写操作在等审批？</button>
+            <button class="zb-xm-chip">哪个服务最近 5xx 最多？</button>
+          </div>
+        </div>
+      </div>
+      <div class="zb-xm-composer">
+        <div class="zb-xm-composer__box">
+          <textarea class="zb-xm-input" rows="1" placeholder="输入问题，Enter 发送，Shift+Enter 换行"></textarea>
+          <button class="ant-btn zb-xm-send" disabled>➤</button>
+        </div>
+        <div class="zb-xm-composer__foot">
+          <label class="zb-xm-write"><span class="ant-switch"></span><span>允许写</span><em>关</em></label>
+          <span class="zb-xm-note">批准在审批中心 · 全程留审计</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="cap">状态 2 · 运行中（run stream + 状态胶囊 is-run + 停止键）</p>
+    <div class="panel">
+      <div class="h"><div class="zb-xm-head">
+        <span class="zb-xm-head__name">小马</span>
+        <span class="zb-xm-state is-run"><i></i> 正在干活</span>
+        <span class="zb-xm-head__sess">会话 #12</span>
+      </div></div>
+      <div class="zb-xm-thread">
+        <div class="zb-xm-turn is-me"><div class="zb-xm-bubble">最近一次发布失败，卡在哪一步？</div></div>
+        <div class="zb-xm-run">
+          <div class="zb-xm-run__head">
+            <span class="zb-xm-dot is-run"></span>
+            <span class="zb-xm-run__title">正在调用工具</span>
+            <span class="zb-xm-run__sum">2 步 · 3.4s</span>
+          </div>
+          <ol class="zb-xm-steps">
+            <li class="zb-xm-step is-done"><span class="zb-xm-dot"></span><code class="zb-xm-step__name">cicd_deploys.list</code><span class="zb-xm-step__meta">HTTP 200 · 1.2s</span></li>
+            <li class="zb-xm-step is-done"><span class="zb-xm-dot"></span><code class="zb-xm-step__name">cicd_applications.get</code><span class="zb-xm-step__meta">HTTP 200 · 2.2s</span></li>
+            <li class="zb-xm-step is-running"><span class="zb-xm-dot"></span><code class="zb-xm-step__name">cicd_k8s.get_pods</code><span class="zb-xm-step__meta">进行中</span></li>
+          </ol>
+        </div>
+        <div class="zb-xm-thinking"><span class="zb-xm-dot is-run"></span>小马在想，读到哪说到哪</div>
+      </div>
+      <div class="zb-xm-composer">
+        <div class="zb-xm-composer__box">
+          <textarea class="zb-xm-input" rows="1" placeholder="接着会话 #12 说…"></textarea>
+          <button class="ant-btn zb-xm-send is-stop">停止</button>
+        </div>
+        <div class="zb-xm-composer__foot">
+          <label class="zb-xm-write"><span class="ant-switch"></span><span>允许写</span><em class="is-on">开</em></label>
+          <span class="zb-xm-note">批准在审批中心 · 全程留审计</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="cap">状态 3 · 已回答（markdown 表格 + 行内代码 + 技能标签）</p>
+    <div class="panel">
+      <div class="h"><div class="zb-xm-head">
+        <span class="zb-xm-head__name">小马</span>
+        <span class="zb-xm-state is-warn"><i></i> 有失败</span>
+        <span class="zb-xm-head__sess">会话 #12</span>
+      </div></div>
+      <div class="zb-xm-thread">
+        <div class="zb-xm-turn is-me"><div class="zb-xm-bubble">为什么 zebra-api 起不来？</div></div>
+        <div class="zb-xm-turn"><div class="zb-xm-answer zb-markdown">
+          <p>最近的发布把镜像 tag 改坏了：<code class="zb-xm-code">registry:5000</code> 被当成了 tag。</p>
+          <div class="zb-xm-tablewrap"><table>
+            <thead><tr><th>时间</th><th>应用</th><th>结果</th></tr></thead>
+            <tbody>
+              <tr><td>14:02</td><td>zebra-api</td><td>拉镜像失败</td></tr>
+              <tr><td>14:03</td><td>zebra-edge</td><td>成功</td></tr>
+            </tbody>
+          </table></div>
+          <p>要回滚到上一个 tag 吗？这是写操作，需要你在审批中心批准。</p>
+        </div></div>
+        <div class="zb-xm-run">
+          <div class="zb-xm-run__head">
+            <span class="zb-xm-dot is-ok"></span>
+            <span class="zb-xm-run__title">调用了 2 个工具，1 个失败</span>
+            <span class="zb-xm-run__sum">2 步 · 4.1s</span>
+          </div>
+          <ol class="zb-xm-steps">
+            <li class="zb-xm-step is-done"><span class="zb-xm-dot"></span><code class="zb-xm-step__name">cicd_deploys.list</code><span class="zb-xm-step__meta">HTTP 200 · 1.8s</span></li>
+            <li class="zb-xm-step is-error"><span class="zb-xm-dot"></span><code class="zb-xm-step__name">cicd_k8s.get_pods</code><span class="zb-xm-step__meta">HTTP 502 · 2.3s</span></li>
+          </ol>
+        </div>
+      </div>
+      <div class="zb-xm-composer">
+        <div class="zb-xm-composer__box">
+          <textarea class="zb-xm-input" rows="1" placeholder="接着会话 #12 说…"></textarea>
+          <button class="ant-btn zb-xm-send">➤</button>
+        </div>
+        <div class="zb-xm-composer__foot">
+          <label class="zb-xm-write"><span class="ant-switch"></span><span>允许写</span><em>关</em></label>
+          <span class="zb-xm-note">批准在审批中心 · 全程留审计</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="cap">状态 4 · 历史面板（骨架屏 → 列表）</p>
+    <div class="panel">
+      <div class="h"><div class="zb-xm-head">
+        <span class="zb-xm-head__name">小马</span>
+        <span class="zb-xm-state"><i></i> 待命</span>
+        <span class="zb-xm-head__sess">会话 #12</span>
+      </div></div>
+      <div class="zb-xm-thread">
+        <div class="zb-xm-hist__title">历史会话</div>
+        <div class="zb-text-caption" style="color: var(--zb-text-3)">点一条就接着聊：小马会带上那段对话的上下文（当前会话 #12）</div>
+        <div style="border:1px solid var(--zb-border); border-radius:10px; padding:10px 12px; display:flex; align-items:center; gap:8px">
+          <span style="flex:1; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">为什么 zebra-api 起不来</span>
+          <span class="zb-text-micro" style="color:var(--zb-text-3)">6 条</span>
+        </div>
+        <div style="border:1px solid var(--zb-border); border-radius:10px; padding:10px 12px; display:flex; align-items:center; gap:8px">
+          <span style="flex:1; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">今天有多少条写操作在等审批</span>
+          <span class="zb-text-micro" style="color:var(--zb-text-3)">4 条</span>
+        </div>
+        <div style="margin-top:8px; font-size:11px; color:var(--zb-text-3)">↓ 加载中时整块列表换成骨架屏（不会与列表同时出现）</div>
+        <div class="zb-xm-skel">
+          <div class="zb-xm-skel__row"></div>
+          <div class="zb-xm-skel__row"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

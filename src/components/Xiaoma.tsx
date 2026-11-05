@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Badge, Button, Drawer, Empty, Input, Popconfirm, Spin, Switch, Tag, message } from 'antd';
+import { Button, Drawer, Input, Popconfirm, Switch, Tag, message } from 'antd';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { CloseOutlined, HistoryOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons';
+import { CloseOutlined, HistoryOutlined, PlusOutlined, SendOutlined, StopOutlined } from '@ant-design/icons';
 
 import { useXiaomaStore } from '@/store/xiaoma';
 import { createPortal } from 'react-dom';
@@ -13,7 +13,10 @@ import { createPortal } from 'react-dom';
  */
 
 type Msg = { role: 'user' | 'assistant'; content: string };
-type ToolActivity = { id: string; tool: string; status: 'running' | 'done' | 'error'; http?: number | null };
+type ToolActivity = {
+  id: string; tool: string; status: 'running' | 'done' | 'error';
+  http?: number | null; t0: number; t1?: number;
+};
 type SessionRow = { id: number; title: string; created_at: string; message_count: number };
 
 function token(): string {
@@ -39,6 +42,7 @@ export default function Xiaoma() {
   const sessionRef = useRef<number | null>(null);
   const [sessionId, setSessionId] = useState<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   // ── 抽屉宽度：拖左边缘调整，下限 360px，上限 45% 视口宽 ─────────────
   const MIN_W = 360;
@@ -135,10 +139,13 @@ export default function Xiaoma() {
     setTools([]);
     setMsgs((m) => [...m, { role: 'user', content: text }]);
 
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
     let answer = '';
     try {
       const resp = await fetch('/assistant/chat', {
         method: 'POST',
+        signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json; charset=utf-8', Authorization: `Bearer ${token()}` },
         body: JSON.stringify({
           message: text,
@@ -171,9 +178,9 @@ export default function Xiaoma() {
                 setSessionId(data.session_id);
               }
               else if (evt === 'tool_start')
-                setTools((t) => [...t, { id: `${data.tool}-${t.length}`, tool: data.tool, status: 'running' }]);
+                setTools((t) => [...t, { id: `${data.tool}-${t.length}`, tool: data.tool, status: 'running', t0: Date.now() }]);
               else if (evt === 'tool_end')
-                setTools((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, status: data.error ? 'error' : 'done', http: data.http_status } : x)));
+                setTools((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, status: data.error ? 'error' : 'done', http: data.http_status, t1: Date.now() } : x)));
               else if (evt === 'skill') usedSkills = (data.preloaded || []) as string[];
               else if (evt === 'answer') answer = data.content || '';
               else if (evt === 'error') answer = `出错了：${data.detail}`;
@@ -183,24 +190,40 @@ export default function Xiaoma() {
       }
       setMsgs((m) => [...m, { role: 'assistant', content: answer || '（没有返回内容）', skills: usedSkills } as any]);
     } catch (e: any) {
-      message.error(`小马不可用：${e.message}`);
-      setMsgs((m) => [...m, { role: 'assistant', content: `连接失败：${e.message}` }]);
+      // 用户点了「停止」：这是主动断流，不是故障，不要弹红色 toast
+      if (e?.name === 'AbortError') {
+        setMsgs((m) => [...m, {
+          role: 'assistant',
+          content: '已停止本轮接收。小马那边可能还在跑已经批准的动作，结果会写进审计。'
+        }]);
+      } else {
+        message.error(`小马不可用：${e.message}`);
+        setMsgs((m) => [...m, { role: 'assistant', content: `连接失败：${e.message}` }]);
+      }
     } finally {
+      abortRef.current = null;
       setBusy(false);
     }
   }, [input, busy]);
+
+  const stop = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
 
   return (
     <>
       {open && (
       <Drawer
         open
+        className="zb-xiaoma-drawer"
+        styles={{ body: { padding: 0 } }}
         title={
-          <div className="flex items-center gap-2">
-            <span className="text-base font-semibold">小马</span>
-            <span className="zb-text-micro font-normal text-slate-400">
-              {sessionId ? `会话 #${sessionId}` : '运维助手 · 读真实数据，写操作需审批'}
+          <div className="zb-xm-head">
+            <span className="zb-xm-head__name">小马</span>
+            <span className={`zb-xm-state${busy ? ' is-run' : tools.some((t) => t.status === 'error') ? ' is-warn' : ''}`}>
+              <i /> {busy ? '正在干活' : tools.some((t) => t.status === 'error') ? '有失败' : '待命'}
             </span>
+            <span className="zb-xm-head__sess">{sessionId ? `会话 #${sessionId}` : '新对话'}</span>
           </div>
         }
         placement="right"
@@ -227,11 +250,19 @@ export default function Xiaoma() {
           {showHistory ? (
             <div className="flex-1 overflow-auto">
               {loadingHistory ? (
-                <div className="py-8 text-center"><Spin size="small" /></div>
+                <div className="zb-xm-skel">
+                  <div className="zb-xm-skel__row" />
+                  <div className="zb-xm-skel__row" />
+                  <div className="zb-xm-skel__row" />
+                </div>
               ) : sessions.length === 0 ? (
-                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有历史对话" />
+                <div className="zb-xm-blank">
+                  <div className="zb-xm-blank__t">还没有历史对话</div>
+                  <div className="zb-xm-blank__d">发出第一句之后，这里会按时间列出来，点一条就带着上下文接着聊。</div>
+                </div>
               ) : (
                 <div className="flex flex-col gap-2">
+                  <div className="zb-xm-hist__title">历史会话</div>
                   <div className="zb-text-caption text-slate-500">
                     点一条就接着聊：小马会带上那段对话的上下文（当前会话 #{sessionId ?? '—'}）
                   </div>
@@ -256,33 +287,49 @@ export default function Xiaoma() {
               )}
             </div>
           ) : (
-          <div ref={listRef} className="flex-1 overflow-auto pr-1">
+          <div ref={listRef} className="zb-xm-thread">
             {msgs.length === 0 ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="问我集群、事件、审批的实际情况" />
+              <div className="zb-xm-starter">
+                <div className="zb-xm-starter__t">问它现场的情况，不用先想好句式</div>
+                <div className="zb-xm-starter__d">读的是真实数据；涉及改动的，它只能提议，批准在你手上。</div>
+                <div className="zb-xm-starter__list">
+                  {[
+                    '现在集群里有哪些 pod 没就绪？',
+                    '最近一次发布失败，卡在哪一步？',
+                    '今天有多少条写操作在等审批？',
+                    '哪个服务最近 5xx 最多？'
+                  ].map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      className="zb-xm-chip"
+                      onClick={() => setInput(q)}
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
             ) : (
               <div className="flex flex-col gap-3">
                 {msgs.map((m, i) => (
-                  <div key={i} className={m.role === 'user' ? 'self-end max-w-[85%]' : 'self-start max-w-[92%]'}>
-                    <div
-                      className={`rounded-lg px-3 py-2 zb-text-ui ${
-                        m.role === 'user' ? 'whitespace-pre-wrap zb-acc-bg text-white' : 'zb-markdown bg-slate-100 text-slate-800'
-                      }`}
-                    >
+                  <div key={i} className={`zb-xm-turn ${m.role === 'user' ? 'is-me' : 'is-bot'}`}>
+                    <div className={m.role === 'user' ? 'zb-xm-bubble' : 'zb-xm-answer zb-markdown'}>
                       {m.role === 'user' ? m.content : (
                         <ReactMarkdown
                           remarkPlugins={[remarkGfm]}
                           components={{
                             table: (props) => (
-                              <div className="my-2 overflow-x-auto">
-                                <table className="w-full border-collapse zb-text-table" {...props} />
+                              <div className="zb-xm-tablewrap">
+                                <table {...props} />
                               </div>
                             ),
-                            th: (props) => <th className="border border-slate-300 bg-slate-200 px-2 py-1 text-left" {...props} />,
-                            td: (props) => <td className="border border-slate-300 px-2 py-1 align-top" {...props} />,
-                            code: (props) => <code className="rounded bg-slate-200 px-1 py-0.5 zb-text-code font-mono" {...props} />,
-                            p: (props) => <p className="my-1" {...props} />,
-                            ul: (props) => <ul className="my-1 list-disc pl-5" {...props} />,
-                            ol: (props) => <ol className="my-1 list-decimal pl-5" {...props} />
+                            th: (props) => <th {...props} />,
+                            td: (props) => <td {...props} />,
+                            code: (props) => <code className="zb-xm-code" {...props} />,
+                            p: (props) => <p {...props} />,
+                            ul: (props) => <ul {...props} />,
+                            ol: (props) => <ol {...props} />
                           }}
                         >
                           {m.content}
@@ -299,45 +346,88 @@ export default function Xiaoma() {
                   </div>
                 ))}
                 {tools.length > 0 ? (
-                  <div className="flex flex-wrap gap-1">
-                    {tools.map((t) => (
-                      <Tag key={t.id} color={t.status === 'running' ? 'processing' : t.status === 'error' ? 'red' : 'green'}>
-                        {t.status === 'running' ? `正在调用 ${t.tool}…` : `${t.tool} ${t.http ?? ''}`}
-                      </Tag>
-                    ))}
+                  <div className="zb-xm-run">
+                    <div className="zb-xm-run__head">
+                      <span className={`zb-xm-dot ${tools.some((t) => t.status === 'running') ? 'is-run' : tools.some((t) => t.status === 'error') ? 'is-err' : 'is-ok'}`} />
+                      <span className="zb-xm-run__title">
+                        {tools.some((t) => t.status === 'running')
+                          ? '正在调用工具'
+                          : tools.some((t) => t.status === 'error')
+                            ? `调用了 ${tools.length} 个工具，${tools.filter((t) => t.status === 'error').length} 个失败`
+                            : `调用了 ${tools.length} 个工具`}
+                      </span>
+                      <span className="zb-xm-run__sum">
+                        {(() => {
+                          const done = tools.filter((t) => t.t1);
+                          if (!done.length) return '计时中';
+                          const ms = done.reduce((a, t) => a + (t.t1! - t.t0), 0);
+                          return `${done.length} 步 · ${(ms / 1000).toFixed(1)}s`;
+                        })()}
+                      </span>
+                    </div>
+                    <ol className="zb-xm-steps">
+                      {tools.map((t) => (
+                        <li key={t.id} className={`zb-xm-step is-${t.status}`}>
+                          <span className="zb-xm-dot" />
+                          <code className="zb-xm-step__name">{t.tool}</code>
+                          <span className="zb-xm-step__meta">
+                            {t.http != null ? `HTTP ${t.http}` : t.status === 'running' ? '进行中' : ''}
+                            {t.t1 ? ` · ${((t.t1 - t.t0) / 1000).toFixed(1)}s` : ''}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
                   </div>
                 ) : null}
-                {busy ? <Spin size="small" /> : null}
+                {busy ? (
+                  <div className="zb-xm-thinking">
+                    <span className="zb-xm-dot is-run" />
+                    小马在想，读到哪说到哪
+                  </div>
+                ) : null}
               </div>
             )}
           </div>
           )}
           {!showHistory && (
-            <>
-          <div className="mb-2 flex items-center gap-2 zb-text-micro text-slate-500">
-            <Switch size="small" checked={allowWrite} onChange={setAllowWrite} />
-            允许写（仅提议，执行仍需人工审批）
-            {allowWrite ? <Tag color="orange">写模式</Tag> : null}
-          </div>
-          <div className="mt-3 flex items-end gap-2 border-t border-slate-200 pt-3">
-            <Input.TextArea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={sessionId ? `接着会话 #${sessionId} 说…` : '例如：这个集群现在有哪些 pod？'}
-              autoSize={{ minRows: 1, maxRows: 4 }}
-              onPressEnter={(e) => {
-                if (!e.shiftKey) {
-                  e.preventDefault();
-                  void send();
-                }
-              }}
-            />
-            <Button type="primary" icon={<SendOutlined />} loading={busy} onClick={() => void send()} />
-          </div>
-          <div className="mt-2 zb-text-micro text-slate-400">
-            <Badge status="processing" /> 每次工具调用都会写入审计；写操作需要你在审批中心批准
-          </div>
-            </>
+            <div className="zb-xm-composer">
+              <div className="zb-xm-composer__box">
+                <Input.TextArea
+                  className="zb-xm-input"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={sessionId ? `接着会话 #${sessionId} 说…` : '输入问题，Enter 发送，Shift+Enter 换行'}
+                  autoSize={{ minRows: 1, maxRows: 5 }}
+                  onPressEnter={(e) => {
+                    if (!e.shiftKey) {
+                      e.preventDefault();
+                      void send();
+                    }
+                  }}
+                />
+                {busy ? (
+                  <Button className="zb-xm-send is-stop" icon={<StopOutlined />} onClick={stop}>
+                    停止
+                  </Button>
+                ) : (
+                  <Button
+                    type="primary"
+                    className="zb-xm-send"
+                    icon={<SendOutlined />}
+                    disabled={!input.trim()}
+                    onClick={() => void send()}
+                  />
+                )}
+              </div>
+              <div className="zb-xm-composer__foot">
+                <label className="zb-xm-write">
+                  <Switch size="small" checked={allowWrite} onChange={setAllowWrite} />
+                  <span>允许写</span>
+                  <em className={allowWrite ? 'is-on' : ''}>{allowWrite ? '开' : '关'}</em>
+                </label>
+                <span className="zb-xm-note">批准在审批中心 · 全程留审计</span>
+              </div>
+            </div>
           )}
         </div>
       </Drawer>
