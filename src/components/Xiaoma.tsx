@@ -276,7 +276,8 @@ export default function Xiaoma() {
       const res = await fetch('/assistant/resume', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
-        body: JSON.stringify({ session_id: sid, approval_ids: ids })
+        body: JSON.stringify({ session_id: sid, approval_ids: ids,
+          page_ctx: { path: window.location.pathname } })
       });
       if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
       const reader = res.body.getReader();
