@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import {
-  ProTable, ModalForm, ProFormText, ProFormTextArea, ProFormSwitch,
+  ProTable, ModalForm, ProFormText, ProFormTextArea, ProFormSwitch, ProFormDependency, ProForm,
   type ActionType, type ProColumns
 } from '@ant-design/pro-components';
 import { Button, Tag, message, Drawer, Input, Space, Tooltip, Popconfirm } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
+import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined,
@@ -186,18 +187,46 @@ export default function PublishContainerK8s() {
           }
         }}
       >
-        <ProFormText name="name" label="集群名称" rules={[{ required: true }]} placeholder="请输入集群名称" />
-        <ProFormText name="api_server" label="API Server 地址" rules={[{ required: true }]} placeholder="https://k8s-api:6443" />
-        <ProFormText name="namespace" label="默认命名空间" placeholder="default" />
-        <ProFormText.Password name="token" label="认证 Token" placeholder="Bearer Token (K8s 1.24+)" />
+        <ProForm.Group>
+          <ProFormText name="name" label="集群名称" rules={[{ required: true }]} placeholder="请输入集群名称" width="md" />
+          <ProFormText name="api_server" label="API Server 地址" rules={[{ required: true }]} width="md"
+            placeholder="https://k8s-api:6443"
+            tooltip="必须能从平台所在网络访问；内网地址要先打通网络" />
+        </ProForm.Group>
+        <ProForm.Group>
+          <ProFormText name="namespace" label="默认命名空间" placeholder="default" width="md"
+            tooltip="部署任务留空时用这个命名空间" />
+          <ProFormText.Password name="token" label="认证 Token" width="md" placeholder="Bearer Token (K8s 1.24+)"
+            tooltip="与证书二选一；建议用只授权目标命名空间的 ServiceAccount" />
+        </ProForm.Group>
         <ProFormTextArea name="ca_cert" label="CA 证书" fieldProps={{ rows: 4, placeholder: '-----BEGIN CERTIFICATE-----\n...' }} />
         <ProFormTextArea name="client_cert" label="客户端证书" fieldProps={{ rows: 4, placeholder: '-----BEGIN CERTIFICATE-----\n...' }} />
         <ProFormTextArea name="client_key" label="客户端私钥" fieldProps={{ rows: 4, placeholder: '-----BEGIN RSA PRIVATE KEY-----\n...' }} />
-        <ProFormSwitch name="skip_verify" label="跳过证书验证" />
-        <ProFormText name="vendor" label="云厂商" placeholder="aliyun / aws / azure / gcp" />
-        <ProFormText name="environment" label="所属环境" placeholder="dev / test / prod" />
-        <ProFormSwitch name="enabled" label="启用" />
+        <ProFormSwitch name="skip_verify" label="跳过证书验证"
+          tooltip="开启后不校验证书链，存在中间人风险；仅本地或自签环境使用" />
+        <ProForm.Group>
+          <ProFormText name="vendor" label="云厂商" placeholder="aliyun / aws / azure / gcp" width="md" />
+          <ProFormText name="environment" label="所属环境" placeholder="dev / test / prod" width="md" />
+        </ProForm.Group>
+        <ProFormSwitch name="enabled" label="启用" tooltip="停用后该集群不再出现在部署任务的可选列表里" />
         <ProFormText name="description" label="描述" placeholder="请输入描述" />
+        <ProFormDependency name={['name', 'api_server', 'namespace', 'token', 'ca_cert', 'skip_verify', 'environment', 'enabled']}>
+          {(v) => (
+            <PreflightCard
+              rows={[
+                { label: '集群名称', ok: Boolean(v.name), value: v.name },
+                { label: 'API Server', ok: Boolean(v.api_server), value: v.api_server },
+                { label: '认证方式', ok: Boolean(v.token || v.ca_cert),
+                  value: v.token ? 'Bearer Token' : v.ca_cert ? 'CA 证书' : undefined },
+                { label: '命名空间', ok: true, blocking: false, value: v.namespace || 'default' },
+                { label: '证书校验', ok: true, blocking: false,
+                  value: v.skip_verify ? '已跳过校验，存在中间人风险' : '正常校验证书' },
+                { label: '环境 / 启用', ok: true, blocking: false,
+                  value: `${v.environment || '未标注环境'}${v.enabled === false ? ' · 已停用' : ''}` },
+              ]}
+            />
+          )}
+        </ProFormDependency>
       </ModalForm>
 
       {/* Pod 列表抽屉 */}

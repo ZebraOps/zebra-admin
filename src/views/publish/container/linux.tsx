@@ -1,11 +1,8 @@
 import { useRef, useState } from 'react';
-import {
-  ProTable, ModalForm, ProFormText, ProFormDigit, ProFormSelect,
-  ProFormTextArea, ProFormSwitch,
-  type ActionType, type ProColumns
-} from '@ant-design/pro-components';
+import {ProTable, ModalForm, ProFormText, ProFormDigit, ProFormSelect, ProFormTextArea, ProFormSwitch, type ActionType, type ProColumns, ProFormDependency, ProForm} from '@ant-design/pro-components';
 import { Button, Tag, message, Drawer, Tooltip, Space, Modal, Input, Popconfirm } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
+import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined,
@@ -233,9 +230,11 @@ export default function PublishContainerLinux() {
         }}
       >
         <ProFormText name="name" label="主机名称" rules={[{ required: true }]} placeholder="请输入主机名称" />
-        <ProFormText name="host" label="IP 地址 / 主机名" rules={[{ required: true }]} placeholder="192.168.1.100" />
+        <ProFormText name="host" label="IP 地址 / 主机名" rules={[{ required: true }]} placeholder="192.168.1.100" width="md"
+          tooltip="平台从这个地址走 SSH；内网地址要先打通网络" />
         <ProFormDigit name="port" label="SSH 端口" min={1} max={65535} placeholder="22" fieldProps={{ precision: 0 }} />
-        <ProFormText name="username" label="用户名" rules={[{ required: true }]} placeholder="root" />
+        <ProFormText name="username" label="用户名" rules={[{ required: true }]} placeholder="root" width="md"
+          tooltip="建议用有 sudo 权限的普通账号，不要直接用 root" />
         <ProFormSelect
           name="auth_type" label="认证方式" rules={[{ required: true }]} placeholder="请选择认证方式"
           options={[{ label: '密码', value: 'password' }, { label: 'SSH 密钥', value: 'key' }]}
@@ -243,8 +242,29 @@ export default function PublishContainerLinux() {
         />
         {authType === 'password' && <ProFormText.Password name="password" label="密码" placeholder="请输入密码" />}
         {authType === 'key' && <ProFormTextArea name="private_key" label="SSH 私钥" fieldProps={{ rows: 6, placeholder: '-----BEGIN RSA PRIVATE KEY-----\n...' }} />}
-        <ProFormSwitch name="is_active" label="激活状态" />
+        <ProFormSwitch name="is_active" label="激活状态" tooltip="停用后不出现在部署任务的可选主机里" />
         <ProFormText name="description" label="描述" placeholder="请输入描述" />
+        <ProFormDependency name={['name', 'host', 'port', 'username', 'auth_type', 'password', 'private_key', 'is_active']}>
+          {(v) => (
+            <PreflightCard
+              rows={[
+                { label: '主机名称', ok: Boolean(v.name), value: v.name },
+                { label: '地址', ok: Boolean(v.host), value: v.host ? `${v.host}:${v.port || 22}` : undefined },
+                { label: '登录用户', ok: Boolean(v.username), value: v.username },
+                {
+                  label: '认证方式',
+                  ok: v.auth_type === 'key' ? Boolean(v.private_key) : Boolean(v.password),
+                  value: v.auth_type === 'key'
+                    ? (v.private_key ? 'SSH 私钥（已填）' : 'SSH 私钥（未填）')
+                    : v.auth_type === 'password'
+                      ? (v.password ? '密码（已填）' : '密码（未填）')
+                      : undefined,
+                },
+                { label: '激活', ok: true, blocking: false, value: v.is_active === false ? '已停用' : '启用中' },
+              ]}
+            />
+          )}
+        </ProFormDependency>
       </ModalForm>
 
       {/* 容器列表抽屉 */}

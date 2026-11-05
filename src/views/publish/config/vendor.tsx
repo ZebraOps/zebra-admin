@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { ProTable, ModalForm, ProFormText, ProFormSelect, type ActionType, type ProColumns } from '@ant-design/pro-components';
+import {ProTable, ModalForm, ProFormText, ProFormSelect, type ActionType, type ProColumns, ProFormDependency, ProForm} from '@ant-design/pro-components';
 import { Button, Tag, message, Popconfirm } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
+import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
@@ -87,11 +88,30 @@ export default function PublishConfigVendor() {
           options={[{ label: '阿里云 (Aliyun)', value: 'aliyun' }, { label: '亚马逊云 (AWS)', value: 'aws' }, { label: '微软云 (Azure)', value: 'azure' }, { label: '谷歌云 (GCP)', value: 'gcp' }]} />
         <ProFormText name="region" label="默认区域" placeholder="cn-hangzhou" />
         <ProFormText name="access_key" label="Access Key" placeholder="请输入 Access Key" />
-        <ProFormText.Password name="secret_key" label="Secret Key" placeholder="请输入 Secret Key" />
+        <ProFormText.Password name="secret_key" label="Secret Key" placeholder="请输入 Secret Key"
+          tooltip="加密存储；建议用只授权目标资源的子账号密钥" />
         <ProFormText name="endpoint" label="API Endpoint" placeholder="请输入 API Endpoint" />
         <ProFormSelect name="status" label="状态" placeholder="请选择状态"
           options={[{ label: '激活', value: 'active' }, { label: '停用', value: 'inactive' }]} initialValue="active" />
         <ProFormText name="description" label="描述" placeholder="请输入描述" />
+        <ProFormDependency name={['name', 'provider', 'region', 'access_key', 'secret_key', 'endpoint']}>
+          {(v) => (
+            <PreflightCard
+              rows={[
+                { label: '名称', ok: Boolean(v.name), value: v.name },
+                { label: '提供商', ok: Boolean(v.provider), value: v.provider },
+                { label: '区域', ok: true, blocking: false, value: v.region || '未指定默认区域' },
+                {
+                  label: '访问凭据',
+                  ok: Boolean(v.access_key && v.secret_key),
+                  blocking: false,
+                  value: v.access_key ? `${String(v.access_key).slice(0, 6)}…（Secret 已填）` : '未填写，同步资源会失败',
+                },
+                { label: 'Endpoint', ok: true, blocking: false, value: v.endpoint || '用云厂商默认地址' },
+              ]}
+            />
+          )}
+        </ProFormDependency>
       </ModalForm>
     </>
   );

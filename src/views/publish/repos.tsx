@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ProTable, ModalForm, ProFormText, ProFormSelect, ProFormTreeSelect,
+  ProTable, ModalForm, ProFormText, ProFormSelect, ProFormTreeSelect, ProFormDependency, ProForm,
   type ActionType, type ProColumns
 } from '@ant-design/pro-components';
 import { Button, Tag, message, Drawer, Space, Modal, Popconfirm } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
+import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined, LinkOutlined,
@@ -248,16 +249,26 @@ export default function PublishRepos() {
           }
         }}
       >
-        <ProFormText name="c_name" label="中文名称" rules={[{ required: true }]} placeholder="请输入中文名称" />
-        <ProFormText name="e_name" label="英文名称" rules={[{ required: true }]} placeholder="请输入英文名称" />
-        <ProFormText name="repo_url" label="仓库HTTP地址" placeholder="https://github.com/org/repo.git" />
-        <ProFormText name="repo_ssh_url" label="仓库SSH地址" placeholder="git@github.com:org/repo.git" />
-        <ProFormSelect
-          name="platform" label="部署平台"
-          options={[{ label: 'K8s', value: 'k8s' }, { label: 'Linux', value: 'linux' }]}
-          initialValue="k8s"
-        />
-        <ProFormSelect name="repo_language" label="开发语言" options={languageOptions} showSearch placeholder="请选择开发语言" fieldProps={{ optionFilterProp: 'label' }} />
+        <ProForm.Group>
+          <ProFormText name="c_name" label="中文名称" rules={[{ required: true }]} placeholder="请输入中文名称" width="md" />
+          <ProFormText name="e_name" label="英文名称" rules={[{ required: true }]} placeholder="请输入英文名称" width="md"
+            tooltip="用于生成任务名与镜像前缀，创建后改动会影响已有流水线" />
+        </ProForm.Group>
+        <ProFormText name="repo_url" label="仓库 HTTP 地址" placeholder="https://github.com/org/repo.git"
+          tooltip="平台按这个地址拉代码；填错会导致构建阶段 clone 失败" />
+        <ProFormText name="repo_ssh_url" label="仓库 SSH 地址" placeholder="git@github.com:org/repo.git"
+          tooltip="私有仓库走 SSH 时需要，且要先把公钥加到代码托管平台" />
+        <ProForm.Group>
+          <ProFormSelect
+            name="platform" label="部署平台" width="md"
+            options={[{ label: 'K8s', value: 'k8s' }, { label: 'Linux', value: 'linux' }]}
+            initialValue="k8s"
+            tooltip="决定部署时生成 k8s 资源还是走 Linux 主机脚本"
+          />
+          <ProFormSelect name="repo_language" label="开发语言" options={languageOptions} showSearch width="md"
+            placeholder="请选择开发语言" fieldProps={{ optionFilterProp: 'label' }}
+            tooltip="决定默认构建模板用哪种编译方式" />
+        </ProForm.Group>
         <ProFormText name="repo_manager" label="负责人" placeholder="请输入负责人" />
         <ProFormTreeSelect
           name="repo_department" label="归属部门"
@@ -271,6 +282,25 @@ export default function PublishRepos() {
           }}
         />
         <ProFormText name="repo_desc" label="描述" placeholder="请输入描述" />
+        <ProFormDependency name={['c_name', 'e_name', 'repo_url', 'repo_ssh_url', 'repo_language', 'platform', 'repo_manager']}>
+          {(v) => (
+            <PreflightCard
+              rows={[
+                { label: '中文名称', ok: Boolean(v.c_name), value: v.c_name },
+                { label: '英文名称', ok: Boolean(v.e_name), value: v.e_name },
+                { label: '拉取地址', ok: Boolean(v.repo_url || v.repo_ssh_url), value: v.repo_url || v.repo_ssh_url },
+                { label: '部署平台', ok: Boolean(v.platform), value: v.platform === 'k8s' ? 'K8s' : v.platform === 'linux' ? 'Linux 主机' : undefined },
+                { label: '开发语言', ok: Boolean(v.repo_language), value: languageOptions.find((o) => o.value === v.repo_language)?.label },
+                {
+                  label: '负责人 / 部门',
+                  ok: true,
+                  blocking: false,
+                  value: v.repo_manager || '未指定，出问题不好找人',
+                },
+              ]}
+            />
+          )}
+        </ProFormDependency>
       </ModalForm>
 
       {/* 关联模板抽屉 */}

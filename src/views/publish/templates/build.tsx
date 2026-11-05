@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ProTable, ModalForm, ProFormText, ProFormTextArea, ProFormSelect,
+  ProTable, ModalForm, ProFormText, ProFormTextArea, ProFormSelect, ProFormDependency, ProForm,
   type ActionType, type ProColumns
 } from '@ant-design/pro-components';
 import { Button, message, Drawer, Tag, Popconfirm } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
+import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined, HistoryOutlined,
@@ -184,9 +185,30 @@ export default function PublishTemplatesBuild() {
           name="language" label="开发语言" rules={[{ required: true }]} placeholder="请选择开发语言"
           options={languageOptions} showSearch fieldProps={{ optionFilterProp: 'label' }}
         />
-        <ProFormText name="creator" label="创建人" placeholder="请输入创建人" />
-        <ProFormTextArea name="dockerfile" label="Dockerfile" fieldProps={{ rows: 8, placeholder: 'FROM golang:1.25-alpine\nWORKDIR /app\nCOPY . .\nRUN go build -o main .\nCMD ["/app/main"]' }} />
+        <ProFormText name="creator" label="创建人" placeholder="请输入创建人" width="md" />
+        <ProFormTextArea name="dockerfile" label="Dockerfile"
+          tooltip="留空则用基础镜像直接构建；填了就以这里为准"
+          fieldProps={{ rows: 8, placeholder: 'FROM golang:1.25-alpine\nWORKDIR /app\nCOPY . .\nRUN go build -o main .\nCMD ["/app/main"]' }} />
         <ProFormTextArea name="pipeline" label="Pipeline (Jenkinsfile)" fieldProps={{ rows: 8, placeholder: 'pipeline {\n  agent any\n  stages {\n    stage("Build") { steps { sh "make build" } }\n  }\n}' }} />
+        <ProFormDependency name={['name', 'language', 'dockerfile', 'pipeline']}>
+          {(v) => (
+            <PreflightCard
+              rows={[
+                { label: '模板名称', ok: Boolean(v.name), value: v.name },
+                { label: '开发语言', ok: Boolean(v.language), value: languageOptions.find((o) => o.value === v.language)?.label },
+                {
+                  label: '构建内容',
+                  ok: Boolean((v.dockerfile || '').trim() || (v.pipeline || '').trim()),
+                  value: (v.dockerfile || '').trim() ? 'Dockerfile' : (v.pipeline || '').trim() ? 'Jenkinsfile' : undefined,
+                },
+                { label: 'Dockerfile', ok: true, blocking: false,
+                  value: (v.dockerfile || '').trim() ? `${(v.dockerfile || '').trim().split(String.fromCharCode(10)).length} 行` : '未填写' },
+                { label: 'Jenkinsfile', ok: true, blocking: false,
+                  value: (v.pipeline || '').trim() ? `${(v.pipeline || '').trim().split(String.fromCharCode(10)).length} 行` : '未填写' },
+              ]}
+            />
+          )}
+        </ProFormDependency>
       </ModalForm>
 
       <Drawer

@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  ProTable, ModalForm, ProFormText, ProFormTextArea, ProFormSelect,
-  type ActionType, type ProColumns
-} from '@ant-design/pro-components';
+import {ProTable, ModalForm, ProFormText, ProFormTextArea, ProFormSelect, type ActionType, type ProColumns, ProFormDependency, ProForm} from '@ant-design/pro-components';
 import { Button, Tag, message, Drawer, Modal, Space, Popconfirm } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
+import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined, HistoryOutlined, LinkOutlined,
@@ -271,14 +269,32 @@ export default function PublishTemplatesDeployment() {
             { label: 'Docker Compose', value: 'docker' },
           ]}
         />
-        <ProFormText name="version" label="版本" placeholder="1.0" />
+        <ProFormText name="version" label="版本" placeholder="1.0" width="md"
+          tooltip="仅用于区分同名模板，不影响部署行为" />
         <ProFormSelect
           name="status" label="状态" placeholder="请选择状态"
           options={[{ label: '激活', value: 'active' }, { label: '停用', value: 'inactive' }]}
           initialValue="active"
         />
-        <ProFormTextArea name="content" label="模板内容 (YAML/JSON)" fieldProps={{ rows: 10, placeholder: '请输入模板内容' }} />
+        <ProFormTextArea name="content" label="模板内容 (YAML/JSON)" tooltip="保存时后端会做一次语法校验"
+          fieldProps={{ rows: 10, placeholder: '请输入模板内容' }} />
         <ProFormText name="description" label="描述" placeholder="请输入描述" />
+        <ProFormDependency name={['name', 'display_name', 'version', 'content']}>
+          {(v) => (
+            <PreflightCard
+              rows={[
+                { label: '模板名称', ok: Boolean(v.name), value: v.name },
+                { label: '显示名称', ok: true, blocking: false, value: v.display_name || '未填写，列表里显示名称' },
+                { label: '版本', ok: true, blocking: false, value: v.version || '未标注' },
+                {
+                  label: '模板内容',
+                  ok: Boolean((v.content || '').trim()),
+                  value: (v.content || '').trim() ? `${(v.content || '').trim().length} 字符` : undefined,
+                },
+              ]}
+            />
+          )}
+        </ProFormDependency>
       </ModalForm>
 
       {/* 历史抽屉 */}

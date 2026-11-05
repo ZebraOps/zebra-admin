@@ -94,6 +94,7 @@ export default function PublishConfigEnv() {
       >
         <ProFormText name="name" label="名称" rules={[{ required: true }]} placeholder="请输入环境名称" />
         <ProFormSelect name="type" label="环境类型" rules={[{ required: true }]} placeholder="请选择环境类型"
+          tooltip="类型决定图标与排序分组，不改变部署行为"
           options={[{ label: '开发 (dev)', value: 'dev' }, { label: '测试 (test)', value: 'test' }, { label: '生产 (prod)', value: 'prod' }]} />
         <ProFormSelect name="status" label="状态" placeholder="请选择状态"
           options={[{ label: '激活', value: 'active' }, { label: '停用', value: 'inactive' }]} initialValue="active" />

@@ -51,7 +51,7 @@
   --zb-border: rgba(0, 0, 0, 0.08);
   --zb-text-1: #0a0a0a;
   --zb-text-2: #525252;
-  --zb-text-3: #a3a3a3;
+  --zb-text-3: #737373;   /* 原 #a3a3a3 在白底只有 2.52:1，说明文字看不清 */
   --zb-sider-bg: #fafafa;
   --zb-sider-item-hover: color-mix(in srgb, var(--zb-accent) 5%, transparent);
   --zb-sider-item-active: color-mix(in srgb, var(--zb-accent) 8%, transparent);
@@ -78,12 +78,12 @@
   --zb-bg:       #09090b;
   --zb-surface:  #0f0f11;
   --zb-surface2: #141416;
-  --zb-border:   rgba(255, 255, 255, 0.06);
+  --zb-border:   rgba(255, 255, 255, 0.10);
 
   /* Text — high contrast */
   --zb-text-1: #fafafa;
-  --zb-text-2: #71717a;
-  --zb-text-3: #3f3f46;
+  --zb-text-2: #a1a1aa;   /* 原 #71717a 只有 3.96:1 */
+  --zb-text-3: #8b8b93;   /* 原 #3f3f46 只有 1.83:1，暗色下说明文字几乎看不见 */
 
   /* Sidebar — pitch */
   --zb-sider-bg:          #0c0c0e;

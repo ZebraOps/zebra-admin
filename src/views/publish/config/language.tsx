@@ -91,9 +91,11 @@ export default function PublishConfigLanguage() {
           } catch (e: any) { if (!isHandledError(e)) message.error('保存失败'); return false; }
         }}
       >
-        <ProFormText name="name" label="语言名称" rules={[{ required: true }]} placeholder="Go / Java / Python..." />
+        <ProFormText name="name" label="语言名称" rules={[{ required: true }]} placeholder="Go / Java / Python..." width="md"
+          tooltip="与仓库里填的值一致才能匹配到模板" />
         <ProFormText name="display_name" label="显示名称" placeholder="Golang / Java / Python 3" />
-        <ProFormText name="icon" label="图标" placeholder="mdi:language-go / mdi:language-java" />
+        <ProFormText name="icon" label="图标" placeholder="mdi:language-go / mdi:language-java"
+          tooltip="Iconify 图标名，填错不报错只是不显示" />
         <ProFormDigit name="sort_order" label="排序" min={0} fieldProps={{ precision: 0 }} />
         <ProFormSelect name="status" label="状态" placeholder="请选择状态"
           options={[{ label: '激活', value: 'active' }, { label: '停用', value: 'inactive' }]} />

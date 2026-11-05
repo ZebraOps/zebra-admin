@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { ProTable, ModalForm, ProFormText, type ActionType, type ProColumns } from '@ant-design/pro-components';
+import {ProTable, ModalForm, ProFormText, type ActionType, type ProColumns, ProFormDependency, ProForm} from '@ant-design/pro-components';
 import { Button, message, Popconfirm } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
+import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
@@ -78,10 +79,28 @@ export default function PublishConfigRegistry() {
         }}
       >
         <ProFormText name="name" label="名称" rules={[{ required: true }]} placeholder="请输入仓库名称" />
-        <ProFormText name="url" label="仓库地址" rules={[{ required: true }]} placeholder="请输入仓库地址" />
+        <ProFormText name="url" label="仓库地址" rules={[{ required: true }]} placeholder="请输入仓库地址"
+          tooltip="不带协议头也可以，例如 harbor.example.com/library" />
         <ProFormText name="username" label="用户名" placeholder="请输入用户名" />
-        <ProFormText.Password name="password" label="密码" placeholder="请输入密码" />
+        <ProFormText.Password name="password" label="密码" placeholder="请输入密码"
+          tooltip="加密存储，保存后界面上不再回显" />
         <ProFormText name="description" label="描述" placeholder="请输入描述" />
+        <ProFormDependency name={['name', 'url', 'username', 'password']}>
+          {(v) => (
+            <PreflightCard
+              rows={[
+                { label: '仓库名称', ok: Boolean(v.name), value: v.name },
+                { label: '仓库地址', ok: Boolean(v.url), value: v.url },
+                {
+                  label: '推送凭据',
+                  ok: Boolean(v.username && v.password),
+                  blocking: false,
+                  value: v.username && v.password ? `${v.username} / 已填写密码` : '未填写，推送私有镜像会失败',
+                },
+              ]}
+            />
+          )}
+        </ProFormDependency>
       </ModalForm>
     </>
   );
