@@ -2,6 +2,7 @@ import { useRef, useState, useEffect } from 'react';
 import { ProTable, ProForm, ProFormText, ProFormSelect, ProFormTreeSelect, type ActionType, type ProColumns, ProFormDependency, type ProFormInstance } from '@ant-design/pro-components';
 import multiavatar from '@multiavatar/multiavatar';
 import { Button, Popconfirm, Tag, Space, Row, Col, message, Modal, Input } from 'antd';
+import PreflightCard from '@/components/PreflightCard';
 import CountdownButton from '@/components/CountdownButton';
 import { isHandledError } from '@/service/request';
 import { PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined } from '@ant-design/icons';
@@ -159,7 +160,7 @@ export default function OrgUsers() {
       >
         <ProForm<UserForm>
           formRef={formRef}
-          submitter={{ resetButtonProps: false, submitButtonProps: { loading: submitLoading, style: { float: 'right' } }, render: (_, dom) => <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><Button onClick={() => setModalOpen(false)}>取消</Button>{dom}</div> }}
+          submitter={{ resetButtonProps: false, submitButtonProps: { loading: submitLoading, style: { float: 'right' } }, render: (_, dom) => <div className="zb-form-actions"><Button onClick={() => setModalOpen(false)}>取消</Button>{dom}</div> }}
           onFinish={async (values) => {
             setSubmitLoading(true);
             try {
@@ -199,16 +200,20 @@ export default function OrgUsers() {
             </Button>
           </Space.Compact>
           <Row gutter={16}>
-            <Col span={12}><ProFormText name="username" label="用户名" rules={[{ required: true }]} disabled={!!editRecord} /></Col>
+            <Col span={12}><ProFormText name="username" label="用户名" rules={[{ required: true }]} disabled={!!editRecord}
+              tooltip="登录用，创建后不可修改；同名会被后端拒绝" /></Col>
             <Col span={12}><ProFormText name="nickname" label="姓名" /></Col>
           </Row>
-          {!editRecord && <ProFormText.Password name="password" label="密码" rules={[{ required: true }]} />}
+          {!editRecord && <ProFormText.Password name="password" label="密码" rules={[{ required: true }]}
+            tooltip="建议 12 位以上；保存后只有本人能重置" />}
           <Row gutter={16}>
             <Col span={12}><ProFormText name="email" label="邮箱" /></Col>
             <Col span={12}><ProFormText name="tel" label="手机号" /></Col>
           </Row>
           <Row gutter={16}>
-            <Col span={12}><ProFormSelect name="superuser" label="角色类型" options={[{ label: '超级管理员', value: '0' }, { label: '普通用户', value: '10' }]} /></Col>
+            <Col span={12}><ProFormSelect name="superuser" label="角色类型"
+              options={[{ label: '超级管理员', value: '0' }, { label: '普通用户', value: '10' }]}
+              tooltip="超级管理员不受角色权限限制，只应给运维负责人" /></Col>
             <Col span={12}><ProFormSelect name="status" label="状态" options={[{ label: '启用', value: '0' }, { label: '禁用', value: '1' }]} /></Col>
           </Row>
           <ProFormTreeSelect
@@ -223,6 +228,19 @@ export default function OrgUsers() {
               treeNodeFilterProp: 'title',
             }}
           />
+          <ProFormDependency name={['username', 'nickname', 'password', 'email', 'tel', 'superuser', 'department']}>
+            {(v) => (
+              <PreflightCard
+                rows={[
+                  { label: '用户名', ok: Boolean(v.username), value: v.username },
+                  { label: '姓名 / 联系方式', ok: true, blocking: false, value: v.nickname || v.email || v.tel || '未填写，找人时不方便' },
+                  { label: '初始密码', ok: Boolean(editRecord) || Boolean(v.password), value: editRecord ? '编辑不改密码' : v.password ? '已设置' : undefined },
+                  { label: '角色类型', ok: Boolean(v.superuser), value: v.superuser === '0' ? '超级管理员（不受权限限制）' : v.superuser === '10' ? '普通用户（受角色权限限制）' : undefined },
+                  { label: '部门', ok: Boolean(v.department), blocking: false, value: v.department || '未指定' },
+                ]}
+              />
+            )}
+          </ProFormDependency>
         </ProForm>
       </Modal>
     </>

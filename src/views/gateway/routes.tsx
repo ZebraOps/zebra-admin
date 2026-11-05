@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
-import { ProTable, ModalForm, ProFormText, type ActionType, type ProColumns } from '@ant-design/pro-components';
+import {ProTable, ModalForm, ProFormText, type ActionType, type ProColumns, ProFormDependency} from '@ant-design/pro-components';
 import { Button, Popconfirm, Switch, Tag, Row, Col, message } from 'antd';
+import PreflightCard from '@/components/PreflightCard';
 import CountdownButton from '@/components/CountdownButton';
 import { isHandledError } from '@/service/request';
 import { PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined } from '@ant-design/icons';
@@ -118,13 +119,27 @@ export default function GatewayRoutes() {
         }}
       >
         <Row gutter={16}>
-          <Col span={12}><ProFormText name="prefix" label="路径前缀" placeholder="如 /rbac" rules={[{ required: true }]} /></Col>
-          <Col span={12}><ProFormText name="target" label="目标地址" placeholder="如 http://192.168.30.198:4122" rules={[{ required: true }]} /></Col>
+          <Col span={12}><ProFormText name="prefix" label="路径前缀" placeholder="如 /rbac" rules={[{ required: true }]}
+              tooltip="按前缀匹配；越长的前缀优先级越高" /></Col>
+          <Col span={12}><ProFormText name="target" label="目标地址" placeholder="如 http://192.168.30.198:4122" rules={[{ required: true }]}
+              tooltip="网关要能直接访问这个地址；填错的表现是 502" /></Col>
         </Row>
         <Row gutter={16}>
-          <Col span={12}><ProFormText name="rewrite" label="路径重写" placeholder="留空表示不改写" /></Col>
+          <Col span={12}><ProFormText name="rewrite" label="路径重写" placeholder="留空表示不改写"
+              tooltip="把前缀替换成这个值再转发，例如 /rbac → /api" /></Col>
           <Col span={12}><ProFormText name="description" label="描述" /></Col>
         </Row>
+        <ProFormDependency name={['prefix', 'target', 'rewrite']}>
+          {(v) => (
+            <PreflightCard
+              rows={[
+                { label: '路径前缀', ok: Boolean(v.prefix), value: v.prefix },
+                { label: '目标地址', ok: Boolean(v.target), value: v.target },
+                { label: '路径重写', ok: true, blocking: false, value: v.rewrite ? `${v.prefix || '前缀'} → ${v.rewrite}` : '不改写，原样转发' },
+              ]}
+            />
+          )}
+        </ProFormDependency>
       </ModalForm>
     </>
   );

@@ -1,6 +1,7 @@
 import { useRef, useState, useCallback } from 'react';
-import { ProTable, ModalForm, ProFormText, ProFormDigit, ProFormTreeSelect, ProFormRadio, type ActionType, type ProColumns } from '@ant-design/pro-components';
+import {ProTable, ModalForm, ProFormText, ProFormDigit, ProFormTreeSelect, ProFormRadio, type ActionType, type ProColumns, ProFormDependency} from '@ant-design/pro-components';
 import { Button, Popconfirm, Tag, message } from 'antd';
+import PreflightCard from '@/components/PreflightCard';
 import CountdownButton from '@/components/CountdownButton';
 import { isHandledError } from '@/service/request';
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
@@ -158,7 +159,8 @@ export default function OrgDept() {
           }
         }}
       >
-        <ProFormText name="org_name" label="组织名称" rules={[{ required: true, message: '请输入组织名称' }]} />
+        <ProFormText name="org_name" label="组织名称" rules={[{ required: true, message: '请输入组织名称' }]}
+          tooltip="同级下不允许重名；改名字不会影响已有成员" />
         {editRecord && <ProFormText name="org_code" label="组织编码" fieldProps={{ readOnly: true }} />}
         <ProFormTreeSelect
           name="parent_id" label="上级组织"
@@ -176,6 +178,18 @@ export default function OrgDept() {
           fieldProps={{ optionType: 'button', buttonStyle: 'solid' }}
         />
         <ProFormDigit name="order_num" label="排序号" fieldProps={{ precision: 0 }} />
+        <ProFormDependency name={['org_name', 'parent_id', 'org_type', 'order_num']}>
+          {(v) => (
+            <PreflightCard
+              rows={[
+                { label: '组织名称', ok: Boolean(v.org_name), value: v.org_name },
+                { label: '上级组织', ok: true, blocking: false, value: v.parent_id ? '已选上级' : '顶级组织' },
+                { label: '组织类型', ok: Boolean(v.org_type), value: v.org_type === 1 ? '公司' : v.org_type === 2 ? '部门' : v.org_type === 3 ? '团队' : undefined },
+                { label: '排序号', ok: true, blocking: false, value: v.order_num ?? 0 },
+              ]}
+            />
+          )}
+        </ProFormDependency>
       </ModalForm>
     </>
   );

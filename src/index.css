@@ -1877,3 +1877,24 @@ body.zb-resizing iframe { pointer-events: none; }
   background: var(--zb-surface);
   box-shadow: 0 -8px 12px -10px rgba(0, 0, 0, 0.18);
 }
+
+/* 带检查卡的弹窗统一限高 + body 内滚动：检查卡让内容变高，不限高就会把按钮顶出视口 */
+.ant-modal-body:has(.zb-check) {
+  max-height: min(62vh, 560px);
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+/* 弹窗内表单的操作栏贴底：内容再多，取消/提交也始终可见 */
+.zb-form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px 0 4px;
+  background: var(--zb-surface);
+  border-top: 1px solid var(--zb-border);
+}

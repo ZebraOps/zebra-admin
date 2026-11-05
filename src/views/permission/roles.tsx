@@ -1,6 +1,7 @@
 import { useRef, useState, useEffect } from 'react';
-import { ProTable, ModalForm, ProFormText, ProFormSelect, type ActionType, type ProColumns } from '@ant-design/pro-components';
+import {ProTable, ModalForm, ProFormText, ProFormSelect, type ActionType, type ProColumns, ProFormDependency} from '@ant-design/pro-components';
 import { Button, Popconfirm, Tag, message } from 'antd';
+import PreflightCard from '@/components/PreflightCard';
 import CountdownButton from '@/components/CountdownButton';
 import { isHandledError } from '@/service/request';
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
@@ -113,11 +114,23 @@ export default function PermissionRoles() {
           } catch (e: any) { if (!isHandledError(e)) message.error('保存失败'); return false; }
         }}
       >
-        <ProFormText name="role_name" label="角色名称" rules={[{ required: true }]} />
+        <ProFormText name="role_name" label="角色名称" rules={[{ required: true }]}
+          tooltip="名称会出现在授权记录与审计里，建议用业务含义命名" />
         <ProFormSelect name="group_id" label="分组" rules={[{ required: true }]}
           options={groups.map(g => ({ label: g.group_name, value: g.group_id }))} />
         <ProFormText name="role_desc" label="描述" />
         <ProFormSelect name="status" label="状态" options={[{ label: '启用', value: '0' }, { label: '禁用', value: '1' }]} />
+        <ProFormDependency name={['role_name', 'group_id', 'role_desc', 'status']}>
+          {(v) => (
+            <PreflightCard
+              rows={[
+                { label: '角色名称', ok: Boolean(v.role_name), value: v.role_name },
+                { label: '分组', ok: Boolean(v.group_id), value: groups.find((g) => g.group_id === v.group_id)?.group_name },
+                { label: '状态', ok: true, blocking: false, value: v.status === '1' ? '禁用' : '启用' },
+              ]}
+            />
+          )}
+        </ProFormDependency>
       </ModalForm>
     </>
   );
