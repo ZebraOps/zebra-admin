@@ -45,6 +45,12 @@ export default function PublishApplications() {
   const [buildTplOptions, setBuildTplOptions] = useState<{ label: string; value: number }[]>([]);
   const [deployTplOptions, setDeployTplOptions] = useState<{ label: string; value: number }[]>([]);
   const [repoOptions, setRepoOptions] = useState<{ label: string; value: number }[]>([]);
+  // 应用列表接口必须带 repo_id，不选仓库就是空表。只有一个仓库时自动选中，
+  // 否则用户打开页面只看到"还没有数据"，以为系统坏了。
+  const [repoFilter, setRepoFilter] = useState<number | undefined>(undefined);
+  useEffect(() => {
+    if (repoFilter === undefined && repoOptions.length === 1) setRepoFilter(repoOptions[0].value);
+  }, [repoOptions, repoFilter]);
 
   // 加载下拉数据
   const loadOptions = async () => {
@@ -174,8 +180,11 @@ export default function PublishApplications() {
         )}
         request={async (params) => {
           try {
-            if (!params.repo_id) return { data: [], success: true, total: 0 };
-            const res = await api.fetchApplications({ id: params.repo_id });
+            const effectiveRepo = params.repo_id ?? repoFilter;
+            if (!effectiveRepo) return { data: [], success: true, total: 0 };
+            // 接口要的是 repo_id；原来这里传的是 id，参数名不对 → 后端一直报 repo_id is required，
+            // 页面永远是空表（这也是「应用管理打开没数据」的真正原因）
+            const res = await api.fetchApplications({ repo_id: effectiveRepo });
             const list: Application[] = Array.isArray(res) ? (res as any) : ((res as any)?.records ?? []);
             const filtered = list.filter(a =>
               (!params.c_name || (a.c_name || '').includes(String(params.c_name))) &&
@@ -190,6 +199,8 @@ export default function PublishApplications() {
             {t('common.add', { defaultValue: '新增应用' })}
           </Button>
         ]}
+        // repoFilter 变化要触发重新请求，否则自动选中仓库后表格不会刷新
+        params={{ repo_id: repoFilter }}
         search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
 

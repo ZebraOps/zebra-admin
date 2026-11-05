@@ -1868,3 +1868,12 @@ body.zb-resizing iframe { pointer-events: none; }
 /* 空表格不该出现横向滚动条：scroll.x=max-content 在没有数据时会把容器撑出滚动条 */
 .ant-table-body:has(.ant-table-placeholder),
 .ant-table-content:has(.ant-table-placeholder) { overflow-x: hidden !important; }
+
+/* 检查卡贴在滚动区底部：弹窗内容再长，提交前该看的东西也不会被滚出视野 */
+.ant-modal-body .zb-check {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--zb-surface);
+  box-shadow: 0 -8px 12px -10px rgba(0, 0, 0, 0.18);
+}
