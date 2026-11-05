@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm';
 import { CloseOutlined, HistoryOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons';
 
 import { useXiaomaStore } from '@/store/xiaoma';
+import { createPortal } from 'react-dom';
 
 /**
  * 全局运维助手「小马」的对话抽屉。
@@ -47,7 +48,6 @@ export default function Xiaoma() {
     const saved = Number(localStorage.getItem('zb-xiaoma-width'));
     return Math.min(Math.max(Number.isFinite(saved) && saved >= MIN_W ? saved : 460, MIN_W), capW());
   });
-  const dragRef = useRef<{ startX: number; startW: number } | null>(null);
 
   useEffect(() => {
     const onWinResize = () => setWidth((w) => Math.min(w, capW()));
@@ -56,24 +56,26 @@ export default function Xiaoma() {
   }, []);
 
   const onResizeStart = (e: React.PointerEvent<HTMLDivElement>) => {
-    dragRef.current = { startX: e.clientX, startW: width };
-    e.currentTarget.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = width;
+    // 用 window 监听而不是 pointer capture：#root 有 isolation:isolate，
+    // 把手要 portal 到 body 才能压住 antd 的 Drawer，跨 portal 的 capture 不可靠。
+    const onMove = (ev: PointerEvent) => {
+      setWidth(Math.min(Math.max(startW + (startX - ev.clientX), MIN_W), capW()));
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      document.body.classList.remove('zb-resizing');
+      setWidth((w) => {
+        localStorage.setItem('zb-xiaoma-width', String(w));
+        return w;
+      });
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
     document.body.classList.add('zb-resizing');
-  };
-  const onResizeMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const d = dragRef.current;
-    if (!d) return;
-    setWidth(Math.min(Math.max(d.startW + (d.startX - e.clientX), MIN_W), capW()));
-  };
-  const onResizeEnd = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragRef.current) return;
-    dragRef.current = null;
-    e.currentTarget.releasePointerCapture?.(e.pointerId);
-    document.body.classList.remove('zb-resizing');
-    setWidth((w) => {
-      localStorage.setItem('zb-xiaoma-width', String(w));
-      return w;
-    });
   };
 
   useEffect(() => {
@@ -340,24 +342,22 @@ export default function Xiaoma() {
         </div>
       </Drawer>
       )}
-      {open && (
+      {open && createPortal(
         <div
           className="zb-xiaoma-resizer"
-          style={{ right: width - 5 }}
+          style={{ right: width - 6 }}
           role="separator"
           aria-orientation="vertical"
           aria-label="拖拽调整小马对话宽度"
           title="拖拽调整宽度，双击恢复 460"
           onPointerDown={onResizeStart}
-          onPointerMove={onResizeMove}
-          onPointerUp={onResizeEnd}
-          onPointerCancel={onResizeEnd}
           onDoubleClick={() => {
             const w = Math.min(460, capW());
             setWidth(w);
             localStorage.setItem('zb-xiaoma-width', String(w));
           }}
-        />
+        />,
+        document.body
       )}
     </>
   );
