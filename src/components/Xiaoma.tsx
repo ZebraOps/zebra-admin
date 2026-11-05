@@ -17,7 +17,7 @@ type ToolActivity = {
   id: string; tool: string; status: 'running' | 'done' | 'error';
   http?: number | null; t0: number; t1?: number;
   approvalId?: number | null; approvalAction?: string | null;
-  approvalState?: 'approved' | 'rejected';
+  approvalState?: 'running' | 'done' | 'failed' | 'rejected';
 };
 type SessionRow = { id: number; title: string; created_at: string; message_count: number };
 
@@ -250,6 +250,8 @@ export default function Xiaoma() {
    *  控制面接口挂在 /agent/api 下（vite 把 /agent 前缀剥掉转 4125）。 */
   const decideApprovals = useCallback(async (ids: number[], approve: boolean) => {
     if (!ids.length) return;
+    let poll: number | undefined;
+    let failed = false;
     try {
       for (const id of ids) {
         const r = await fetch(`/agent/api/approvals/${id}/decide`, {
@@ -260,7 +262,7 @@ export default function Xiaoma() {
         if (!r.ok) throw new Error(`审批单 ${id}：HTTP ${r.status}`);
       }
       setTools((t) => t.map((x) => (x.approvalId && ids.includes(x.approvalId)
-        ? { ...x, approvalState: approve ? 'approved' : 'rejected' } : x)));
+        ? { ...x, approvalState: approve ? 'running' : 'rejected' } : x)));
       if (!approve) {
         message.info(ids.length > 1 ? `已驳回 ${ids.length} 张，都不执行` : '已驳回，这次不执行');
         return;
@@ -269,6 +271,8 @@ export default function Xiaoma() {
       const sid = sessionRef.current;
       if (!sid) return;
       setBusy(true);
+      // 边执行边用服务端记录回填：SSE 万一断在半路，答案也不会丢，卡片状态也能落地
+      poll = window.setInterval(() => { void syncMessages(sid); }, 4000);
       const res = await fetch('/assistant/resume', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
@@ -301,8 +305,13 @@ export default function Xiaoma() {
       }
       if (answer) setMsgs((m) => [...m, { role: 'assistant', content: answer }]);
     } catch (e: any) {
+      failed = true;
       message.error(`审批失败：${e.message}`);
     } finally {
+      if (poll) window.clearInterval(poll);
+      // 「已批准」不等于「已执行完」：这里按执行结果收口，否则用户只能干等
+      setTools((t) => t.map((x) => (x.approvalId && ids.includes(x.approvalId) && x.approvalState === 'running'
+        ? { ...x, approvalState: failed ? 'failed' : 'done' } : x)));
       setBusy(false);
       if (sessionRef.current) void syncMessages(sessionRef.current);
     }
@@ -479,25 +488,30 @@ export default function Xiaoma() {
                 ) : null}
                 {(() => {
                   const pend = tools.filter((t) => t.approvalId && !t.approvalState);
-                  const done = tools.filter((t) => t.approvalId && t.approvalState);
+                  const rest = tools.filter((t) => t.approvalId && t.approvalState);
                   const ids = pend.map((t) => t.approvalId!).filter(Boolean);
-                  if (!pend.length && !done.length) return null;
+                  if (!pend.length && !rest.length) return null;
+                  const running = rest.some((t) => t.approvalState === 'running');
+                  const failedCount = rest.filter((t) => t.approvalState === 'failed').length;
+                  const label: Record<string, string> = {
+                    running: '执行中…', done: '已完成', failed: '失败', rejected: '已驳回'
+                  };
                   return (
                     <div className="zb-xm-approve">
                       <div className="zb-xm-approve__head">
-                        <span className="zb-xm-approve__tag">{pend.length ? '需要你点一次' : '已处理'}</span>
+                        <span className={`zb-xm-approve__tag${pend.length ? '' : ' is-done'}`}>
+                          {pend.length ? '需要你点一次' : running ? '正在执行' : failedCount ? '有失败' : '已完成'}
+                        </span>
                         <span className="zb-xm-approve__count">
-                          {pend.length || done.length} 项写操作
+                          {pend.length ? `${pend.length} 项待确认` : `${rest.length} 项`}
                         </span>
                       </div>
                       <ul className="zb-xm-approve__list">
-                        {[...pend, ...done].map((t) => (
+                        {[...pend, ...rest].map((t) => (
                           <li key={`ap-${t.approvalId}`} className="zb-xm-approve__row">
                             <code>{t.tool}{t.approvalAction ? ` · ${t.approvalAction}` : ''}</code>
                             {t.approvalState && (
-                              <em className={`is-${t.approvalState}`}>
-                                {t.approvalState === 'approved' ? '已批准' : '已驳回'}
-                              </em>
+                              <em className={`is-${t.approvalState}`}>{label[t.approvalState]}</em>
                             )}
                           </li>
                         ))}
@@ -505,7 +519,11 @@ export default function Xiaoma() {
                       <div className="zb-xm-approve__body">
                         {pend.length
                           ? '这些都是写操作，一次确认全部处理；批准后按原参数逐个执行并回查结果。'
-                          : '执行结果见下面的回复。'}
+                          : running
+                            ? '正在按顺序执行，每完成一项这里会变状态。'
+                            : failedCount
+                              ? '有执行失败的单，失败原因见下面的回复。'
+                              : '已全部执行完成，结果见下面的回复。'}
                       </div>
                       {pend.length > 0 && (
                         <div className="zb-xm-approve__acts">
