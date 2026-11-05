@@ -1503,3 +1503,29 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
   .zb-xiaoma-entry .zb-xiaoma-glyph > .anticon,
   .zb-xiaoma-entry .zb-xiaoma-pulse { animation: none !important; }
 }
+
+/* ── 小马对话框：左边缘拖拽把手 ─────────────────────────────────
+   把手是 fixed 定位的独立元素，压在抽屉左边缘上，不去碰 antd 自己的
+   content-wrapper 定位（改那个会连带影响遮罩与进出场动画）。 */
+.zb-xiaoma-resizer {
+  position: fixed;
+  top: 0; bottom: 0;
+  width: 10px;
+  z-index: 1001;       /* 高于 antd Drawer（1000） */
+  cursor: col-resize;
+  touch-action: none;
+}
+.zb-xiaoma-resizer::after {
+  content: '';
+  position: absolute;
+  inset: 0 4px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background 120ms var(--zb-t, 160ms);
+}
+.zb-xiaoma-resizer:hover::after,
+body.zb-resizing .zb-xiaoma-resizer::after {
+  background: color-mix(in srgb, var(--zb-accent) 45%, transparent);
+}
+body.zb-resizing { user-select: none; cursor: col-resize; }
+body.zb-resizing iframe { pointer-events: none; }
