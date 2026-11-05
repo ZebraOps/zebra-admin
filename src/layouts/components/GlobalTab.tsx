@@ -29,6 +29,7 @@ export default function GlobalTab() {
   const { tabs, activeTabId, addTab, removeTab, setActiveTabId, clearTabs, clearLeftTabs, clearRightTabs } = useTabStore();
   const reloadPage = useAppStore((s) => s.reloadPage);
   const { menus: dynamicMenus } = useRouteStore();
+  const xiaomaOpen = useXiaomaStore((s) => s.open);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const menus = dynamicMenus.length > 0 ? dynamicMenus : staticMenus;
@@ -229,12 +230,16 @@ export default function GlobalTab() {
         <Tooltip title="召唤小马（运维助手）">
           <div
             id="xiaoma-entry"
+            className={`zb-xiaoma-entry${xiaomaOpen ? ' is-open' : ''}`}
             style={btnStyle}
             onClick={() => useXiaomaStore.getState().setOpen(true)}
             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--zb-sider-item-hover)'; (e.currentTarget as HTMLElement).style.color = 'var(--zb-text-1)'; }}
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--zb-text-2)'; }}
           >
-            <RobotOutlined style={{ fontSize: 13 }} />
+            <span className="zb-xiaoma-pulse" aria-hidden />
+            <span className="zb-xiaoma-glyph">
+              <RobotOutlined style={{ fontSize: 13 }} />
+            </span>
           </div>
         </Tooltip>
       </div>

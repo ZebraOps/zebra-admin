@@ -1450,3 +1450,56 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
 /* 事件中心的搜索框：和同排按钮统一到 34px（antd 的 affix wrapper 默认 38） */
 .zb-search-34.ant-input-affix-wrapper { height: 34px; min-height: 34px; }
 .zb-search-34.ant-input-affix-wrapper > input.ant-input { height: 32px; min-height: 32px; }
+
+/* ── 顶栏「召唤小马」入口 ───────────────────────────────────────
+   三层动效叠在一起，各管一个 transform，互不抢：
+     .zb-xiaoma-pulse  光环，单向扩散（每 5.5s 一次，不常亮）
+     .zb-xiaoma-glyph  呼吸（scale 1 → 1.06）
+     .anticon          每 11s 抬一次头（rotate，其余时间静止）
+   抽屉打开后（.is-open）全部停：已经"叫出来了"，再动就是噪音。 */
+.zb-xiaoma-entry { position: relative; }
+.zb-xiaoma-entry .zb-xiaoma-glyph {
+  display: inline-flex;
+  will-change: transform;
+  animation: zb-xiaoma-breathe 3.6s ease-in-out infinite;
+}
+.zb-xiaoma-entry .zb-xiaoma-glyph > .anticon {
+  display: inline-flex;
+  will-change: transform;
+  animation: zb-xiaoma-perk 11s ease-in-out infinite;
+}
+.zb-xiaoma-entry .zb-xiaoma-pulse {
+  position: absolute; inset: 0;
+  border-radius: 6px;
+  border: 1px solid var(--zb-accent);
+  pointer-events: none;
+  opacity: 0;
+  animation: zb-xiaoma-halo 5.5s ease-out infinite;
+}
+.zb-xiaoma-entry:hover .zb-xiaoma-glyph { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--zb-accent) 55%, transparent)); }
+.zb-xiaoma-entry.is-open .zb-xiaoma-glyph,
+.zb-xiaoma-entry.is-open .zb-xiaoma-glyph > .anticon,
+.zb-xiaoma-entry.is-open .zb-xiaoma-pulse { animation: none; }
+
+@keyframes zb-xiaoma-breathe {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.06); }
+}
+@keyframes zb-xiaoma-perk {
+  0%, 74%, 100% { transform: rotate(0deg); }
+  79%           { transform: rotate(-9deg); }
+  85%           { transform: rotate(4deg); }
+  91%           { transform: rotate(-1deg); }
+}
+@keyframes zb-xiaoma-halo {
+  0%   { opacity: 0;    transform: scale(0.85); }
+  15%  { opacity: 0.45; }
+  70%  { opacity: 0;    transform: scale(1.55); }
+  100% { opacity: 0;    transform: scale(1.55); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zb-xiaoma-entry .zb-xiaoma-glyph,
+  .zb-xiaoma-entry .zb-xiaoma-glyph > .anticon,
+  .zb-xiaoma-entry .zb-xiaoma-pulse { animation: none !important; }
+}
