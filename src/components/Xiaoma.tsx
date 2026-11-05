@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Drawer, Input, Popconfirm, Switch, Tag, message } from 'antd';
+import { Button, Drawer, Input, Popconfirm, Switch, Tag, Tooltip, message } from 'antd';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { CloseOutlined, HistoryOutlined, PlusOutlined, SendOutlined, StopOutlined } from '@ant-design/icons';
@@ -349,7 +349,9 @@ export default function Xiaoma() {
               历史
             </Button>
             <Popconfirm title="开一段新对话？当前这轮上下文会清空" okText="新对话" cancelText="取消" onConfirm={newSession}>
-              <Button size="small" type="text" icon={<PlusOutlined />}>新对话</Button>
+              <Tooltip title="新对话">
+                <Button size="small" type="text" icon={<PlusOutlined />} aria-label="新对话" />
+              </Tooltip>
             </Popconfirm>
           </div>
         }
