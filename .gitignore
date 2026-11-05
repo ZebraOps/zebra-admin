@@ -26,3 +26,6 @@ public/_seed.html
 
 # finesse 组件预览用的构建产物副本（不进仓库）
 preview/_css.css
+
+# 构建时保留上一版 chunk（旧标签页还能加载），不入库
+.asset-cache/
