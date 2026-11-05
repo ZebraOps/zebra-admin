@@ -1592,30 +1592,27 @@ body.zb-resizing iframe { pointer-events: none; }
   border-radius: 4px; padding: 1px 4px;
 }
 
-/* 运行流：不再套一层框（框套框是这类面板最容易显廉价的地方），
-   用左侧一条竖线归组，信息还是按行排，密度不变但噪音少一层 */
-.zb-xm-run {
-  border: none;
-  border-left: 2px solid var(--zb-border);
-  border-radius: 0;
-  background: transparent;
-  padding: 2px 0 2px 10px;
+/* 运行流已移除（用户不关心调了哪些工具，只看结果）。
+   只保留一个安静的「正在处理」指示：三点呼吸，不占空间、不报工具名。 */
+.zb-xm-working {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 2px;
+  font-size: 12px;
+  color: var(--zb-text-3);
 }
-.zb-xm-run__head { display: flex; align-items: center; gap: 8px; }
-.zb-xm-run__title { font-size: 12px; font-weight: 600; color: var(--zb-text-1); }
-.zb-xm-run__sum { margin-left: auto; font-size: 11px; color: var(--zb-text-3); font-variant-numeric: tabular-nums; }
-.zb-xm-steps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
-.zb-xm-step { display: grid; grid-template-columns: 6px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
-.zb-xm-step__name { font-family: var(--zb-font-mono); font-size: 12px; color: var(--zb-text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.zb-xm-step__meta { font-size: 11px; color: var(--zb-text-3); font-variant-numeric: tabular-nums; }
-
-.zb-xm-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--zb-text-3); flex: none; }
-.zb-xm-dot.is-run { background: var(--zb-accent); animation: zb-xm-pulse 1.4s ease-in-out infinite; }
-.zb-xm-dot.is-ok { background: var(--zb-success); }
-.zb-xm-dot.is-err { background: var(--zb-danger); }
-.zb-xm-step.is-running .zb-xm-dot { background: var(--zb-accent); animation: zb-xm-pulse 1.4s ease-in-out infinite; }
-.zb-xm-step.is-done .zb-xm-dot { background: var(--zb-success); }
-.zb-xm-step.is-error .zb-xm-dot { background: var(--zb-danger); }
+.zb-xm-working i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--zb-accent);
+  opacity: .35;
+  animation: zb-xm-typing 1.2s ease-in-out infinite;
+}
+.zb-xm-working i:nth-child(2) { animation-delay: .15s; }
+.zb-xm-working i:nth-child(3) { animation-delay: .3s; }
+.zb-xm-working span { margin-left: 4px; }
 
 .zb-xm-thinking { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--zb-text-2); padding: 2px 2px; }
 
@@ -1642,8 +1639,6 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-xm-approve__row em.is-failed { color: var(--zb-danger); }
 .zb-xm-approve__row em.is-rejected { color: var(--zb-text-3); }
 .zb-xm-approve__tag.is-done { color: var(--zb-success); background: color-mix(in srgb, var(--zb-success) 12%, transparent); }
-.zb-xm-step.is-retried .zb-xm-dot { background: var(--zb-text-3); }
-.zb-xm-step.is-retried .zb-xm-step__meta { color: var(--zb-text-3); }
 .zb-xm-approve__body { margin-top: 6px; font-size: 12px; line-height: 1.6; color: var(--zb-text-2); }
 .zb-xm-approve__acts { margin-top: 10px; display: flex; gap: 8px; }
 .zb-xm-approve__done { margin-top: 8px; font-size: 11.5px; }
@@ -1714,9 +1709,12 @@ body.zb-resizing iframe { pointer-events: none; }
   0%, 100% { opacity: 0.55; }
   50%      { opacity: 1; }
 }
+@keyframes zb-xm-typing {
+  0%, 100% { opacity: .25; transform: translateY(0); }
+  40%      { opacity: 1;   transform: translateY(-2px); }
+}
 @media (prefers-reduced-motion: reduce) {
   .zb-xm-state.is-run i,
-  .zb-xm-dot.is-run,
-  .zb-xm-step.is-running .zb-xm-dot,
+  .zb-xm-working i,
   .zb-xm-skel__row { animation: none !important; }
 }
