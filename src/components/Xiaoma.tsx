@@ -224,28 +224,33 @@ export default function Xiaoma() {
     abortRef.current?.abort();
   }, []);
 
-  /** 对话框里的审批卡：批准 = 用当前用户的身份调审批接口，然后让后端接着把这一轮跑完。 */
-  const decideApproval = useCallback(async (id: number, approve: boolean) => {
+  /** 对话框里的审批卡：一轮里所有待批的写单只出现一张卡，点一次全部处理。
+   *  控制面接口挂在 /agent/api 下（vite 把 /agent 前缀剥掉转 4125）。 */
+  const decideApprovals = useCallback(async (ids: number[], approve: boolean) => {
+    if (!ids.length) return;
     try {
-      const r = await fetch(`/approvals/${id}/decide`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
-        body: JSON.stringify({ approve, by: 'xiaoma-panel' })
-      });
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      setTools((t) => t.map((x) => (x.approvalId === id ? { ...x, approvalState: approve ? 'approved' : 'rejected' } : x)));
+      for (const id of ids) {
+        const r = await fetch(`/agent/api/approvals/${id}/decide`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
+          body: JSON.stringify({ approve, by: 'xiaoma-panel' })
+        });
+        if (!r.ok) throw new Error(`审批单 ${id}：HTTP ${r.status}`);
+      }
+      setTools((t) => t.map((x) => (x.approvalId && ids.includes(x.approvalId)
+        ? { ...x, approvalState: approve ? 'approved' : 'rejected' } : x)));
       if (!approve) {
-        message.info('已驳回，这次不执行');
+        message.info(ids.length > 1 ? `已驳回 ${ids.length} 张，都不执行` : '已驳回，这次不执行');
         return;
       }
-      message.success('已批准，正在执行');
+      message.success(ids.length > 1 ? `已批准 ${ids.length} 张，正在逐个执行` : '已批准，正在执行');
       const sid = sessionRef.current;
       if (!sid) return;
       setBusy(true);
       const res = await fetch('/assistant/resume', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
-        body: JSON.stringify({ session_id: sid, approval_id: id })
+        body: JSON.stringify({ session_id: sid, approval_ids: ids })
       });
       if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
       const reader = res.body.getReader();
@@ -449,31 +454,49 @@ export default function Xiaoma() {
                     </ol>
                   </div>
                 ) : null}
-                {tools.filter((t) => t.approvalId).map((t) => (
-                  <div className="zb-xm-approve" key={`ap-${t.approvalId}`}>
-                    <div className="zb-xm-approve__head">
-                      <span className="zb-xm-approve__tag">需要你点一下</span>
-                      <code className="zb-xm-approve__what">{t.tool}{t.approvalAction ? ` · ${t.approvalAction}` : ''}</code>
-                    </div>
-                    <div className="zb-xm-approve__body">
-                      写操作不会自己执行。批准后立刻按原参数执行并回查结果；驳回只作废这一单。
-                    </div>
-                    {t.approvalState ? (
-                      <div className={`zb-xm-approve__done is-${t.approvalState}`}>
-                        {t.approvalState === 'approved' ? '已批准，执行结果见下一条' : '已驳回，未执行'}
+                {(() => {
+                  const pend = tools.filter((t) => t.approvalId && !t.approvalState);
+                  const done = tools.filter((t) => t.approvalId && t.approvalState);
+                  const ids = pend.map((t) => t.approvalId!).filter(Boolean);
+                  if (!pend.length && !done.length) return null;
+                  return (
+                    <div className="zb-xm-approve">
+                      <div className="zb-xm-approve__head">
+                        <span className="zb-xm-approve__tag">{pend.length ? '需要你点一次' : '已处理'}</span>
+                        <span className="zb-xm-approve__count">
+                          {pend.length || done.length} 项写操作
+                        </span>
                       </div>
-                    ) : (
-                      <div className="zb-xm-approve__acts">
-                        <Button size="small" type="primary" disabled={busy} onClick={() => void decideApproval(t.approvalId!, true)}>
-                          批准并执行
-                        </Button>
-                        <Button size="small" disabled={busy} onClick={() => void decideApproval(t.approvalId!, false)}>
-                          驳回
-                        </Button>
+                      <ul className="zb-xm-approve__list">
+                        {[...pend, ...done].map((t) => (
+                          <li key={`ap-${t.approvalId}`} className="zb-xm-approve__row">
+                            <code>{t.tool}{t.approvalAction ? ` · ${t.approvalAction}` : ''}</code>
+                            {t.approvalState && (
+                              <em className={`is-${t.approvalState}`}>
+                                {t.approvalState === 'approved' ? '已批准' : '已驳回'}
+                              </em>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="zb-xm-approve__body">
+                        {pend.length
+                          ? '这些都是写操作，一次确认全部处理；批准后按原参数逐个执行并回查结果。'
+                          : '执行结果见下面的回复。'}
                       </div>
-                    )}
-                  </div>
-                ))}
+                      {pend.length > 0 && (
+                        <div className="zb-xm-approve__acts">
+                          <Button size="small" type="primary" disabled={busy} onClick={() => void decideApprovals(ids, true)}>
+                            {ids.length > 1 ? `全部批准（${ids.length}）` : '批准并执行'}
+                          </Button>
+                          <Button size="small" disabled={busy} onClick={() => void decideApprovals(ids, false)}>
+                            全部驳回
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
                 {busy ? (
                   <div className="zb-xm-thinking">
                     <span className="zb-xm-dot is-run" />
