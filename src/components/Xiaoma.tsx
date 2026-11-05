@@ -16,6 +16,8 @@ type Msg = { role: 'user' | 'assistant'; content: string };
 type ToolActivity = {
   id: string; tool: string; status: 'running' | 'done' | 'error';
   http?: number | null; t0: number; t1?: number;
+  approvalId?: number | null; approvalAction?: string | null;
+  approvalState?: 'approved' | 'rejected';
 };
 type SessionRow = { id: number; title: string; created_at: string; message_count: number };
 
@@ -180,7 +182,14 @@ export default function Xiaoma() {
               else if (evt === 'tool_start')
                 setTools((t) => [...t, { id: `${data.tool}-${t.length}`, tool: data.tool, status: 'running', t0: Date.now() }]);
               else if (evt === 'tool_end')
-                setTools((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, status: data.error ? 'error' : 'done', http: data.http_status, t1: Date.now() } : x)));
+                setTools((t) => t.map((x, i) => (i === t.length - 1 ? {
+                  ...x,
+                  status: data.error ? 'error' : 'done',
+                  http: data.http_status,
+                  t1: Date.now(),
+                  approvalId: data.pending_approval ? data.approval_id : null,
+                  approvalAction: data.pending_approval ? data.action : null
+                } : x)));
               else if (evt === 'skill') usedSkills = (data.preloaded || []) as string[];
               else if (evt === 'answer') answer = data.content || '';
               else if (evt === 'error') answer = `出错了：${data.detail}`;
@@ -208,6 +217,62 @@ export default function Xiaoma() {
 
   const stop = useCallback(() => {
     abortRef.current?.abort();
+  }, []);
+
+  /** 对话框里的审批卡：批准 = 用当前用户的身份调审批接口，然后让后端接着把这一轮跑完。 */
+  const decideApproval = useCallback(async (id: number, approve: boolean) => {
+    try {
+      const r = await fetch(`/approvals/${id}/decide`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
+        body: JSON.stringify({ approve, by: 'xiaoma-panel' })
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      setTools((t) => t.map((x) => (x.approvalId === id ? { ...x, approvalState: approve ? 'approved' : 'rejected' } : x)));
+      if (!approve) {
+        message.info('已驳回，这次不执行');
+        return;
+      }
+      message.success('已批准，正在执行');
+      const sid = sessionRef.current;
+      if (!sid) return;
+      setBusy(true);
+      const res = await fetch('/assistant/resume', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
+        body: JSON.stringify({ session_id: sid, approval_id: id })
+      });
+      if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      let evt = '';
+      let answer = '';
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const chunks = buf.split('\n\n');
+        buf = chunks.pop() || '';
+        for (const chunk of chunks) {
+          for (const line of chunk.split('\n')) {
+            if (line.startsWith('event:')) evt = line.slice(6).trim();
+            else if (line.startsWith('data:')) {
+              const data = JSON.parse(line.slice(5).trim() || '{}');
+              if (evt === 'tool_start') setTools((t) => [...t, { id: `${data.tool}-${t.length}`, tool: data.tool, status: 'running', t0: Date.now() }]);
+              else if (evt === 'tool_end') setTools((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, status: data.error ? 'error' : 'done', http: data.http_status, t1: Date.now() } : x)));
+              else if (evt === 'answer') answer = data.content || '';
+              else if (evt === 'error') answer = `执行失败：${data.detail}`;
+            }
+          }
+        }
+      }
+      if (answer) setMsgs((m) => [...m, { role: 'assistant', content: answer }]);
+    } catch (e: any) {
+      message.error(`审批失败：${e.message}`);
+    } finally {
+      setBusy(false);
+    }
   }, []);
 
   return (
@@ -379,6 +444,31 @@ export default function Xiaoma() {
                     </ol>
                   </div>
                 ) : null}
+                {tools.filter((t) => t.approvalId).map((t) => (
+                  <div className="zb-xm-approve" key={`ap-${t.approvalId}`}>
+                    <div className="zb-xm-approve__head">
+                      <span className="zb-xm-approve__tag">需要你点一下</span>
+                      <code className="zb-xm-approve__what">{t.tool}{t.approvalAction ? ` · ${t.approvalAction}` : ''}</code>
+                    </div>
+                    <div className="zb-xm-approve__body">
+                      写操作不会自己执行。批准后立刻按原参数执行并回查结果；驳回只作废这一单。
+                    </div>
+                    {t.approvalState ? (
+                      <div className={`zb-xm-approve__done is-${t.approvalState}`}>
+                        {t.approvalState === 'approved' ? '已批准，执行结果见下一条' : '已驳回，未执行'}
+                      </div>
+                    ) : (
+                      <div className="zb-xm-approve__acts">
+                        <Button size="small" type="primary" disabled={busy} onClick={() => void decideApproval(t.approvalId!, true)}>
+                          批准并执行
+                        </Button>
+                        <Button size="small" disabled={busy} onClick={() => void decideApproval(t.approvalId!, false)}>
+                          驳回
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))}
                 {busy ? (
                   <div className="zb-xm-thinking">
                     <span className="zb-xm-dot is-run" />
