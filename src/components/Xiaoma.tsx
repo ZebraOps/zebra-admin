@@ -356,7 +356,7 @@ export default function Xiaoma() {
       >
         <div className="flex h-full flex-col">
           {showHistory ? (
-            <div className="flex-1 overflow-auto">
+            <div className="flex-1 overflow-auto zb-xm-hist">
               {loadingHistory ? (
                 <div className="zb-xm-skel">
                   <div className="zb-xm-skel__row" />

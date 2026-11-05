@@ -1694,6 +1694,8 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-xm-note { margin-left: auto; font-size: 11px; color: var(--zb-text-3); text-align: right; }
 
 .zb-xm-hist__title { font-size: 13px; font-weight: 600; color: var(--zb-text-1); }
+/* 历史列表贴边太挤：给容器留出左右内边距（左侧比右侧多一点，避免卡片边框压到滚动条） */
+.zb-xm-hist { padding: 16px 14px 20px 18px; }
 .zb-xm-blank { padding: 40px 8px; text-align: center; }
 .zb-xm-blank__t { font-size: 13px; font-weight: 600; color: var(--zb-text-1); }
 .zb-xm-blank__d { margin-top: 6px; font-size: 12px; line-height: 1.6; color: var(--zb-text-3); }
