@@ -37,7 +37,12 @@ export default function Xiaoma() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [tools, setTools] = useState<ToolActivity[]>([]);
   const [busy, setBusy] = useState(false);
-  const [allowWrite, setAllowWrite] = useState(false);
+  // 写模式默认开：能不能真改由 RBAC（谁有这个权限点）+ 审批卡（你按一下）决定，
+  // 这个开关只决定「模型能不能看到写动作」，所以默认开着更省事；关掉的用途是排障时排除写干扰。
+  const [allowWrite, setAllowWrite] = useState<boolean>(() => {
+    const saved = localStorage.getItem('zb-xiaoma-allow-write');
+    return saved === null ? true : saved === '1';
+  });
   const [showHistory, setShowHistory] = useState(false);
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -511,11 +516,20 @@ export default function Xiaoma() {
               </div>
               <div className="zb-xm-composer__foot">
                 <label className="zb-xm-write">
-                  <Switch size="small" checked={allowWrite} onChange={setAllowWrite} />
+                  <Switch
+                    size="small"
+                    checked={allowWrite}
+                    onChange={(v) => {
+                      setAllowWrite(v);
+                      localStorage.setItem('zb-xiaoma-allow-write', v ? '1' : '0');
+                    }}
+                  />
                   <span>允许写</span>
                   <em className={allowWrite ? 'is-on' : ''}>{allowWrite ? '开' : '关'}</em>
                 </label>
-                <span className="zb-xm-note">批准在审批中心 · 全程留审计</span>
+                <span className="zb-xm-note">
+                  {allowWrite ? '写操作会先给你一张确认卡，点了才执行' : '关掉后模型看不到写动作，只能查'}
+                </span>
               </div>
             </div>
           )}
