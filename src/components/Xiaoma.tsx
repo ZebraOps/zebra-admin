@@ -89,6 +89,12 @@ export default function Xiaoma() {
     document.body.classList.add('zb-resizing');
   };
 
+  // 打开抽屉时用服务端记录回填一次：上次如果流断了，这里能把答案捞回来
+  useEffect(() => {
+    if (open && sessionId) void syncMessages(sessionId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [msgs, tools]);
@@ -137,6 +143,21 @@ export default function Xiaoma() {
     setTools([]);
     setShowHistory(false);
   };
+
+  /** 以服务端为准回填对话：流式偶发丢事件时，界面不会停在「我发了一句、没有回音」。 */
+  const syncMessages = useCallback(async (sid: number) => {
+    try {
+      const r = await fetch(`/assistant/sessions/${sid}/messages`, {
+        headers: { Authorization: `Bearer ${token()}` }
+      });
+      if (!r.ok) return;
+      const body = await r.json();
+      const items = (body.items || []).filter((m: any) => m.role === 'user' || m.role === 'assistant');
+      if (items.length) setMsgs(items.map((m: any) => ({ role: m.role, content: m.content })));
+    } catch {
+      /* 回填失败不影响主流程 */
+    }
+  }, []);
 
   const send = useCallback(async () => {
     const text = input.trim();
@@ -217,8 +238,9 @@ export default function Xiaoma() {
     } finally {
       abortRef.current = null;
       setBusy(false);
+      if (sessionRef.current) void syncMessages(sessionRef.current);
     }
-  }, [input, busy]);
+  }, [input, busy, syncMessages]);
 
   const stop = useCallback(() => {
     abortRef.current?.abort();
@@ -282,8 +304,9 @@ export default function Xiaoma() {
       message.error(`审批失败：${e.message}`);
     } finally {
       setBusy(false);
+      if (sessionRef.current) void syncMessages(sessionRef.current);
     }
-  }, []);
+  }, [syncMessages]);
 
   return (
     <>
