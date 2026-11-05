@@ -1819,6 +1819,10 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-avatar--sm { width: 28px; height: 28px; font-size: 12px; }
 .zb-avatar--lg { width: 44px; height: 44px; font-size: 17px; }
 .zb-avatar > * { transform: translateY(-0.5px); }
+/* 生成的头像是整块 SVG / 图片，会撑满圆并让圆形失效，这里裁掉 */
+.zb-avatar { overflow: hidden; }
+.zb-avatar svg, .zb-avatar img { width: 100%; height: 100%; display: block; }
+.zb-avatar svg > * { transform: none; }
 
 
 /* 提交前检查卡：每行给真实取值，阻断项与建议项分开 */

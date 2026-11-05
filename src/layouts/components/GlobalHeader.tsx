@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import multiavatar from '@multiavatar/multiavatar';
 import { App, Button, Tooltip, Dropdown, Space, Modal, Tag, Typography, Empty, type MenuProps } from 'antd';
 import {
   MenuFoldOutlined,
@@ -19,11 +20,29 @@ import { useThemeStore } from '@/store/theme';
 
 const GlobalSearch = lazy(() => import('./GlobalSearch'));
 
-/** 头像只用首字母：随机生成的卡通头像读起来像演示数据，正式后台不合适 */
-function initials(name: string): string {
-  const s = (name || '').trim();
-  if (!s) return '?';
-  return s.slice(0, 1).toUpperCase();
+/**
+ * 头像：
+ * 1. 用户上传过真实图片（avatar 是 URL）→ 用图片
+ * 2. 否则用 multiavatar 按「用户名 + 头像种子」生成的图案（用户管理里能换种子）
+ * 3. 生成失败再退回首字母
+ * 之前为了去掉"演示感"直接换成了首字母，但用户管理里的「头像种子」就白设了，属于我改错，已还原。
+ */
+function isImageUrl(v?: string | null): boolean {
+  return Boolean(v && /^(https?:)?\/\//.test(v));
+}
+
+function ZbAvatar({ size = 'sm', name, seed }: { size?: 'sm' | 'lg'; name: string; seed?: string | null }) {
+  const cls = `zb-avatar zb-avatar--${size}`;
+  if (isImageUrl(seed)) {
+    return <span className={cls}><img src={seed as string} alt={name} /></span>;
+  }
+  try {
+    const svg = multiavatar(`${name || 'Admin'}${seed || ''}`);
+    return <span className={cls} dangerouslySetInnerHTML={{ __html: svg }} />;
+  } catch {
+    const ch = (name || '?').trim().slice(0, 1).toUpperCase() || '?';
+    return <span className={cls}>{ch}</span>;
+  }
 }
 
 export default function GlobalHeader() {
@@ -180,9 +199,7 @@ export default function GlobalHeader() {
 
           <Dropdown menu={{ items: userMenuItems }} placement="bottomRight">
             <Space style={{ cursor: 'pointer', padding: '4px 8px', borderRadius: 6 }}>
-              <span className="zb-avatar zb-avatar--sm">
-                {initials(userInfo?.userName || 'Admin')}
-              </span>
+              <ZbAvatar name={userInfo?.userName || 'Admin'} seed={userInfo?.avatar} />
               {!isMobile && (
                 <span style={{ fontSize: 13, color: 'var(--zb-text-1)', fontWeight: 500 }}>
                   {userInfo?.userName || 'Admin'}
@@ -205,9 +222,7 @@ export default function GlobalHeader() {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span className="zb-avatar zb-avatar--lg">
-              {initials(userInfo?.userName || 'Admin')}
-            </span>
+            <ZbAvatar size="lg" name={userInfo?.userName || 'Admin'} seed={userInfo?.avatar} />
             <div>
               <Typography.Text strong>{userInfo?.userName || 'Admin'}</Typography.Text>
               {userInfo?.email && (
