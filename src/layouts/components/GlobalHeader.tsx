@@ -12,11 +12,14 @@ import {
   FullscreenExitOutlined,
   SkinOutlined,
   SearchOutlined,
+  SyncOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '@/store/app';
 import { useAuthStore } from '@/store/auth';
 import { useThemeStore } from '@/store/theme';
+import { localStg } from '@/utils/storage';
+import { updateMyAvatar } from '@/service/api/rbac/user';
 
 const GlobalSearch = lazy(() => import('./GlobalSearch'));
 
@@ -27,6 +30,10 @@ const GlobalSearch = lazy(() => import('./GlobalSearch'));
  * 3. 生成失败再退回首字母
  * 之前为了去掉"演示感"直接换成了首字母，但用户管理里的「头像种子」就白设了，属于我改错，已还原。
  */
+function randomSeed(): string {
+  return Math.random().toString(36).slice(2, 8);
+}
+
 function isImageUrl(v?: string | null): boolean {
   return Boolean(v && /^(https?:)?\/\//.test(v));
 }
@@ -47,20 +54,44 @@ function ZbAvatar({ size = 'sm', name, seed }: { size?: 'sm' | 'lg'; name: strin
 
 export default function GlobalHeader() {
   const { t, i18n } = useTranslation();
-  const { modal } = App.useApp();
+  const { modal, message } = App.useApp();
   const siderCollapsed = useAppStore((s) => s.siderCollapsed);
   const toggleSiderCollapse = useAppStore((s) => s.toggleSiderCollapse);
   const openThemeDrawer = useAppStore((s) => s.openThemeDrawer);
   const isMobile = useAppStore((s) => s.isMobile);
   const mobileSiderOpen = useAppStore((s) => s.mobileSiderOpen);
   const toggleMobileSider = useAppStore((s) => s.toggleMobileSider);
-  const { userInfo, logout } = useAuthStore();
+  const { userInfo, logout, initUserInfo } = useAuthStore();
   const { themeScheme, setThemeScheme } = useThemeStore();
   const isDark = themeScheme === 'dark';
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [searchVisible, setSearchVisible] = useState(false);
   const [permissionModalOpen, setPermissionModalOpen] = useState(false);
+
+  // 头像：本地草稿 + 保存后才写后端，避免每点一次「换一个」就发一次请求
+  const [avatarDraft, setAvatarDraft] = useState<string | null>(null);
+  const [savingAvatar, setSavingAvatar] = useState(false);
+  useEffect(() => {
+    if (permissionModalOpen) setAvatarDraft(userInfo?.avatar ?? null);
+  }, [permissionModalOpen, userInfo?.avatar]);
+
+  const saveAvatar = async () => {
+    setSavingAvatar(true);
+    try {
+      const res = await updateMyAvatar(avatarDraft);
+      // 直接把结果写回 store：initUserInfo 若失败（网络抖动）也不会让头像看起来没保存成功
+      const next = res?.avatar ?? avatarDraft;
+      useAuthStore.setState({ userInfo: { ...(userInfo as App.Auth.UserInfo), avatar: next ?? undefined } });
+      localStg.set('userInfo', { ...(userInfo as App.Auth.UserInfo), avatar: next ?? undefined });
+      void initUserInfo();
+      message.success('头像已更新');
+    } catch {
+      message.error('头像保存失败');
+    } finally {
+      setSavingAvatar(false);
+    }
+  };
 
   // Sync fullscreen state with browser events
   useEffect(() => {
@@ -221,15 +252,26 @@ export default function GlobalHeader() {
         width={680}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <ZbAvatar size="lg" name={userInfo?.userName || 'Admin'} seed={userInfo?.avatar} />
-            <div>
+          <div className="zb-profile">
+            <ZbAvatar size="lg" name={userInfo?.userName || 'Admin'} seed={avatarDraft} />
+            <div className="zb-profile__meta">
               <Typography.Text strong>{userInfo?.userName || 'Admin'}</Typography.Text>
               {userInfo?.email && (
                 <div>
                   <Typography.Text type="secondary">{userInfo.email}</Typography.Text>
                 </div>
               )}
+              <div className="zb-profile__acts">
+                <Button size="small" icon={<SyncOutlined />} onClick={() => setAvatarDraft(randomSeed())}>
+                  换一个
+                </Button>
+                {avatarDraft !== (userInfo?.avatar || null) && (
+                  <Button size="small" type="primary" loading={savingAvatar} onClick={() => void saveAvatar()}>
+                    保存头像
+                  </Button>
+                )}
+              </div>
+              <span className="zb-field-hint">头像按用户名 + 种子生成，随时可以换；保存后对这个账号生效。</span>
             </div>
           </div>
 

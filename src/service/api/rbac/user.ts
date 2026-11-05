@@ -57,3 +57,11 @@ export const updateUser = (id: number, data: Partial<UserForm>) =>
 
 export const deleteUser = (id: number) =>
   http.delete(`/rbac/users/${id}`);
+
+/**
+ * 改自己的头像（种子）。
+ * 走独立接口 /rbac/users/me/avatar：普通用户没有 rbac:users:update 权限，
+ * 用 PUT /rbac/users/{id} 会被 403 挡掉，而头像属于个人偏好。
+ */
+export const updateMyAvatar = (avatar: string | null) =>
+  http.put<{ avatar: string | null }>('/rbac/users/me/avatar', { avatar });

@@ -1902,3 +1902,8 @@ body.zb-resizing iframe { pointer-events: none; }
   background: var(--zb-surface);
   border-top: 1px solid var(--zb-border);
 }
+
+/* 个人中心：头像 + 资料 + 换个头像的操作 */
+.zb-profile { display: flex; align-items: flex-start; gap: 14px; }
+.zb-profile__meta { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.zb-profile__acts { display: flex; gap: 8px; margin: 6px 0 2px; }
