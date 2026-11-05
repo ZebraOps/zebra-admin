@@ -331,7 +331,6 @@ export default function Xiaoma() {
             <span className={`zb-xm-state${busy ? ' is-run' : ''}`}>
               <i /> {busy ? '正在处理' : '待命'}
             </span>
-            <span className="zb-xm-head__sess">{sessionId ? `会话 #${sessionId}` : '新对话'}</span>
           </div>
         }
         placement="right"

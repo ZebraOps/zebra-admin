@@ -1542,7 +1542,6 @@ body.zb-resizing iframe { pointer-events: none; }
 
 .zb-xm-head { display: flex; align-items: center; gap: 10px; }
 .zb-xm-head__name { font-size: 14px; font-weight: 600; color: var(--zb-text-1); letter-spacing: 0.01em; }
-.zb-xm-head__sess { margin-left: auto; font-size: 11px; color: var(--zb-text-3); }
 
 /* 状态胶囊：待命 / 正在干活 —— 一眼知道它是不是在动 */
 .zb-xm-state {
