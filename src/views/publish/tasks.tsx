@@ -5,11 +5,12 @@ import {
 } from '@ant-design/pro-components';
 import {
   Button, Tag, message, Space, Alert, Tooltip, Drawer, Timeline, Descriptions,
-  Select, Empty, Spin, Typography,
+  Select, Empty, Spin, Typography, Popconfirm, Modal,
 } from 'antd';
 import { isHandledError } from '@/service/request';
 import {
   PlusOutlined, ReloadOutlined, InfoCircleOutlined, ProfileOutlined,
+  RedoOutlined, FileTextOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import PreflightCard from '@/components/PreflightCard';
@@ -61,6 +62,14 @@ export default function PublishTasks() {
   const [detail, setDetail] = useState<DeployTask | null>(null);
   const [events, setEvents] = useState<DeployTaskEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(false);
+
+  // 构建日志弹窗（C19）
+  const [logOpen, setLogOpen] = useState(false);
+  const [logText, setLogText] = useState('');
+  const [logSource, setLogSource] = useState('');
+  const [logLoading, setLogLoading] = useState(false);
+  const [logError, setLogError] = useState('');
+  const [redeploying, setRedeploying] = useState<number | null>(null);
 
   // 下拉选项
   const [appOptions, setAppOptions] = useState<{ label: string; value: number }[]>([]);
@@ -127,6 +136,41 @@ export default function PublishTasks() {
     }
   };
 
+  // C19：看构建日志。取不到时把后端的原话显示出来（比如「还没触发构建」），
+  // 而不是一句「加载失败」。
+  const openLog = async (row: DeployTask) => {
+    setLogOpen(true);
+    setLogLoading(true);
+    setLogText('');
+    setLogSource('');
+    setLogError('');
+    try {
+      const res = await api.fetchDeployTaskLogs(row.id);
+      setLogText(res?.log ?? '');
+      setLogSource(res?.source ?? '');
+    } catch (e: any) {
+      setLogError(e?.message || '取构建日志失败');
+    } finally {
+      setLogLoading(false);
+    }
+  };
+
+  // C18：以这条任务为模板重新发布（新开一条，原记录保留）
+  const handleRedeploy = async (row: DeployTask) => {
+    setRedeploying(row.id);
+    try {
+      const created = await api.redeployDeployTask(row.id);
+      message.success(`已重新发布，新任务 #${created?.id}`);
+      setPage(1);
+      await reloadTasks();
+      if (created?.id) await openDetail(created);
+    } catch (e: any) {
+      if (!isHandledError(e)) message.error(e?.message || '重新发布失败');
+    } finally {
+      setRedeploying(null);
+    }
+  };
+
   const findLabel = (opts: { label: string; value: number }[], v?: number) =>
     opts.find((o) => o.value === v)?.label ?? (v ? `#${v}` : '-');
 
@@ -160,11 +204,23 @@ export default function PublishTasks() {
     { title: '开始时间', dataIndex: 'started_at', valueType: 'dateTime', width: 165 },
     { title: '结束时间', dataIndex: 'finished_at', valueType: 'dateTime', width: 165 },
     {
-      title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 110,
+      title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 190,
       render: (_, row) => [
         <Button key="detail" type="link" size="small" icon={<ProfileOutlined />} onClick={() => openDetail(row)}>
           详情
-        </Button>
+        </Button>,
+        <Popconfirm
+          key="redeploy"
+          title="按同样参数重新发布？"
+          description={`会新建一条任务（应用 #${row.project_id} · 环境 #${row.env_id} · ${row.git_ref ?? ''}），原任务记录保持不变。`}
+          okText="重新发布"
+          cancelText="取消"
+          onConfirm={() => handleRedeploy(row)}
+        >
+          <Button type="link" size="small" icon={<RedoOutlined />} loading={redeploying === row.id}>
+            重新发布
+          </Button>
+        </Popconfirm>,
       ]
     }
   ];
@@ -236,11 +292,25 @@ export default function PublishTasks() {
                 { key: 'git', label: 'Git 引用', children: detail.git_ref || '—' },
                 { key: 'tag', label: '镜像标签', children: detail.image_tag || '—' },
                 { key: 'jenkins', label: 'Jenkins 任务', children: detail.jenkins_job_name || '—' },
+                { key: 'build', label: 'Jenkins 构建号', children: detail.jenkins_build_number ? `#${detail.jenkins_build_number}` : '—' },
                 { key: 'deploy', label: 'Deployment', children: detail.deployment_name || '—' },
                 { key: 'start', label: '开始时间', children: detail.started_at || '—' },
                 { key: 'end', label: '结束时间', children: detail.finished_at || '—' },
               ]}
             />
+
+            <Space style={{ marginTop: 20 }}>
+              <Button icon={<FileTextOutlined />} onClick={() => openLog(detail)}>查看构建日志</Button>
+              <Popconfirm
+                title="按同样参数重新发布？"
+                description="会新建一条任务，原任务记录保持不变。"
+                okText="重新发布"
+                cancelText="取消"
+                onConfirm={() => handleRedeploy(detail)}
+              >
+                <Button icon={<RedoOutlined />} loading={redeploying === detail.id}>重新发布</Button>
+              </Popconfirm>
+            </Space>
 
             <Typography.Title level={5} style={{ marginTop: 24 }}>执行过程</Typography.Title>
             {eventsLoading ? (
@@ -276,6 +346,44 @@ export default function PublishTasks() {
           </>
         )}
       </Drawer>
+
+      <Modal
+        title={detail ? `构建日志 · 任务 #${detail.id}` : '构建日志'}
+        open={logOpen}
+        onCancel={() => setLogOpen(false)}
+        footer={null}
+        width={900}
+        destroyOnClose
+      >
+        {logLoading ? (
+          <div style={{ padding: 24, textAlign: 'center' }}><Spin /></div>
+        ) : logError ? (
+          <Empty description={logError} />
+        ) : (
+          <>
+            <Typography.Text type="secondary">来源：{logSource || '—'}</Typography.Text>
+            <pre
+              style={{
+                marginTop: 8,
+                maxHeight: '60vh',
+                overflow: 'auto',
+                background: '#0a0a0a',
+                color: '#d4d4d8',
+                padding: 12,
+                borderRadius: 6,
+                fontSize: 12.5,
+                lineHeight: 1.55,
+                // 日志按原样排版：不折行、横向滚动。折行会把 git URL / 镜像名
+                // 从中间断开，复制出来对不上，排障时反而更麻烦。
+                whiteSpace: 'pre',
+                overflowX: 'auto',
+              }}
+            >
+              {logText || '（空日志）'}
+            </pre>
+          </>
+        )}
+      </Modal>
 
       <ModalForm<CreateDeployTaskRequest>
         title="创建发布任务"

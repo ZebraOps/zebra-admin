@@ -9,6 +9,8 @@ export interface DeployTask {
   status?: string;
   /** 最近一次状态说明/失败原因（C13 起由后端落库，页面直接展示） */
   message?: string;
+  /** 本次发布对应的 Jenkins 构建号（C19：取构建日志用） */
+  jenkins_build_number?: number;
   k8s_cluster_id?: number;
   k8s_namespace?: string;
   jenkins_job_name?: string;
@@ -66,3 +68,11 @@ export const fetchDeployTasks = (params: DeployTaskListParams) =>
 /** 任务状态时间线，用于详情抽屉 */
 export const fetchDeployTaskEvents = (id: number) =>
   http.get<DeployTaskEvent[]>(`/cicd/api/deploys/${id}/events`);
+
+/** 以历史任务为模板重新发布（C18）：新建一条任务，原记录不变 */
+export const redeployDeployTask = (id: number) =>
+  http.post<DeployTask>(`/cicd/api/deploys/${id}/redeploy`, {});
+
+/** 构建日志（C19）：优先 Jenkins console，取不到时退回本地日志文件 */
+export const fetchDeployTaskLogs = (id: number) =>
+  http.get<{ log: string; source: string }>(`/cicd/api/deploys/${id}/logs`);
