@@ -70,11 +70,13 @@ export default function PublishTasks() {
   // 加载下拉数据
   useEffect(() => {
     Promise.all([
-      fetchApplications({ size: 200 }).catch(() => null),
+      // 不带 repo_id 取全部应用（后端已支持）；返回可能是数组，也可能被包成 {records}
+      fetchApplications().catch(() => null),
       fetchEnvironments({ size: 200 }).catch(() => null),
       fetchK8sClusters({ size: 200 }).catch(() => null),
     ]).then(([apps, envs, clusters]) => {
-      setAppOptions((((apps as any)?.records) ?? []).map((e: any) => ({ label: `${e.c_name} (${e.e_name})`, value: e.id })));
+      const appList = Array.isArray(apps) ? apps : ((apps as any)?.records ?? []);
+      setAppOptions(appList.map((e: any) => ({ label: `${e.c_name} (${e.e_name})`, value: e.id })));
       setEnvOptions((((envs as any)?.records) ?? []).map((e: any) => ({ label: `${e.name}${e.type ? ` (${e.type})` : ''}`, value: e.id })));
       setClusterOptions((((clusters as any)?.records) ?? []).map((e: any) => ({ label: `${e.name}${e.environment ? ` [${e.environment}]` : ''}`, value: e.id })));
     });
@@ -134,28 +136,29 @@ export default function PublishTasks() {
     {
       // 失败原因以前只在日志里，页面上只有一个「失败」；现在后端落库，这里给摘要，
       // 完整链路在详情抽屉的时间线里。
-      title: '说明 / 失败原因', dataIndex: 'message', width: 320, ellipsis: true,
+      title: '失败原因 / 说明', dataIndex: 'message', ellipsis: true,
       render: (_, row) => {
         const text = String(row.message ?? '').trim();
         if (!text) return <Typography.Text type="secondary">—</Typography.Text>;
         const failed = String(row.status ?? '').toUpperCase() === 'FAILED';
         return (
           <Tooltip title={text} placement="topLeft">
-            <Typography.Text type={failed ? 'danger' : undefined} ellipsis>{text}</Typography.Text>
+            <Typography.Text
+              style={failed ? { color: '#cf1322' } : undefined}
+              ellipsis
+            >
+              {text}
+            </Typography.Text>
           </Tooltip>
         );
       },
     },
+    // 列表只放排障时扫一眼要看的字段；集群/命名空间/镜像/Jenkins/Deployment
+    // 都在详情抽屉里，列表全摆出来会横向溢出一屏，时间和原因反而要左右拖才看得见。
     { title: '应用', dataIndex: 'project_id', width: 180, render: (_, row) => findLabel(appOptions, row.project_id) },
-    { title: '环境', dataIndex: 'env_id', width: 140, render: (_, row) => findLabel(envOptions, row.env_id) },
-    { title: 'K8s 集群', dataIndex: 'k8s_cluster_id', width: 160, render: (_, row) => findLabel(clusterOptions, row.k8s_cluster_id) },
-    { title: '命名空间', dataIndex: 'k8s_namespace', width: 110 },
-    { title: 'Git 引用', dataIndex: 'git_ref', width: 120 },
-    { title: '镜像标签', dataIndex: 'image_tag', ellipsis: true, width: 180 },
-    { title: 'Jenkins 任务', dataIndex: 'jenkins_job_name', ellipsis: true, width: 180 },
-    { title: 'Deployment', dataIndex: 'deployment_name', ellipsis: true, width: 160 },
-    { title: '开始时间', dataIndex: 'started_at', valueType: 'dateTime', width: 170 },
-    { title: '结束时间', dataIndex: 'finished_at', valueType: 'dateTime', width: 170 },
+    { title: '环境', dataIndex: 'env_id', width: 100, render: (_, row) => findLabel(envOptions, row.env_id) },
+    { title: '开始时间', dataIndex: 'started_at', valueType: 'dateTime', width: 165 },
+    { title: '结束时间', dataIndex: 'finished_at', valueType: 'dateTime', width: 165 },
     {
       title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 110,
       render: (_, row) => [
@@ -202,7 +205,7 @@ export default function PublishTasks() {
             </Button>
           </Space>
         ]}
-        search={false} scroll={{ x: 'max-content' }}
+        search={false}
         options={false}
         pagination={{
           ...antdPagination(pageSize),
@@ -261,7 +264,7 @@ export default function PublishTasks() {
                         </Space>
                         {ev.message && (
                           <div style={{ marginTop: 4 }}>
-                            <Typography.Text type={failed ? 'danger' : undefined}>{ev.message}</Typography.Text>
+                            <Typography.Text style={failed ? { color: '#cf1322' } : undefined}>{ev.message}</Typography.Text>
                           </div>
                         )}
                       </div>
