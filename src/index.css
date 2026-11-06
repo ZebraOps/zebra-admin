@@ -475,6 +475,20 @@ textarea.ant-input:disabled {
   background: var(--zb-surface2) !important;
 }
 
+/* 选中行：固定列必须跟着变色，否则「蓝行白块」——用户会以为那一行没选中，
+ * 点操作按钮时很容易点到隔壁行。这里用同一套色值覆盖 antd 的选中底色，
+ * 保证普通单元格与固定列颜色完全一致（暗色模式也跟着 surface/accent 走）。 */
+.ant-table-tbody > tr.ant-table-row-selected > td,
+.ant-table-tbody > tr.ant-table-row-selected > .ant-table-cell-fix-left,
+.ant-table-tbody > tr.ant-table-row-selected > .ant-table-cell-fix-right {
+  background: color-mix(in srgb, var(--zb-accent) 12%, var(--zb-surface)) !important;
+}
+.ant-table-tbody > tr.ant-table-row-selected:hover > td,
+.ant-table-tbody > tr.ant-table-row-selected:hover > .ant-table-cell-fix-left,
+.ant-table-tbody > tr.ant-table-row-selected:hover > .ant-table-cell-fix-right {
+  background: color-mix(in srgb, var(--zb-accent) 18%, var(--zb-surface)) !important;
+}
+
 /* Remove fixed column gradient mask to avoid transparent feel on action column */
 .ant-table-cell-fix-right-first::after,
 .ant-table-cell-fix-left-last::after {
