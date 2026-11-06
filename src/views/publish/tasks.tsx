@@ -5,7 +5,7 @@ import {
 } from '@ant-design/pro-components';
 import {
   Button, Tag, message, Space, Alert, Tooltip, Drawer, Timeline, Descriptions,
-  Select, Empty, Spin, Typography, Popconfirm, Modal, Switch,
+  Select, Empty, Spin, Typography, Popconfirm, Modal, Switch, Collapse,
 } from 'antd';
 import { isHandledError } from '@/service/request';
 import {
@@ -13,6 +13,7 @@ import {
   RedoOutlined, FileTextOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import dayjs from 'dayjs';
 import PreflightCard from '@/components/PreflightCard';
 import * as api from '@/service/api/publish/deploy-task';
 import type { DeployTask, DeployTaskEvent, CreateDeployTaskRequest } from '@/service/api/publish/deploy-task';
@@ -42,6 +43,15 @@ function StatusTag({ status }: { status?: string }) {
   const cfg = STATUS_CONFIG[key] ?? { color: 'default', label: String(status ?? '-') };
   return <Tag color={cfg.color}>{cfg.label}</Tag>;
 }
+
+
+/** 后端 time.Time 的零值会序列化成 0001-01-01，这里统一显示成「—」，别让用户以为时间是真实的 */
+const fmtTime = (v?: string) => {
+  if (!v) return '—';
+  const d = dayjs(v);
+  if (!d.isValid() || d.year() < 2000) return '—';
+  return d.format('YYYY-MM-DD HH:mm:ss');
+};
 
 export default function PublishTasks() {
   const [pageSize] = usePageSize();
@@ -76,6 +86,10 @@ export default function PublishTasks() {
   const [logLoading, setLogLoading] = useState(false);
   const [logError, setLogError] = useState('');
   const [redeploying, setRedeploying] = useState<number | null>(null);
+
+  // 「应用 × 环境」解析出来的发布参数（Jenkins 任务/模板/镜像都由它来，不再手填）
+  const [preflight, setPreflight] = useState<api.DeployPreflight | null>(null);
+  const [preflightLoading, setPreflightLoading] = useState(false);
 
   // 下拉选项
   const [appOptions, setAppOptions] = useState<{ label: string; value: number }[]>([]);
@@ -220,6 +234,23 @@ export default function PublishTasks() {
     }
   };
 
+  // 选了应用 + 环境就解析一次：把「这次要发什么」摆出来，并暴露缺失项
+  const loadPreflight = async (applicationId?: number, envId?: number) => {
+    if (!applicationId || !envId) {
+      setPreflight(null);
+      return;
+    }
+    setPreflightLoading(true);
+    try {
+      const pre = await api.fetchDeployPreflight(applicationId, envId);
+      setPreflight(pre ?? null);
+    } catch {
+      setPreflight(null);
+    } finally {
+      setPreflightLoading(false);
+    }
+  };
+
   const findLabel = (opts: { label: string; value: number }[], v?: number) =>
     opts.find((o) => o.value === v)?.label ?? (v ? `#${v}` : '-');
 
@@ -274,8 +305,8 @@ export default function PublishTasks() {
         return label ?? <Typography.Text type="secondary">已删除（#{row.env_id}）</Typography.Text>;
       },
     },
-    { title: '开始时间', dataIndex: 'started_at', valueType: 'dateTime', width: 165 },
-    { title: '结束时间', dataIndex: 'finished_at', valueType: 'dateTime', width: 165 },
+    { title: '开始时间', dataIndex: 'started_at', width: 165, render: (_, r) => fmtTime(r.started_at) },
+    { title: '结束时间', dataIndex: 'finished_at', width: 165, render: (_, r) => fmtTime(r.finished_at) },
     {
       title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 190,
       render: (_, row) => [
@@ -376,7 +407,7 @@ export default function PublishTasks() {
                 { key: 'build', label: 'Jenkins 构建号', children: detail.jenkins_build_number ? `#${detail.jenkins_build_number}` : '—' },
                 { key: 'deploy', label: 'Deployment', children: detail.deployment_name || '—' },
                 { key: 'start', label: '开始时间', children: detail.started_at || '—' },
-                { key: 'end', label: '结束时间', children: detail.finished_at || '—' },
+                { key: 'end', label: '结束时间', children: fmtTime(detail.finished_at) },
               ]}
             />
 
@@ -468,11 +499,30 @@ export default function PublishTasks() {
 
       <ModalForm<CreateDeployTaskRequest>
         title="创建发布任务"
-        open={modalOpen} onOpenChange={setModalOpen}
+        open={modalOpen}
+        onOpenChange={(v) => { setModalOpen(v); if (!v) { setPreflight(null); } }}
         modalProps={{ onCancel: () => setModalOpen(false), transitionName: '', maskTransitionName: '' }}
+        onValuesChange={(_, all) => { void loadPreflight(all.project_id, all.env_id); }}
+        submitter={{
+          submitButtonProps: { disabled: !preflight?.ready },
+          resetButtonProps: { onClick: () => setPreflight(null) },
+        }}
         onFinish={async (values) => {
+          // 阻断项没清掉就不许提交：这些参数不是「建议」，缺了就发不出去
+          if (!preflight?.ready) {
+            message.error(preflight?.blockers?.length ? `配置不完整：${preflight.blockers[0]}` : '请先选择应用与环境');
+            return false;
+          }
           try {
-            const res = await api.createDeployTask(values);
+            const res = await api.createDeployTask({
+              project_id: values.project_id,
+              env_id: values.env_id,
+              k8s_cluster_id: values.k8s_cluster_id,
+              k8s_namespace: values.k8s_namespace,
+              git_ref: values.git_ref,
+              deployment_name: values.deployment_name,
+              // Jenkins 任务名 / Harbor 项目 / 镜像名由后端按部署配置解析，这里不再手填
+            } as api.CreateDeployTaskRequest);
             const taskId = (res as any)?.task_id;
             if (!taskId) {
               message.warning('任务已提交，但未返回任务ID');
@@ -488,14 +538,14 @@ export default function PublishTasks() {
           }
         }}
       >
-        {/* 发布任务是最有后果的操作：两列排布 + 提交前把真实取值列出来 */}
+        {/* 只需选「应用 + 环境」：Jenkins 任务、模板、镜像都由部署配置解析出来 */}
         <ProForm.Group>
           <ProFormSelect name="project_id" label="应用" rules={[{ required: true }]} options={appOptions}
             showSearch width="md" fieldProps={{ optionFilterProp: 'label' }}
-            tooltip="决定用哪个应用的部署配置来发布" />
+            tooltip="用这个应用在「应用管理」里配置的发布参数" />
           <ProFormSelect name="env_id" label="环境" rules={[{ required: true }]} options={envOptions}
             showSearch width="md" fieldProps={{ optionFilterProp: 'label' }}
-            tooltip="发布到这个环境；生产环境会影响线上流量" />
+            tooltip="同一应用在不同环境可以配不同的模板与镜像" />
         </ProForm.Group>
         <ProForm.Group>
           <ProFormSelect name="k8s_cluster_id" label="K8s 集群" rules={[{ required: true }]} options={clusterOptions}
@@ -503,34 +553,54 @@ export default function PublishTasks() {
           <ProFormText name="k8s_namespace" label="K8s 命名空间" placeholder="default" width="md"
             tooltip="留空则用 default；命名空间不存在会直接失败" />
         </ProForm.Group>
-        <ProForm.Group>
-          <ProFormText name="git_ref" label="Git 引用（分支/标签）" rules={[{ required: true }]} placeholder="main" width="md"
-            tooltip="分支会取最新提交，标签则固定到你指定的那一次" />
-          <ProFormText name="jenkins_job_name" label="Jenkins 任务名称" rules={[{ required: true }]} width="md"
-            tooltip="必须已存在于 Jenkins，平台不会自动创建" />
-        </ProForm.Group>
-        <ProForm.Group>
-          <ProFormText name="harbor_project" label="Harbor 项目" rules={[{ required: true }]} width="md" />
-          <ProFormText name="image_name" label="镜像名称" rules={[{ required: true }]} width="md"
-            tooltip="推送到 Harbor 后的镜像名，不能与应用已有镜像冲突" />
-        </ProForm.Group>
-        <ProFormText name="deployment_name" label="K8s Deployment 名称" placeholder="留空则自动按应用ID生成" />
-        <ProFormDependency name={['project_id', 'env_id', 'k8s_cluster_id', 'git_ref', 'jenkins_job_name', 'harbor_project', 'image_name', 'k8s_namespace', 'deployment_name']}>
-          {(v) => (
+        <ProFormText name="git_ref" label="Git 引用（分支/标签）" rules={[{ required: true }]} placeholder="main"
+          tooltip="分支会取最新提交，标签则固定到你指定的那一次" />
+
+        {preflightLoading ? (
+          <div style={{ padding: 12 }}><Spin size="small" /> <Typography.Text type="secondary">正在解析该应用的发布配置…</Typography.Text></div>
+        ) : preflight ? (
+          <>
             <PreflightCard
               rows={[
-                { label: '应用', ok: Boolean(v.project_id), value: appOptions.find((o) => o.value === v.project_id)?.label },
-                { label: '环境', ok: Boolean(v.env_id), value: envOptions.find((o) => o.value === v.env_id)?.label },
-                { label: 'K8s 集群', ok: Boolean(v.k8s_cluster_id), value: clusterOptions.find((o) => o.value === v.k8s_cluster_id)?.label },
-                { label: 'Git 引用', ok: Boolean(v.git_ref), value: v.git_ref },
-                { label: 'Jenkins', ok: Boolean(v.jenkins_job_name), value: v.jenkins_job_name },
-                { label: '镜像', ok: Boolean(v.harbor_project && v.image_name), value: v.harbor_project && v.image_name ? `${v.harbor_project}/${v.image_name}` : undefined },
-                { label: '命名空间', ok: true, blocking: false, value: v.k8s_namespace || 'default' },
-                { label: 'Deployment', ok: true, blocking: false, value: v.deployment_name || '按应用ID自动生成' },
+                { label: '应用', ok: true, value: preflight.application_name },
+                { label: '环境', ok: true, value: preflight.env_name },
+                { label: 'Jenkins 任务', ok: Boolean(preflight.jenkins_job_name), value: preflight.jenkins_job_name || '未配置' },
+                { label: '构建模板', ok: Boolean(preflight.build_template_name), value: preflight.build_template_name || '未配置' },
+                { label: '部署模板', ok: Boolean(preflight.deployment_template_name), value: preflight.deployment_template_name || '未配置' },
+                { label: '镜像', ok: Boolean(preflight.harbor_project && preflight.image_name), value: preflight.harbor_project && preflight.image_name ? `${preflight.harbor_project}/${preflight.image_name}:<tag>` : '未配置' },
+                { label: 'Deployment', ok: true, blocking: false, value: preflight.deployment_name || '-' },
               ]}
             />
-          )}
-        </ProFormDependency>
+            {preflight.blockers?.length ? (
+              <Alert
+                type="error" showIcon style={{ marginTop: 12 }}
+                message="发布配置不完整，先去「应用管理」补齐"
+                action={<Button size="small" type="link" onClick={() => window.open('/publish/applications', '_blank')}>去应用管理</Button>}
+                description={<ul style={{ margin: 0, paddingLeft: 18 }}>{preflight.blockers.map((b) => <li key={b}>{b}</li>)}</ul>}
+              />
+            ) : null}
+            {preflight.warnings?.length ? (
+              <Alert
+                type="warning" showIcon style={{ marginTop: 12 }}
+                message="这次会使用回退配置"
+                description={<ul style={{ margin: 0, paddingLeft: 18 }}>{preflight.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
+              />
+            ) : null}
+          </>
+        ) : null}
+
+        <Collapse
+          ghost
+          style={{ marginTop: 8 }}
+          items={[{
+            key: 'advanced',
+            label: <Typography.Text type="secondary">高级（通常不用改）</Typography.Text>,
+            children: (
+              <ProFormText name="deployment_name" label="K8s Deployment 名称"
+                placeholder="留空则用应用英文名" tooltip="仅当模板里的 name 不是应用名时才需要覆盖" />
+            ),
+          }]}
+        />
       </ModalForm>
     </>
   );

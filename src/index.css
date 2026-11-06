@@ -1892,13 +1892,13 @@ body.zb-resizing iframe { pointer-events: none; }
 .ant-table-body:has(.ant-table-placeholder),
 .ant-table-content:has(.ant-table-placeholder) { overflow-x: hidden !important; }
 
-/* 检查卡贴在滚动区底部：弹窗内容再长，提交前该看的东西也不会被滚出视野 */
+/* 检查卡在弹窗里必须留在文档流里。
+   之前用 position: sticky + bottom: 0 让它常驻视口底部，结果它浮在最后一行字段
+   （如「Git 引用」）上面，输入框看得见却点不到——遮挡比"要滚一下"更糟。
+   提交按钮在 footer（不在滚动区），永远不会被滚出视野，所以不需要 sticky。 */
 .ant-modal-body .zb-check {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
+  position: static;
   background: var(--zb-surface);
-  box-shadow: 0 -8px 12px -10px rgba(0, 0, 0, 0.18);
 }
 
 /* 带检查卡的弹窗统一限高 + body 内滚动：检查卡让内容变高，不限高就会把按钮顶出视口 */

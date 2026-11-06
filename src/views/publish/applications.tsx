@@ -180,11 +180,10 @@ export default function PublishApplications() {
         )}
         request={async (params) => {
           try {
+            // 后端已经支持不带 repo_id 返回全部应用（发布任务页要靠它拉下拉），
+            // 前端再拦一道「必须先选仓库」只会让页面永远空着——多个仓库时根本不会自动选中。
             const effectiveRepo = params.repo_id ?? repoFilter;
-            if (!effectiveRepo) return { data: [], success: true, total: 0 };
-            // 接口要的是 repo_id；原来这里传的是 id，参数名不对 → 后端一直报 repo_id is required，
-            // 页面永远是空表（这也是「应用管理打开没数据」的真正原因）
-            const res = await api.fetchApplications({ repo_id: effectiveRepo });
+            const res = await api.fetchApplications(effectiveRepo ? { repo_id: effectiveRepo } : {});
             const list: Application[] = Array.isArray(res) ? (res as any) : ((res as any)?.records ?? []);
             const filtered = list.filter(a =>
               (!params.c_name || (a.c_name || '').includes(String(params.c_name))) &&
@@ -255,6 +254,13 @@ export default function PublishApplications() {
           />
           <ProFormText name="health_check_url" label="健康检查URL" placeholder="/health" width="md"
             tooltip="仅 HTTP 类型需要；建议返回 200 且不带鉴权" />
+        </ProForm.Group>
+        {/* 镜像信息：发布时要推哪个镜像，必须在这里定死，不能在发布表单里手填 */}
+        <ProForm.Group>
+          <ProFormText name="harbor_project" label="Harbor 项目" width="md" placeholder="zebraops"
+            tooltip="镜像推送到 Harbor 的哪个项目下；发布任务会用它拼镜像地址" />
+          <ProFormText name="image_name" label="镜像名称" width="md" placeholder="todo-service"
+            tooltip="通常和仓库英文名一致；tag 由发布时的 Git 引用决定" />
         </ProForm.Group>
         <ProFormText name="description" label="描述" placeholder="请输入描述" />
         <ProFormDependency name={['c_name', 'e_name', 'repo_id', 'listen_port', 'health_check_type', 'health_check_url']}>

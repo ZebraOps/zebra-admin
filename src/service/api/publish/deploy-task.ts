@@ -63,7 +63,9 @@ export const getDeployTask = (id: number) =>
 
 /** 服务端分页列表（发布中心用，不再依赖 sessionStorage 里的任务 id） */
 export const fetchDeployTasks = (params: DeployTaskListParams) =>
-  http.get<{ total: number; records: DeployTask[] }>('/cicd/api/deploys', { params });
+  // http.get 的第二个参数直接就是 query；之前包了一层 { params }，
+  // 结果后端收到的是 params[page]=1 这种，分页和筛选一直是静默失效的。
+  http.get<{ total: number; records: DeployTask[] }>('/cicd/api/deploys', { ...params } as Record<string, unknown>);
 
 /** 任务状态时间线，用于详情抽屉 */
 export const fetchDeployTaskEvents = (id: number) =>
@@ -76,3 +78,35 @@ export const redeployDeployTask = (id: number) =>
 /** 构建日志（C19）：优先 Jenkins console，取不到时退回本地日志文件 */
 export const fetchDeployTaskLogs = (id: number) =>
   http.get<{ log: string; source: string }>(`/cicd/api/deploys/${id}/logs`);
+
+/** 发布前参数解析：应用 × 环境 → Jenkins 任务、模板、镜像 */
+export interface DeployPreflight {
+  application_id: number;
+  application_name: string;
+  repo_id: number;
+  repo_name: string;
+  env_id: number;
+  env_name: string;
+  config_id: number;
+  build_source: string;
+  build_template_id: number;
+  build_template_name: string;
+  jenkins_job_name: string;
+  deployment_template_id: number;
+  deployment_template_name: string;
+  harbor_project: string;
+  image_name: string;
+  deployment_name: string;
+  ready: boolean;
+  /** 阻断项：不补齐就发不出去 */
+  blockers: string[];
+  /** 提示项：能发，但用的是回退配置 */
+  warnings: string[];
+}
+
+export const fetchDeployPreflight = (applicationId: number, envId: number) =>
+  // 注意：本项目的 http.get 第二个参数就是 query 本身，不要再包一层 { params }
+  http.get<DeployPreflight>('/cicd/api/deploys/preflight', {
+    application_id: applicationId,
+    env_id: envId,
+  });
