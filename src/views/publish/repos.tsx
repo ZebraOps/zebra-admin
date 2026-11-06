@@ -22,6 +22,7 @@ import { fetchOrgTree } from '@/service/api/rbac/org';
 import type { OrgNode } from '@/service/api/rbac/org';
 import usePageSize, { antdPagination } from '../../hooks/usePageSize';
 import ProTableTitle from '../../components/ProTableTitle';
+import UserSelect, { useUserName } from '@/components/UserSelect';
 
 export default function PublishRepos() {
   const [pageSize] = usePageSize();
@@ -127,6 +128,9 @@ export default function PublishRepos() {
     }
   };
 
+  // 负责人存的是 username，表格里显示成「昵称（username）」
+  const renderUserName = useUserName();
+
   const columns: ProColumns<Repo>[] = [
     { title: '中文名称', dataIndex: 'c_name', width: 150 },
     { title: '英文名称', dataIndex: 'e_name', width: 150 },
@@ -139,7 +143,10 @@ export default function PublishRepos() {
       title: '开发语言', dataIndex: 'repo_language', width: 100,
       valueType: 'select', valueEnum: languageEnum,
     },
-    { title: '负责人', dataIndex: 'repo_manager', width: 100 },
+    {
+      title: '负责人', dataIndex: 'repo_manager', width: 160,
+      render: (val) => renderUserName(val as string),
+    },
     {
       title: '归属部门', dataIndex: 'repo_department', width: 140,
       valueType: 'treeSelect', search: false,
@@ -297,7 +304,10 @@ export default function PublishRepos() {
             placeholder="请选择开发语言" fieldProps={{ optionFilterProp: 'label' }}
             tooltip="决定默认构建模板用哪种编译方式" />
         </ProForm.Group>
-        <ProFormText name="repo_manager" label="负责人" placeholder="请输入负责人" />
+        <UserSelect
+          name="repo_manager" label="负责人" width="md" placeholder="从用户里选择负责人"
+          tooltip="存的是登录名；改昵称不影响已保存的值"
+        />
         <ProFormTreeSelect
           name="repo_department" label="归属部门"
           fieldProps={{
@@ -323,7 +333,7 @@ export default function PublishRepos() {
                   label: '负责人 / 部门',
                   ok: true,
                   blocking: false,
-                  value: v.repo_manager || '未指定，出问题不好找人',
+                  value: v.repo_manager ? `${renderUserName(v.repo_manager)}${v.repo_department ? ` · ${v.repo_department}` : ''}` : '未指定，出问题不好找人',
                 },
               ]}
             />
