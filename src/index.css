@@ -1914,8 +1914,14 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-profile__acts { display: flex; gap: 8px; margin: 6px 0 2px; }
 
 /* 从别处带 ?repo_id= 跳过来的定位行（发布任务页点「应用」跳项目管理） */
+/* 定位行高亮：底色必须是「不透明的表面色 + 少量强调色」。
+ * 用 color-mix(..., transparent) 会得到半透明色，固定列（操作列）就会把横向
+ * 滚动到下面的其它列文字透出来，看起来像「描述压住了按钮」。 */
 .ant-table-tbody > tr.zb-row-focus > td {
-  background: color-mix(in srgb, var(--zb-accent) 10%, transparent) !important;
+  background: color-mix(in srgb, var(--zb-accent) 8%, var(--zb-surface)) !important;
+}
+.ant-table-tbody > tr.zb-row-focus:hover > td {
+  background: color-mix(in srgb, var(--zb-accent) 14%, var(--zb-surface)) !important;
 }
 .ant-table-tbody > tr.zb-row-focus > td:first-child {
   box-shadow: inset 3px 0 0 var(--zb-accent);
