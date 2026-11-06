@@ -9,6 +9,7 @@ import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
 import RadioCards from '@/components/RadioCards';
 import { isHandledError } from '@/service/request';
+import { fetchK8sClusters } from '@/service/api/publish/k8s-cluster';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined, AppstoreOutlined,
 } from '@ant-design/icons';
@@ -45,6 +46,7 @@ export default function PublishApplications() {
   const [buildTplOptions, setBuildTplOptions] = useState<{ label: string; value: number }[]>([]);
   const [deployTplOptions, setDeployTplOptions] = useState<{ label: string; value: number }[]>([]);
   const [repoOptions, setRepoOptions] = useState<{ label: string; value: number }[]>([]);
+  const [clusterOptions, setClusterOptions] = useState<{ label: string; value: number }[]>([]);
   // 应用列表接口必须带 repo_id，不选仓库就是空表。只有一个仓库时自动选中，
   // 否则用户打开页面只看到"还没有数据"，以为系统坏了。
   const [repoFilter, setRepoFilter] = useState<number | undefined>(undefined);
@@ -55,12 +57,18 @@ export default function PublishApplications() {
   // 加载下拉数据
   const loadOptions = async () => {
     try {
-      const [envs, builds, deploys, repos] = await Promise.all([
+      const [envs, builds, deploys, repos, clusters] = await Promise.all([
         fetchEnvironments({ size: 200 }),
         fetchBuildTemplates({ size: 200 }),
         fetchDeployTemplates({ size: 200 }),
         fetchRepos({ size: 200 }),
+        fetchK8sClusters({ size: 200 }).catch(() => null),
       ]);
+      // 接口返回 { total, records }，不是数组
+      setClusterOptions((((clusters as any)?.records) ?? []).map((c: any) => ({
+        label: `${c.name}${c.environment ? ` [${c.environment}]` : ''}`,
+        value: c.id,
+      })));
       setEnvOptions(((envs as any)?.records ?? []).map((e: any) => ({ label: `${e.name}${e.type ? ` (${e.type})` : ''}`, value: e.id })));
       setBuildTplOptions(((builds as any)?.records ?? []).map((e: any) => ({ label: `${e.name}${e.language ? ` (${e.language})` : ''}`, value: e.id })));
       setDeployTplOptions(((deploys as any)?.records ?? []).map((e: any) => ({ label: e.display_name || e.name, value: e.id })));
@@ -366,6 +374,13 @@ export default function PublishApplications() {
           tooltip="不填则使用平台默认构建模板" />
         <ProFormSelect name="deployment_template_id" label="部署模板" options={deployTplOptions} showSearch placeholder="请选择部署模板" fieldProps={{ optionFilterProp: 'label' }}
           tooltip="决定生成的 k8s 资源形态（Deployment / StatefulSet）" />
+        <ProForm.Group>
+          <ProFormSelect name="k8s_cluster_id" label="目标集群" width="md" options={clusterOptions} showSearch
+            placeholder="留空则每次发布时手选" fieldProps={{ optionFilterProp: 'label' }}
+            tooltip="同一应用发到不同环境可以用不同集群；配好之后发布表单自动带出" />
+          <ProFormText name="k8s_namespace" label="命名空间" width="md" placeholder="留空用集群默认"
+            tooltip="这个环境部署到哪个 namespace" />
+        </ProForm.Group>
         <ProFormDigit name="platform_credential_id" label="平台凭据ID" min={1} fieldProps={{ precision: 0 }}
           tooltip="私有镜像仓库需要填写；公共镜像可留空" />
         <ProFormTextArea name="description" label="描述" fieldProps={{ rows: 3, placeholder: '请输入描述' }} />

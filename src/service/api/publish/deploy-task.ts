@@ -47,11 +47,9 @@ export interface CreateDeployTaskRequest {
   project_id: number;
   env_id: number;
   git_ref: string;
-  k8s_cluster_id: number;
+  /** 集群/命名空间可由部署配置带出；传了就以传的为准 */
+  k8s_cluster_id?: number;
   k8s_namespace?: string;
-  jenkins_job_name: string;
-  harbor_project: string;
-  image_name: string;
   deployment_name?: string;
 }
 
@@ -94,6 +92,9 @@ export interface DeployPreflight {
   jenkins_job_name: string;
   deployment_template_id: number;
   deployment_template_name: string;
+  k8s_cluster_id: number;
+  k8s_cluster_name: string;
+  k8s_namespace: string;
   harbor_project: string;
   image_name: string;
   deployment_name: string;

@@ -8,6 +8,7 @@ import {
   Select, Empty, Spin, Typography, Popconfirm, Modal, Switch, Collapse,
 } from 'antd';
 import { isHandledError } from '@/service/request';
+import type { ProFormInstance } from '@ant-design/pro-components';
 import {
   PlusOutlined, ReloadOutlined, InfoCircleOutlined, ProfileOutlined,
   RedoOutlined, FileTextOutlined,
@@ -90,6 +91,7 @@ export default function PublishTasks() {
   // 「应用 × 环境」解析出来的发布参数（Jenkins 任务/模板/镜像都由它来，不再手填）
   const [preflight, setPreflight] = useState<api.DeployPreflight | null>(null);
   const [preflightLoading, setPreflightLoading] = useState(false);
+  const formRef = useRef<ProFormInstance | undefined>(undefined);
 
   // 下拉选项
   const [appOptions, setAppOptions] = useState<{ label: string; value: number }[]>([]);
@@ -244,6 +246,14 @@ export default function PublishTasks() {
     try {
       const pre = await api.fetchDeployPreflight(applicationId, envId);
       setPreflight(pre ?? null);
+      // 部署配置里指定了集群/命名空间就直接填上：用户不必再记「这个环境发哪个集群」
+      if (pre) {
+        const cur = formRef.current?.getFieldsValue?.() ?? {};
+        const patch: Record<string, unknown> = {};
+        if (pre.k8s_cluster_id && !cur.k8s_cluster_id) patch.k8s_cluster_id = pre.k8s_cluster_id;
+        if (pre.k8s_namespace && !cur.k8s_namespace) patch.k8s_namespace = pre.k8s_namespace;
+        if (Object.keys(patch).length) formRef.current?.setFieldsValue?.(patch);
+      }
     } catch {
       setPreflight(null);
     } finally {
@@ -499,8 +509,9 @@ export default function PublishTasks() {
 
       <ModalForm<CreateDeployTaskRequest>
         title="创建发布任务"
+        formRef={formRef}
         open={modalOpen}
-        onOpenChange={(v) => { setModalOpen(v); if (!v) { setPreflight(null); } }}
+        onOpenChange={(v) => { setModalOpen(v); if (!v) { setPreflight(null); formRef.current?.resetFields?.(); } }}
         modalProps={{ onCancel: () => setModalOpen(false), transitionName: '', maskTransitionName: '' }}
         onValuesChange={(_, all) => { void loadPreflight(all.project_id, all.env_id); }}
         submitter={{
@@ -549,7 +560,8 @@ export default function PublishTasks() {
         </ProForm.Group>
         <ProForm.Group>
           <ProFormSelect name="k8s_cluster_id" label="K8s 集群" rules={[{ required: true }]} options={clusterOptions}
-            showSearch width="md" fieldProps={{ optionFilterProp: 'label' }} />
+            showSearch width="md" fieldProps={{ optionFilterProp: 'label' }}
+            tooltip="选了应用+环境会自动带出部署配置里的集群；改了就以你改的为准" />
           <ProFormText name="k8s_namespace" label="K8s 命名空间" placeholder="default" width="md"
             tooltip="留空则用 default；命名空间不存在会直接失败" />
         </ProForm.Group>
@@ -568,6 +580,9 @@ export default function PublishTasks() {
                 { label: '构建模板', ok: Boolean(preflight.build_template_name), value: preflight.build_template_name || '未配置' },
                 { label: '部署模板', ok: Boolean(preflight.deployment_template_name), value: preflight.deployment_template_name || '未配置' },
                 { label: '镜像', ok: Boolean(preflight.harbor_project && preflight.image_name), value: preflight.harbor_project && preflight.image_name ? `${preflight.harbor_project}/${preflight.image_name}:<tag>` : '未配置' },
+                { label: '目标集群', ok: Boolean(preflight.k8s_cluster_id), blocking: false,
+                  value: preflight.k8s_cluster_name || '未指定（手动选择）' },
+                { label: '命名空间', ok: true, value: preflight.k8s_namespace || '集群默认' },
                 { label: 'Deployment', ok: true, blocking: false, value: preflight.deployment_name || '-' },
               ]}
             />
