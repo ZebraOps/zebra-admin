@@ -38,6 +38,9 @@ export interface ApplicationDeployment {
   description?: string;
   build_template_id?: number | null;
   deployment_template_id?: number | null;
+  /** 部署目标集群 / 命名空间（跟着「应用 × 环境」走） */
+  k8s_cluster_id?: number | null;
+  k8s_namespace?: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -63,3 +66,10 @@ export const updateApplicationDeployment = (id: number, data: Partial<Applicatio
 
 export const deleteApplicationDeployment = (id: number) =>
   http.delete(`/cicd/api/application/template/${id}`);
+
+/** 把一条部署配置复制到其它环境（已存在的环境会被跳过，不覆盖） */
+export const copyApplicationDeployment = (id: number, targetEnvironmentIds: number[]) =>
+  http.post<{ created: number; skipped: number[] }>(
+    `/cicd/api/application/template/${id}/copy`,
+    { target_environment_ids: targetEnvironmentIds },
+  );

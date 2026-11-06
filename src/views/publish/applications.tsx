@@ -4,14 +4,14 @@ import {
   ProFormDependency, ProForm,
   type ActionType, type ProColumns
 } from '@ant-design/pro-components';
-import { Button, message, Drawer, Tag, Space, Popconfirm, Modal } from 'antd';
+import { Button, message, Drawer, Tag, Space, Popconfirm, Modal, Input } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
 import RadioCards from '@/components/RadioCards';
 import { isHandledError } from '@/service/request';
 import { fetchK8sClusters } from '@/service/api/publish/k8s-cluster';
 import {
-  PlusOutlined, EditOutlined, DeleteOutlined, AppstoreOutlined,
+  PlusOutlined, EditOutlined, DeleteOutlined, AppstoreOutlined, CopyOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/applications';
@@ -40,6 +40,8 @@ export default function PublishApplications() {
   const [deployLoading, setDeployLoading] = useState(false);
   const [deployFormOpen, setDeployFormOpen] = useState(false);
   const [deployFormRecord, setDeployFormRecord] = useState<ApplicationDeployment | null>(null);
+  // 复制部署配置：选一条源配置，勾目标环境
+  const [copySource, setCopySource] = useState<ApplicationDeployment | null>(null);
 
   // 下拉选项缓存
   const [envOptions, setEnvOptions] = useState<{ label: string; value: number }[]>([]);
@@ -153,6 +155,10 @@ export default function PublishApplications() {
           key="edit" type="link" size="small" icon={<EditOutlined />}
           onClick={() => { setDeployFormRecord(row); setDeployFormOpen(true); }}
         >编辑</Button>,
+        <Button
+          key="copy" type="link" size="small" icon={<CopyOutlined />}
+          onClick={() => setCopySource(row)}
+        >复制</Button>,
         <CountdownButton
           key="del" icon={<DeleteOutlined />} text="删除"
           onConfirm={async () => {
@@ -321,6 +327,52 @@ export default function PublishApplications() {
           scroll={{ x: 'max-content' }}
         />
       </Drawer>
+
+      {/* 复制部署配置到其它环境 */}
+      <ModalForm
+        key={`copy-${copySource?.id ?? 'none'}`}
+        title={`复制配置到其它环境 — ${copySource ? findLabel(envOptions, copySource.environment_id) : ''}`}
+        open={Boolean(copySource)}
+        onOpenChange={(v) => { if (!v) setCopySource(null); }}
+        modalProps={{ destroyOnClose: true, transitionName: '', maskTransitionName: '' }}
+        onFinish={async (values: any) => {
+          if (!copySource) return false;
+          try {
+            const res = await api.copyApplicationDeployment(copySource.id, values.target_environment_ids ?? []);
+            const skippedCount = res?.skipped?.length ?? 0;
+            if (res?.created) {
+              message.success(`已复制到 ${res.created} 个环境${skippedCount ? `，跳过 ${skippedCount} 个（已存在）` : ''}`);
+            } else {
+              message.warning('没有新增：选中的环境都已有配置');
+            }
+            if (deployApp) await loadDeployments(deployApp.id);
+            return true;
+          } catch (e: any) {
+            if (!isHandledError(e)) message.error(e?.message || '复制失败');
+            return false;
+          }
+        }}
+      >
+        {/* 用受控展示，不走表单值：ModalForm 的 initialValue 在弹窗首次挂载时
+            取的是 copySource 为 null 的那一帧，预览会是空的 */}
+        <ProForm.Item label="将复制的配置">
+          <Input.TextArea
+            readOnly rows={5}
+            value={copySource ? [
+              `构建源：${copySource.build_source === 'tag' ? 'Git Tag' : 'Git Branch'}`,
+              `构建模板：${buildTplOptions.find((o) => o.value === copySource.build_template_id)?.label ?? '未指定'}`,
+              `部署模板：${deployTplOptions.find((o) => o.value === copySource.deployment_template_id)?.label ?? '未指定'}`,
+              `目标集群：${clusterOptions.find((o) => o.value === copySource.k8s_cluster_id)?.label ?? '未指定'}`,
+              `命名空间：${copySource.k8s_namespace || '集群默认'}`,
+            ].join(String.fromCharCode(10)) : ''}
+          />
+        </ProForm.Item>
+        <ProFormSelect
+          name="target_environment_ids" label="目标环境" rules={[{ required: true, message: '至少选一个环境' }]}
+          mode="multiple" options={envOptions.filter((o) => o.value !== copySource?.environment_id)}
+          placeholder="选择要复制到的环境（已有配置的环境不会覆盖）" width="lg"
+        />
+      </ModalForm>
 
       {/* 部署配置表单 */}
       <ModalForm<ApplicationDeploymentRequest>
