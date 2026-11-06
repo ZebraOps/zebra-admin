@@ -590,7 +590,12 @@ export default function PublishTasks() {
               <Alert
                 type="error" showIcon style={{ marginTop: 12 }}
                 message="发布配置不完整，先去「应用管理」补齐"
-                action={<Button size="small" type="link" onClick={() => window.open('/publish/applications', '_blank')}>去应用管理</Button>}
+                action={
+                  <Space size={4}>
+                    <Button size="small" type="link" onClick={() => window.open('/publish/applications', '_blank')}>去应用管理</Button>
+                    <Button size="small" type="link" onClick={() => window.open('/publish/templates/build', '_blank')}>去模板配置</Button>
+                  </Space>
+                }
                 description={<ul style={{ margin: 0, paddingLeft: 18 }}>{preflight.blockers.map((b) => <li key={b}>{b}</li>)}</ul>}
               />
             ) : null}
