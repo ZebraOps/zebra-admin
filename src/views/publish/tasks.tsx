@@ -4,13 +4,13 @@ import {
   type ActionType, type ProColumns
 } from '@ant-design/pro-components';
 import {
-  Button, Tag, message, Space, Alert, Tooltip, Drawer, Timeline, Descriptions,
+  Button, Tag, message, Space, Alert, Tooltip, Drawer, Timeline, Descriptions, Table,
   Select, Empty, Spin, Typography, Popconfirm, Modal, Switch, Collapse,
 } from 'antd';
 import { isHandledError } from '@/service/request';
 import type { ProFormInstance } from '@ant-design/pro-components';
 import {
-  PlusOutlined, ReloadOutlined, InfoCircleOutlined, ProfileOutlined,
+  RollbackOutlined, PlusOutlined, ReloadOutlined, InfoCircleOutlined, ProfileOutlined,
   RedoOutlined, FileTextOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
@@ -45,6 +45,22 @@ function StatusTag({ status }: { status?: string }) {
   return <Tag color={cfg.color}>{cfg.label}</Tag>;
 }
 
+
+/** /deploys/:id 返回的 changes 元素 */
+interface ChangeRow {
+  kind: string;
+  namespace?: string;
+  name: string;
+  action: string;
+  before?: string;
+  after?: string;
+}
+
+/** registry/project/name:tag → name:tag，详情里省地方 */
+const shortImage = (img: string) => {
+  const parts = img.split('/');
+  return parts.length > 1 ? parts.slice(-1)[0] : img;
+};
 
 /** 后端 time.Time 的零值会序列化成 0001-01-01，这里统一显示成「—」，别让用户以为时间是真实的 */
 const fmtTime = (v?: string) => {
@@ -91,6 +107,9 @@ export default function PublishTasks() {
   // 「应用 × 环境」解析出来的发布参数（Jenkins 任务/模板/镜像都由它来，不再手填）
   const [preflight, setPreflight] = useState<api.DeployPreflight | null>(null);
   const [preflightLoading, setPreflightLoading] = useState(false);
+  // 「回滚到上一版本」需要知道上一成功版本是谁，打开详情时查一次
+  const [prevSuccess, setPrevSuccess] = useState<DeployTask | null>(null);
+  const [rollingBack, setRollingBack] = useState(false);
   const formRef = useRef<ProFormInstance | undefined>(undefined);
 
   // 下拉选项
@@ -189,6 +208,11 @@ export default function PublishTasks() {
   // 打开详情：拉状态时间线
   const openDetail = async (row: DeployTask) => {
     setDetail(row);
+    setPrevSuccess(null);
+    void api
+      .fetchPreviousSuccess(row.id)
+      .then((prev) => setPrevSuccess(prev ?? null))
+      .catch(() => setPrevSuccess(null));
     setEvents([]);
     setEventsLoading(true);
     try {
@@ -264,9 +288,37 @@ export default function PublishTasks() {
   const findLabel = (opts: { label: string; value: number }[], v?: number) =>
     opts.find((o) => o.value === v)?.label ?? (v ? `#${v}` : '-');
 
+  // 一键回滚：用上一个成功版本的镜像重新部署（跳过构建），并新建一条任务
+  const handleRollback = async (task: DeployTask) => {
+    if (!prevSuccess) {
+      message.warning('找不到更早的成功版本，无法回滚');
+      return;
+    }
+    setRollingBack(true);
+    try {
+      const created = await api.rollbackDeployTask(task.id, 'previous');
+      message.success(`回滚任务 #${created.id} 已创建：镜像 ${prevSuccess.image_tag}`);
+      setDetail(null);
+      await reloadTasks();
+    } catch (e: any) {
+      if (!isHandledError(e)) message.error(e?.message || '回滚失败');
+    } finally {
+      setRollingBack(false);
+    }
+  };
+
   const columns: ProColumns<DeployTask>[] = [
     { title: '任务ID', dataIndex: 'id', width: 80 },
     { title: '状态', dataIndex: 'status', width: 100, render: (_, row) => <StatusTag status={row.status} /> },
+    {
+      title: '版本', dataIndex: 'image_tag', width: 170, search: false,
+      render: (_, row) => (
+        <Space size={4}>
+          <Typography.Text code style={{ fontSize: 12 }}>{row.image_tag || '—'}</Typography.Text>
+          {row.rollback_from ? <Tag color="orange">回滚</Tag> : null}
+        </Space>
+      ),
+    },
     {
       // 失败原因以前只在日志里，页面上只有一个「失败」；现在后端落库，这里给摘要，
       // 完整链路在详情抽屉的时间线里。
@@ -412,7 +464,11 @@ export default function PublishTasks() {
                 { key: 'cluster', label: 'K8s 集群', children: findLabel(clusterOptions, detail.k8s_cluster_id) },
                 { key: 'ns', label: '命名空间', children: detail.k8s_namespace || 'default' },
                 { key: 'git', label: 'Git 引用', children: detail.git_ref || '—' },
-                { key: 'tag', label: '镜像标签', children: detail.image_tag || '—' },
+                { key: 'tag', label: '发布版本', children: detail.image_tag ? <Typography.Text code>{detail.image_tag}</Typography.Text> : '—' },
+                {
+                  key: 'rollback', label: '回滚来源',
+                  children: detail.rollback_from ? `#${detail.rollback_from}（跳过构建，沿用旧镜像）` : '—',
+                },
                 { key: 'jenkins', label: 'Jenkins 任务', children: detail.jenkins_job_name || '—' },
                 { key: 'build', label: 'Jenkins 构建号', children: detail.jenkins_build_number ? `#${detail.jenkins_build_number}` : '—' },
                 { key: 'deploy', label: 'Deployment', children: detail.deployment_name || '—' },
@@ -421,8 +477,22 @@ export default function PublishTasks() {
               ]}
             />
 
-            <Space style={{ marginTop: 20 }}>
+            <Space style={{ marginTop: 20 }} wrap>
               <Button icon={<FileTextOutlined />} onClick={() => openLog(detail)}>查看构建日志</Button>
+              <Popconfirm
+                title={prevSuccess ? `回滚到版本 ${prevSuccess.image_tag}？` : '没有可回滚的历史版本'}
+                description={prevSuccess
+                  ? `会用任务 #${prevSuccess.id} 的镜像重新部署，跳过 Jenkins 构建，并新建一条任务。`
+                  : '该应用在这个环境下还没有更早的成功版本。'}
+                okText="回滚"
+                cancelText="取消"
+                disabled={!prevSuccess}
+                onConfirm={() => handleRollback(detail)}
+              >
+                <Button danger icon={<RollbackOutlined />} disabled={!prevSuccess} loading={rollingBack}>
+                  回滚到上一版本{prevSuccess ? `（${prevSuccess.image_tag}）` : ''}
+                </Button>
+              </Popconfirm>
               <Popconfirm
                 title="按同样参数重新发布？"
                 description="会新建一条任务，原任务记录保持不变。"
@@ -433,6 +503,42 @@ export default function PublishTasks() {
                 <Button icon={<RedoOutlined />} loading={redeploying === detail.id}>重新发布</Button>
               </Popconfirm>
             </Space>
+
+            <Typography.Title level={5} style={{ marginTop: 24 }}>本次改动的资源</Typography.Title>
+            {(() => {
+              let rows: ChangeRow[] = [];
+              try {
+                rows = detail.changes ? (JSON.parse(detail.changes) as ChangeRow[]) : [];
+              } catch {
+                rows = [];
+              }
+              if (rows.length === 0) {
+                return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有改动记录（改动记录上线前的旧任务没有这项）" />;
+              }
+              return (
+                <Table<ChangeRow>
+                  size="small" pagination={false} rowKey={(r: ChangeRow) => `${r.kind}/${r.namespace}/${r.name}`}
+                  dataSource={rows}
+                  columns={[
+                    { title: '类型', dataIndex: 'kind', width: 100 },
+                    { title: '资源', width: 200, render: (_: unknown, r: ChangeRow) => `${r.namespace ? r.namespace + '/' : ''}${r.name}` },
+                    {
+                      title: '动作', dataIndex: 'action', width: 90,
+                      render: (v: string) => <Tag color={v === 'created' ? 'green' : v === 'updated' ? 'blue' : 'default'}>{v === 'created' ? '新建' : v === 'updated' ? '更新' : String(v)}</Tag>,
+                    },
+                    {
+                      title: '镜像变化', render: (_: unknown, r: ChangeRow) => (
+                        r.before || r.after ? (
+                          <Typography.Text style={{ fontSize: 12 }}>
+                            {r.before ? shortImage(r.before) : '（无）'} → {r.after ? shortImage(r.after) : '（无）'}
+                          </Typography.Text>
+                        ) : '—'
+                      ),
+                    },
+                  ]}
+                />
+              );
+            })()}
 
             <Typography.Title level={5} style={{ marginTop: 24 }}>执行过程</Typography.Title>
             {eventsLoading ? (

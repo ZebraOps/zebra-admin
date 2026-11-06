@@ -7,6 +7,7 @@ import { Button, message, Drawer, Tag, Popconfirm } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
+import { useAuthStore } from '@/store/auth';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined, HistoryOutlined,
 } from '@ant-design/icons';
@@ -27,6 +28,8 @@ interface TemplateHistory {
 }
 
 export default function PublishTemplatesBuild() {
+  const currentUserName = useAuthStore((st) => st.userInfo?.userName ?? '');
+
   const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
@@ -166,7 +169,10 @@ export default function PublishTemplatesBuild() {
         title={editRecord ? '编辑构建模板' : '新增构建模板'}
         open={modalOpen} onOpenChange={setModalOpen}
         modalProps={{ onCancel: () => setModalOpen(false), transitionName: '', maskTransitionName: '' }}
-        initialValues={editRecord ?? {}}
+        initialValues={{
+          ...(editRecord ?? {}),
+          creator: editRecord?.creator ?? currentUserName,
+        }}
         onFinish={async (values) => {
           try {
             if (editRecord?.id) await api.updateBuildTemplate(editRecord.id, values as any);
@@ -185,7 +191,13 @@ export default function PublishTemplatesBuild() {
           name="language" label="开发语言" rules={[{ required: true }]} placeholder="请选择开发语言"
           options={languageOptions} showSearch fieldProps={{ optionFilterProp: 'label' }}
         />
-        <ProFormText name="creator" label="创建人" placeholder="请输入创建人" width="md" />
+        {/* 创建人由服务端按登录身份写入（网关注入 X-User-Name），这里只显示、不改 */}
+        <ProFormText
+          name="creator" label="创建人" width="md" disabled
+          placeholder="保存后自动记录为当前登录用户"
+          tooltip="创建人不可手填：服务端按当前登录用户记录，避免写错人"
+          initialValue={editRecord?.creator ?? currentUserName}
+        />
         <ProFormTextArea name="dockerfile" label="Dockerfile"
           tooltip="留空则用基础镜像直接构建；填了就以这里为准"
           fieldProps={{ rows: 8, placeholder: 'FROM golang:1.25-alpine\nWORKDIR /app\nCOPY . .\nRUN go build -o main .\nCMD ["/app/main"]' }} />

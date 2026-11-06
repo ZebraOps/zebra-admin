@@ -22,6 +22,12 @@ export interface DeployTask {
   finished_at?: string;
   created_at?: string;
   updated_at?: string;
+  /** 本次部署改动的 K8s 资源（JSON 字符串） */
+  changes?: string;
+  /** 非 0 表示这是一次回滚，值是源任务 id */
+  rollback_from?: number;
+  /** 回滚任务跳过 Jenkins 构建 */
+  skip_build?: boolean;
 }
 
 export interface DeployTaskEvent {
@@ -111,3 +117,11 @@ export const fetchDeployPreflight = (applicationId: number, envId: number) =>
     application_id: applicationId,
     env_id: envId,
   });
+
+/** 上一个成功版本（一键回滚的目标）；没有则返回 null */
+export const fetchPreviousSuccess = (id: number) =>
+  http.get<DeployTask | null>(`/cicd/api/deploys/${id}/previous-success`);
+
+/** 一键回滚：target='previous' 回滚到上一个成功版本，否则回到该任务自身的镜像 */
+export const rollbackDeployTask = (id: number, target: 'previous' | 'self' = 'previous') =>
+  http.post<DeployTask>(`/cicd/api/deploys/${id}/rollback?target=${target}`, {});

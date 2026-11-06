@@ -4,6 +4,7 @@ import { Button, Tag, message, Drawer, Modal, Space, Popconfirm } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
+import { useAuthStore } from '@/store/auth';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined, HistoryOutlined, LinkOutlined,
 } from '@ant-design/icons';
@@ -27,6 +28,8 @@ interface DeployTemplateHistoryItem {
 }
 
 export default function PublishTemplatesDeployment() {
+  const currentUserName = useAuthStore((st) => st.userInfo?.userName ?? '');
+
   const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
@@ -129,6 +132,8 @@ export default function PublishTemplatesDeployment() {
       render: (_, row) => row.status ? <Tag color={STATUS_COLORS[String(row.status)] ?? 'default'}>{String(row.status)}</Tag> : '-'
     },
     { title: '描述', dataIndex: 'description', ellipsis: true, search: false },
+    { title: '创建人', dataIndex: 'creator', width: 110, search: false },
+    { title: '修改人', dataIndex: 'updater', width: 110, search: false },
     {
       title: t('common.actions', { defaultValue: '操作' }),
       key: 'actions', valueType: 'option', fixed: 'right', width: 280,
@@ -245,7 +250,11 @@ export default function PublishTemplatesDeployment() {
         title={editRecord ? '编辑部署模板' : '新增部署模板'}
         open={modalOpen} onOpenChange={setModalOpen}
         modalProps={{ onCancel: () => setModalOpen(false), transitionName: '', maskTransitionName: '' }}
-        initialValues={editRecord ?? {}}
+        initialValues={{
+          ...(editRecord ?? {}),
+          creator: editRecord?.creator ?? currentUserName,
+          updater: editRecord?.updater ?? '',
+        }}
         onFinish={async (values) => {
           try {
             if (editRecord?.id) await api.updateDeployTemplate(editRecord.id, values as any);
@@ -279,6 +288,19 @@ export default function PublishTemplatesDeployment() {
         <ProFormTextArea name="content" label="模板内容 (YAML/JSON)" tooltip="保存时后端会做一次语法校验"
           fieldProps={{ rows: 10, placeholder: '请输入模板内容' }} />
         <ProFormText name="description" label="描述" placeholder="请输入描述" />
+        {/* 创建人/修改人由服务端按登录身份写入，页面上只看不改 */}
+        <ProForm.Group>
+          <ProFormText
+            name="creator" label="创建人" width="md" disabled
+            placeholder="保存后自动记录为当前登录用户"
+            initialValue={editRecord?.creator ?? currentUserName}
+          />
+          <ProFormText
+            name="updater" label="修改人" width="md" disabled
+            placeholder="保存后自动记录为当前登录用户"
+            initialValue={editRecord?.updater ?? ''}
+          />
+        </ProForm.Group>
         <ProFormDependency name={['name', 'display_name', 'version', 'content']}>
           {(v) => (
             <PreflightCard
