@@ -515,8 +515,10 @@ export default function PublishTasks() {
         modalProps={{ onCancel: () => setModalOpen(false), transitionName: '', maskTransitionName: '' }}
         onValuesChange={(_, all) => { void loadPreflight(all.project_id, all.env_id); }}
         submitter={{
+          // 阻断时禁用「确定」。
+          // 注意：不要在这里给 resetButtonProps 塞 onClick —— 会顶掉 ModalForm 默认的
+          // 「重置表单 + 关闭弹窗」行为，表现就是点「取消」没反应（踩过）。
           submitButtonProps: { disabled: !preflight?.ready },
-          resetButtonProps: { onClick: () => setPreflight(null) },
         }}
         onFinish={async (values) => {
           // 阻断项没清掉就不许提交：这些参数不是「建议」，缺了就发不出去
