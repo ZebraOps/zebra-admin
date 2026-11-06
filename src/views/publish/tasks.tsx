@@ -5,7 +5,7 @@ import {
 } from '@ant-design/pro-components';
 import {
   Button, Tag, message, Space, Alert, Tooltip, Drawer, Timeline, Descriptions,
-  Select, Empty, Spin, Typography, Popconfirm, Modal,
+  Select, Empty, Spin, Typography, Popconfirm, Modal, Switch,
 } from 'antd';
 import { isHandledError } from '@/service/request';
 import {
@@ -53,6 +53,11 @@ export default function PublishTasks() {
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
 
+  // 自动刷新：默认开着。用户手动关掉后不再轮询（比如正盯着某一行看，不想被换掉）。
+  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const polling = useRef(false);
+
   // 筛选条件：状态 / 应用 / 环境
   const [statusFilter, setStatusFilter] = useState<string | undefined>();
   const [appFilter, setAppFilter] = useState<number | undefined>();
@@ -92,8 +97,10 @@ export default function PublishTasks() {
   }, []);
 
   // 服务端列表：刷新页面、换台机器、其他同事都能看到同一条历史
-  const reloadTasks = useCallback(async () => {
-    setLoading(true);
+  // silent=true 时不显示加载态：后台轮询不应该让表格闪一下骨架屏，
+  // 否则每 5 秒一次的「刷新感」比没有自动刷新更烦人。
+  const reloadTasks = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await api.fetchDeployTasks({
         status: statusFilter,
@@ -104,22 +111,50 @@ export default function PublishTasks() {
       });
       setTasks(res?.records ?? []);
       setTotal(Number(res?.total ?? 0));
+      setLastUpdated(new Date());
     } catch (e: any) {
-      if (!isHandledError(e)) message.error(e?.message || '加载发布任务失败');
+      // 轮询失败不打扰用户：网络抖一下弹一串红字比数据旧几秒更烦
+      if (!silent && !isHandledError(e)) message.error(e?.message || '加载发布任务失败');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [statusFilter, appFilter, envFilter, page, pageSize]);
 
   useEffect(() => { reloadTasks(); }, [reloadTasks]);
 
-  // 有非终态任务时自动轮询（5 秒）
+  // 后台静默轮询：页面不可见时暂停，避免开着十几个标签页狂刷接口
   useEffect(() => {
-    const hasActive = tasks.some((t) => !TERMINAL_STATUSES.has(String(t.status ?? 'PENDING').toUpperCase()));
-    if (!hasActive) return;
-    const timer = setInterval(reloadTasks, POLL_INTERVAL);
+    if (!autoRefresh) return;
+    const poll = async () => {
+      if (document.hidden || polling.current) return;
+      polling.current = true;
+      try { await reloadTasks(true); } finally { polling.current = false; }
+    };
+    const timer = setInterval(poll, POLL_INTERVAL);
+    const onVisible = () => { if (!document.hidden) void poll(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [autoRefresh, reloadTasks]);
+
+  // 详情抽屉里的任务还在跑时，也让它自己更新（不用关掉再点开）
+  useEffect(() => {
+    if (!detail) return;
+    if (TERMINAL_STATUSES.has(String(detail.status ?? 'PENDING').toUpperCase())) return;
+    if (!autoRefresh) return;
+    const timer = setInterval(async () => {
+      if (document.hidden) return;
+      try {
+        const fresh = await api.getDeployTask(detail.id);
+        if (fresh) setDetail(fresh as DeployTask);
+        const list = await api.fetchDeployTaskEvents(detail.id);
+        setEvents(Array.isArray(list) ? list : []);
+      } catch { /* 详情刷新失败静默，等下一轮 */ }
+    }, POLL_INTERVAL);
     return () => clearInterval(timer);
-  }, [tasks, reloadTasks]);
+  }, [detail, autoRefresh]);
 
   // 打开详情：拉状态时间线
   const openDetail = async (row: DeployTask) => {
@@ -253,8 +288,16 @@ export default function PublishTasks() {
               value={envFilter} options={envOptions} optionFilterProp="label"
               onChange={(v) => { setEnvFilter(v); setPage(1); }}
             />
-            <Tooltip title="刷新当前页">
-              <Button icon={<ReloadOutlined />} loading={loading} onClick={reloadTasks}>刷新</Button>
+            <Tooltip title={autoRefresh ? '每 5 秒自动更新（切到别的标签页时暂停）' : '自动刷新已关闭，数据不会自己变'}>
+              <Space size={6}>
+                <Switch size="small" checked={autoRefresh} onChange={setAutoRefresh} />
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  自动刷新{lastUpdated ? ` · ${lastUpdated.toLocaleTimeString()}` : ''}
+                </Typography.Text>
+              </Space>
+            </Tooltip>
+            <Tooltip title="立即拉一次（不刷新页面）">
+              <Button icon={<ReloadOutlined />} loading={loading} onClick={() => reloadTasks()}>刷新</Button>
             </Tooltip>
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}>
               {t('common.add', { defaultValue: '创建发布任务' })}
@@ -276,7 +319,7 @@ export default function PublishTasks() {
         open={Boolean(detail)}
         onClose={() => setDetail(null)}
         width={720}
-        destroyOnClose
+        destroyOnHidden
       >
         {detail && (
           <>
@@ -353,7 +396,7 @@ export default function PublishTasks() {
         onCancel={() => setLogOpen(false)}
         footer={null}
         width={900}
-        destroyOnClose
+        destroyOnHidden
       >
         {logLoading ? (
           <div style={{ padding: 24, textAlign: 'center' }}><Spin /></div>
