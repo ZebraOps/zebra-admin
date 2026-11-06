@@ -267,7 +267,13 @@ export default function PublishTasks() {
         );
       },
     },
-    { title: '环境', dataIndex: 'env_id', width: 100, render: (_, row) => findLabel(envOptions, row.env_id) },
+    {
+      title: '环境', dataIndex: 'env_id', width: 150,
+      render: (_, row) => {
+        const label = envOptions.find((o) => o.value === row.env_id)?.label;
+        return label ?? <Typography.Text type="secondary">已删除（#{row.env_id}）</Typography.Text>;
+      },
+    },
     { title: '开始时间', dataIndex: 'started_at', valueType: 'dateTime', width: 165 },
     { title: '结束时间', dataIndex: 'finished_at', valueType: 'dateTime', width: 165 },
     {
