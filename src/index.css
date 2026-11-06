@@ -898,9 +898,14 @@ textarea.ant-input:disabled {
 .ant-table-tbody > tr:nth-child(9)  { animation-delay: 200ms; }
 .ant-table-tbody > tr:nth-child(10) { animation-delay: 225ms; }
 
-/* Drawer/Modal slide enhancement */
+/* Drawer/Modal slide enhancement
+ * 注意：只加进场动画，绝不能覆盖退场（ant-zoom-leave-*）。
+ * antd 用 rc-motion 靠 animationend 事件推进状态机：如果 !important 把
+ * leave 阶段的动画名也换掉/换成了进场动画，事件要么不触发、要么触发在错误的
+ * 元素上，弹窗就永远停在「正在关闭」——表现就是「点 X 关不掉」。
+ * （2026-11-06 实测踩过：.ant-modal 直接写 animation + !important） */
 .ant-drawer-content-wrapper { transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1) !important; }
-.ant-modal { animation: zb-in-scale 200ms cubic-bezier(0.16, 1, 0.3, 1) !important; }
+.ant-modal.ant-zoom-enter-active { animation: zb-in-scale 200ms cubic-bezier(0.16, 1, 0.3, 1) !important; }
 
 /* Transfer panel polish */
 .ant-transfer-list {
