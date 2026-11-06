@@ -3,13 +3,14 @@ import {
   ProTable, ModalForm, ProFormText, ProFormSelect, ProFormTreeSelect, ProFormDependency, ProForm,
   type ActionType, type ProColumns
 } from '@ant-design/pro-components';
-import { Button, Tag, message, Drawer, Space, Modal, Popconfirm } from 'antd';
+import { Button, Tag, message, Drawer, Space, Modal, Popconfirm, Alert } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined, LinkOutlined,
 } from '@ant-design/icons';
+import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/repos';
 import type { Repo, RepoTemplate } from '@/service/api/publish/repos';
@@ -26,6 +27,12 @@ export default function PublishRepos() {
   const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
+
+  // 从发布任务页点「应用」会带 ?repo_id=N 新开这个页面：定位到那一行并高亮，
+  // 否则用户落地后还要自己在一堆项目里找。
+  const [searchParams, setSearchParams] = useSearchParams();
+  const focusRepoId = Number(searchParams.get('repo_id') ?? '') || undefined;
+  const [focusName, setFocusName] = useState<string>('');
   const [editRecord, setEditRecord] = useState<Repo | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
@@ -38,6 +45,17 @@ export default function PublishRepos() {
   const [allBuildTemplates, setAllBuildTemplates] = useState<{ label: string; value: number }[]>([]);
   const [associateModalOpen, setAssociateModalOpen] = useState(false);
   const [associateTplId, setAssociateTplId] = useState<number | undefined>();
+
+  useEffect(() => {
+    if (!focusRepoId) { setFocusName(''); return; }
+    api.fetchRepos({ size: 200 })
+      .then((res: any) => {
+        const list: Repo[] = Array.isArray(res) ? res : (res?.records ?? []);
+        const hit = list.find((r) => r.id === focusRepoId);
+        setFocusName(hit ? `${hit.c_name}（${hit.e_name}）` : '');
+      })
+      .catch(() => setFocusName(''));
+  }, [focusRepoId]);
 
   const [languageOptions, setLanguageOptions] = useState<{ label: string; value: string }[]>([]);
   const [orgTreeData, setOrgTreeData] = useState<OrgNode[]>([]);
@@ -188,8 +206,18 @@ export default function PublishRepos() {
 
   return (
     <>
+      {focusRepoId ? (
+        <Alert
+          type="info" showIcon style={{ marginBottom: 12 }}
+          message={focusName ? `已定位到项目：${focusName}` : `已定位到项目 #${focusRepoId}`}
+          action={
+            <Button size="small" type="link" onClick={() => setSearchParams({})}>取消定位</Button>
+          }
+        />
+      ) : null}
       <ProTable<Repo>
         rowKey="id" actionRef={actionRef} columns={columns}
+        rowClassName={(row) => (row.id === focusRepoId ? 'zb-row-focus' : '')}
         rowSelection={{ selectedRowKeys, onChange: keys => setSelectedRowKeys(keys) }}
         tableAlertOptionRender={() => (
           <Popconfirm

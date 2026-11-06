@@ -19,6 +19,7 @@ import type { DeployTask, DeployTaskEvent, CreateDeployTaskRequest } from '@/ser
 import { fetchK8sClusters } from '@/service/api/publish/k8s-cluster';
 import { fetchEnvironments } from '@/service/api/publish/environment';
 import { fetchApplications } from '@/service/api/publish/applications';
+import { fetchRepos } from '@/service/api/publish/repos';
 import usePageSize, { antdPagination } from '../../hooks/usePageSize';
 import ProTableTitle from '../../components/ProTableTitle';
 
@@ -80,17 +81,30 @@ export default function PublishTasks() {
   const [appOptions, setAppOptions] = useState<{ label: string; value: number }[]>([]);
   const [envOptions, setEnvOptions] = useState<{ label: string; value: number }[]>([]);
   const [clusterOptions, setClusterOptions] = useState<{ label: string; value: number }[]>([]);
+  // 项目（仓库）id → 名称：任务里的 project_id 历史上有两种含义（应用 id / 仓库 id），
+  // 应用里查不到时用项目名兜底，别在页面上露出裸数字。
+  const [repoMap, setRepoMap] = useState<Record<number, { c_name: string; e_name: string }>>({});
+  // 应用 id → 所属仓库 id：点「应用」要跳到它所属的项目，而不是应用 id 本身
+  const [appRepoMap, setAppRepoMap] = useState<Record<number, number>>({});
 
   // 加载下拉数据
   useEffect(() => {
     Promise.all([
       // 不带 repo_id 取全部应用（后端已支持）；返回可能是数组，也可能被包成 {records}
       fetchApplications().catch(() => null),
+      fetchRepos({ size: 200 }).catch(() => null),
       fetchEnvironments({ size: 200 }).catch(() => null),
       fetchK8sClusters({ size: 200 }).catch(() => null),
-    ]).then(([apps, envs, clusters]) => {
+    ]).then(([apps, repos, envs, clusters]) => {
+      const repoList = ((repos as any)?.records ?? []) as { id: number; c_name: string; e_name: string }[];
+      const map: Record<number, { c_name: string; e_name: string }> = {};
+      repoList.forEach((r) => { map[r.id] = { c_name: r.c_name, e_name: r.e_name }; });
+      setRepoMap(map);
       const appList = Array.isArray(apps) ? apps : ((apps as any)?.records ?? []);
       setAppOptions(appList.map((e: any) => ({ label: `${e.c_name} (${e.e_name})`, value: e.id })));
+      const a2r: Record<number, number> = {};
+      appList.forEach((e: any) => { if (e.repo_id) a2r[e.id] = e.repo_id; });
+      setAppRepoMap(a2r);
       setEnvOptions((((envs as any)?.records) ?? []).map((e: any) => ({ label: `${e.name}${e.type ? ` (${e.type})` : ''}`, value: e.id })));
       setClusterOptions((((clusters as any)?.records) ?? []).map((e: any) => ({ label: `${e.name}${e.environment ? ` [${e.environment}]` : ''}`, value: e.id })));
     });
@@ -234,7 +248,25 @@ export default function PublishTasks() {
     },
     // 列表只放排障时扫一眼要看的字段；集群/命名空间/镜像/Jenkins/Deployment
     // 都在详情抽屉里，列表全摆出来会横向溢出一屏，时间和原因反而要左右拖才看得见。
-    { title: '应用', dataIndex: 'project_id', width: 180, render: (_, row) => findLabel(appOptions, row.project_id) },
+    {
+      title: '应用', dataIndex: 'project_id', width: 200,
+      render: (_, row) => {
+        const app = appOptions.find((o) => o.value === row.project_id);
+        // 老任务的 project_id 是仓库 id：没有同名应用时用项目名，避免出现「#3」这种裸数字
+        const repo = repoMap[row.project_id];
+        const name = app?.label ?? (repo ? `${repo.c_name}（${repo.e_name}）` : null);
+        const repoId = appRepoMap[row.project_id] ?? row.project_id;
+        if (!name) {
+          return <Typography.Text type="secondary">已删除（#{row.project_id}）</Typography.Text>;
+        }
+        // 新开页面到「项目管理」，并带上 repo_id 让那边高亮这一行
+        return (
+          <a href={`/publish/repos?repo_id=${repoId}`} target="_blank" rel="noreferrer" title="在新页面打开项目管理">
+            {name}
+          </a>
+        );
+      },
+    },
     { title: '环境', dataIndex: 'env_id', width: 100, render: (_, row) => findLabel(envOptions, row.env_id) },
     { title: '开始时间', dataIndex: 'started_at', valueType: 'dateTime', width: 165 },
     { title: '结束时间', dataIndex: 'finished_at', valueType: 'dateTime', width: 165 },

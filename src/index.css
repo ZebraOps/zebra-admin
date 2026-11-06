@@ -1912,3 +1912,11 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-profile { display: flex; align-items: flex-start; gap: 14px; }
 .zb-profile__meta { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .zb-profile__acts { display: flex; gap: 8px; margin: 6px 0 2px; }
+
+/* 从别处带 ?repo_id= 跳过来的定位行（发布任务页点「应用」跳项目管理） */
+.ant-table-tbody > tr.zb-row-focus > td {
+  background: color-mix(in srgb, var(--zb-accent) 10%, transparent) !important;
+}
+.ant-table-tbody > tr.zb-row-focus > td:first-child {
+  box-shadow: inset 3px 0 0 var(--zb-accent);
+}
