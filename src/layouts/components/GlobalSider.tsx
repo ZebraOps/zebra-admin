@@ -48,10 +48,27 @@ export default function GlobalSider() {
   const dynamicHasTree = dynamicMenus.some((m) => (m.children?.length ?? 0) > 0);
   const menus = dynamicHasTree ? dynamicMenus : staticMenus;
   const activeKey = pathToMenuKey(location.pathname);
-  const pathParts = location.pathname.split('/').filter(Boolean);
-  const defaultOpenKeys = pathParts.length > 1
-    ? [pathParts.slice(0, pathParts.length - 1).join('_')]
-    : [];
+  // 默认展开：按菜单树算出当前页面的整条祖先链。
+  // 原来只取路径前几段拼 key（如 publish_templates），一级分组「发布中心」不会被展开，
+  // 直接刷新到三级页面时看起来像菜单丢了。
+  const ancestorKeys = (() => {
+    const walk = (nodes: typeof menus, trail: string[]): string[] | null => {
+      for (const node of nodes) {
+        if (node.children?.length) {
+          const found = walk(node.children, [...trail, node.key]);
+          if (found) return found;
+        } else if (node.path === location.pathname) {
+          return trail;
+        }
+      }
+      return null;
+    };
+    const direct = walk(menus, []);
+    if (direct) return direct;
+    const pathParts = location.pathname.split('/').filter(Boolean);
+    return pathParts.length > 1 ? [pathParts.slice(0, pathParts.length - 1).join('_')] : [];
+  })();
+  const defaultOpenKeys = ancestorKeys;
 
   return (
     <div
