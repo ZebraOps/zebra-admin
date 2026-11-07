@@ -3,10 +3,10 @@ import {
   ProTable, ModalForm, ProFormText, ProFormTextArea, ProFormSelect, ProFormRadio, ProFormSwitch,
   ProForm, type ActionType, type ProColumns,
 } from '@ant-design/pro-components';
-import { Button, message, Tag, Space, Typography, Alert } from 'antd';
+import { Button, message, Tag, Space, Typography, Alert, Modal } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import { isHandledError } from '@/service/request';
-import { PlusOutlined, EditOutlined, DeleteOutlined, ApiOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, ApiOutlined, SyncOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/git-server';
 import type { GitServer } from '@/service/api/publish/git-server';
@@ -39,6 +39,7 @@ export default function PublishConfigGitServer() {
   const [testingId, setTestingId] = useState<number | null>(null);
   const [draftResult, setDraftResult] = useState<api.GitProbeResult | null>(null);
   const [draftTesting, setDraftTesting] = useState(false);
+  const [syncingId, setSyncingId] = useState<number | null>(null);
 
   /** 列表行上的「测试连接」：用库里已保存的配置，结果同时写回该行 */
   const handleTest = async (row: GitServer) => {
@@ -52,6 +53,45 @@ export default function PublishConfigGitServer() {
       if (!isHandledError(e)) message.error(e?.message || '测试失败');
     } finally {
       setTestingId(null);
+    }
+  };
+
+  /** 同步仓库：把这个站点下的项目拉进「项目管理 → 项目列表」 */
+  const handleSync = async (row: GitServer) => {
+    setSyncingId(row.id ?? null);
+    try {
+      const res = await api.syncGitServerRepos(row.id!);
+      const lines = [
+        `拉取 ${res.fetched} 个站点项目`,
+        `新增 ${res.created} 个`,
+        `更新 ${res.updated} 个`,
+      ];
+      if (res.skipped) lines.push(`跳过 ${res.skipped} 个`);
+      Modal.success({
+        title: '同步完成',
+        width: 560,
+        content: (
+          <div>
+            <div>{lines.join('，')}</div>
+            {res.details?.length ? (
+              <div style={{ marginTop: 8, maxHeight: 220, overflow: 'auto' }}>
+                {res.details.map((d, i) => (
+                  <div key={i}><Typography.Text type="secondary" style={{ fontSize: 12 }}>{d}</Typography.Text></div>
+                ))}
+              </div>
+            ) : (
+              <div style={{ marginTop: 8 }}><Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                到「项目管理 → 项目列表」查看
+              </Typography.Text></div>
+            )}
+          </div>
+        ),
+      });
+      actionRef.current?.reload();
+    } catch (e: any) {
+      if (!isHandledError(e)) message.error(e?.message || '同步失败');
+    } finally {
+      setSyncingId(null);
     }
   };
 
@@ -105,13 +145,20 @@ export default function PublishConfigGitServer() {
     { title: '描述', dataIndex: 'description', search: false, ellipsis: true },
     {
       title: t('common.actions', { defaultValue: '操作' }), key: 'actions', valueType: 'option',
-      fixed: 'right', width: 230,
+      fixed: 'right', width: 300,
       render: (_, row) => [
         <Button
           key="test" type="link" size="small" icon={<ApiOutlined />}
           loading={testingId === row.id}
           onClick={() => handleTest(row)}
         >测试连接</Button>,
+        row.platform === 'gitlab' ? (
+          <Button
+            key="sync" type="link" size="small" icon={<SyncOutlined />}
+            loading={syncingId === row.id}
+            onClick={() => handleSync(row)}
+          >同步仓库</Button>
+        ) : null,
         <Button
           key="edit" type="link" size="small" icon={<EditOutlined />}
           onClick={() => { setDraftResult(null); setEditRecord(row); setModalOpen(true); }}

@@ -50,3 +50,15 @@ export const testGitServer = (id: number) =>
 /** 表单里还没保存时先测一把：token 留空且带 id 的，后端用库里已存的令牌 */
 export const testGitServerDraft = (data: GitServer & { id?: number }) =>
   http.post<GitProbeResult>('/cicd/api/git-servers/test', data);
+
+/** 从该站点同步项目到「项目管理 → 项目列表」（按站点内项目 ID 认领，幂等） */
+export interface SyncReposResult {
+  fetched: number;
+  created: number;
+  updated: number;
+  skipped: number;
+  details?: string[];
+}
+
+export const syncGitServerRepos = (id: number) =>
+  http.post<SyncReposResult>(`/cicd/api/git-servers/${id}/sync-repos`, {});
