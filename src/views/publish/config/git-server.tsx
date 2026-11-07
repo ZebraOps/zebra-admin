@@ -275,11 +275,17 @@ export default function PublishConfigGitServer() {
         <ProFormText name="web_url" label="网页地址" placeholder="https://gitlab.example.com"
           tooltip="点进去看仓库时用，可留空" />
         <ProForm.Group>
-          <ProFormText name="username" label="账号" width="md" placeholder="可留空" />
+          <ProFormText
+            name="username" label="账号" width="md" placeholder="可留空"
+            // 关掉浏览器自动填充：同一个域名下存着平台登录口令，
+            // Chrome 会把 admin/口令自动填进这两个框，看着像我们存了假数据
+            fieldProps={{ autoComplete: 'off' }}
+          />
           <ProFormText.Password
             name="token" label="访问令牌" width="md"
-            placeholder={editRecord?.has_token ? '已配置，留空表示不修改' : 'PRIVATE-TOKEN / PAT'}
-            tooltip="读取后一律打码；编辑时留空不会清掉已存的令牌"
+            placeholder={editRecord?.has_token ? '已配置，留空表示不修改' : 'PRIVATE-TOKEN / PAT（glpat-… 或 ghp_…）'}
+            tooltip="读取后一律打码；编辑时留空不会清掉已存的令牌。这里是 Git 站点的令牌，不是本平台的登录口令"
+            fieldProps={{ autoComplete: 'new-password' }}
           />
         </ProForm.Group>
         <ProForm.Group>
