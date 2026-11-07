@@ -116,6 +116,11 @@ export default function PublishTasks() {
   const [preflightLoading, setPreflightLoading] = useState(false);
   // 「回滚到上一版本」需要知道上一成功版本是谁，打开详情时查一次
   const [prevSuccess, setPrevSuccess] = useState<DeployTask | null>(null);
+  // Git 引用：选完应用+环境后从站点拉分支/标签；拉不到就退回手填
+  const [gitRefs, setGitRefs] = useState<{ kind: 'branch' | 'tag'; refs: api.GitRefOption[] } | null>(null);
+  const [gitRefsLoading, setGitRefsLoading] = useState(false);
+  const [gitRefsError, setGitRefsError] = useState('');
+
   // 批量发布
   const [batchOpen, setBatchOpen] = useState(false);
   const [batchTarget, setBatchTarget] = useState<string>('');
@@ -320,6 +325,23 @@ export default function PublishTasks() {
         if (pre.k8s_namespace && !cur.k8s_namespace) patch.k8s_namespace = pre.k8s_namespace;
         if (Object.keys(patch).length) formRef.current?.setFieldsValue?.(patch);
       }
+      // 顺带把该应用的分支/标签拉下来：用户不用自己敲，也不会敲错
+      setGitRefs(null);
+      setGitRefsError('');
+      setGitRefsLoading(true);
+      void api
+        .fetchGitRefs(applicationId, envId)
+        .then((res) => {
+          setGitRefs(res ?? null);
+          const cur = formRef.current?.getFieldsValue?.() ?? {};
+          const def = res?.refs?.find((r) => r.default)?.name;
+          if (!cur.git_ref && def) formRef.current?.setFieldsValue?.({ git_ref: def });
+        })
+        .catch((e: any) => {
+          setGitRefsError(e?.message || '拉取分支/标签失败');
+        })
+        .finally(() => setGitRefsLoading(false));
+
       // 预览：拿预检解析出来的集群/命名空间，跟真正提交时保持一致
       if (pre) {
         void loadPreview({
@@ -955,8 +977,32 @@ export default function PublishTasks() {
           <ProFormText name="k8s_namespace" label="K8s 命名空间" placeholder="default" width="md"
             tooltip="留空则用 default；命名空间不存在会直接失败" />
         </ProForm.Group>
-        <ProFormText name="git_ref" label="Git 引用（分支/标签）" rules={[{ required: true }]} placeholder="main"
-          tooltip="分支会取最新提交，标签则固定到你指定的那一次" />
+        {gitRefsLoading ? (
+          <div style={{ paddingBottom: 12 }}>
+            <Spin size="small" /> <Typography.Text type="secondary">正在拉取该应用的分支/标签…</Typography.Text>
+          </div>
+        ) : gitRefs ? (
+          <ProFormSelect
+            name="git_ref"
+            label={`Git 引用（${gitRefs.kind === 'tag' ? '标签' : '分支'}）`}
+            rules={[{ required: true }]}
+            showSearch
+            options={gitRefs.refs.map((r) => ({
+              label: `${r.name}${r.default ? '（默认）' : ''}${r.commit ? `  ${r.commit}` : ''}`,
+              value: r.name,
+            }))}
+            fieldProps={{ optionFilterProp: 'label' }}
+            tooltip={`构建源是「${gitRefs.kind === 'tag' ? '标签' : '分支'}」，列表来自应用关联的代码仓库站点；` +
+              '分支取最新提交，标签固定到那一次提交'}
+          />
+        ) : (
+          <ProFormText
+            name="git_ref" label="Git 引用（分支/标签）" rules={[{ required: true }]} placeholder="main"
+            tooltip={gitRefsError
+              ? `自动拉取失败，请手填：${gitRefsError}`
+              : '分支会取最新提交，标签则固定到你指定的那一次'}
+          />
+        )}
 
         {preflightLoading ? (
           <div style={{ padding: 12 }}><Spin size="small" /> <Typography.Text type="secondary">正在解析该应用的发布配置…</Typography.Text></div>

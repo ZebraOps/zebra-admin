@@ -203,8 +203,8 @@ export default function ModelSettings() {
       }
     },
     {
-      title: '操作', width: 260,
-      render: (_: unknown, row: Model) => (
+      // 固定在右侧：小屏横向滚动时操作按钮不会被滚走
+      title: '操作', width: 260, fixed: 'right' as const,      render: (_: unknown, row: Model) => (
         <Space size={4}>
           <Button size="small" icon={<ApiOutlined />} loading={testing === row.id} onClick={() => void test(row)}>
             测试
@@ -252,6 +252,8 @@ export default function ModelSettings() {
           dataSource={rows}
           columns={columns as any}
           pagination={false}
+          // 列宽合计会超过容器：不给 scroll 时操作列（fixed:right）会整体溢出到表格外
+          scroll={{ x: 'max-content' }}
         />
       </Card>
 

@@ -62,3 +62,26 @@ export interface SyncReposResult {
 
 export const syncGitServerRepos = (id: number) =>
   http.post<SyncReposResult>(`/cicd/api/git-servers/${id}/sync-repos`, {});
+
+/** 站点里的项目（导入用，服务端分页 + 关键字搜索） */
+export interface RemoteProject {
+  external_id: number;
+  name: string;
+  path: string;
+  full_path: string;
+  description: string;
+  http_url: string;
+  default_branch: string;
+  imported: boolean;
+}
+
+export const fetchGitProjects = (
+  serverId: number,
+  params: { search?: string; page?: number; size?: number },
+) => http.get<{ records: RemoteProject[]; total: number; page: number; size: number }>(
+  `/cicd/api/git-servers/${serverId}/projects`, params,
+);
+
+/** 把选中的站点项目导入项目列表（已存在的按 external_id 更新元信息） */
+export const importGitProjects = (serverId: number, projectIds: number[]) =>
+  http.post<SyncReposResult>(`/cicd/api/git-servers/${serverId}/import-repos`, { project_ids: projectIds });

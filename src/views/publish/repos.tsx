@@ -5,10 +5,11 @@ import {
 } from '@ant-design/pro-components';
 import { Button, Tag, message, Drawer, Space, Modal, Popconfirm, Alert } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
+import GitProjectImport from '@/components/GitProjectImport';
 import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
 import {
-  PlusOutlined, EditOutlined, DeleteOutlined, LinkOutlined,
+  PlusOutlined, EditOutlined, DeleteOutlined, LinkOutlined, SyncOutlined,
 } from '@ant-design/icons';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +26,8 @@ import ProTableTitle from '../../components/ProTableTitle';
 import UserSelect, { useUserName } from '@/components/UserSelect';
 
 export default function PublishRepos() {
+  // 从代码仓库导入（选站点 → 搜项目 → 勾选）
+  const [importOpen, setImportOpen] = useState(false);
   const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
@@ -258,11 +261,20 @@ export default function PublishRepos() {
         }}
         headerTitle={<ProTableTitle en="Repositories">{t('route.publish_repos', { defaultValue: '代码仓库' })}</ProTableTitle>}
         toolBarRender={() => [
-          <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>
-            {t('common.add', { defaultValue: '新增仓库' })}
+          <Button key="import" icon={<SyncOutlined />} onClick={() => setImportOpen(true)}>
+            从代码仓库导入
+          </Button>,
+          <Button key="add" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>
+            手工新增
           </Button>
         ]}
         search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
+      />
+
+      <GitProjectImport
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImported={() => actionRef.current?.reload()}
       />
 
       <ModalForm<Partial<Repo>>

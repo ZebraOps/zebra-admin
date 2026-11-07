@@ -170,6 +170,20 @@ export const fetchDeployVersions = (id: number) =>
   http.get<DeployVersion[]>(`/cicd/api/deploys/${id}/versions`);
 
 /** 取消进行中的任务（协作式：worker 在阶段边界退出） */
+/** 选完应用+环境后，按部署配置的构建源拉分支或标签 */
+export interface GitRefOption {
+  name: string;
+  default?: boolean;
+  commit?: string;
+}
+
+export const fetchGitRefs = (applicationId: number, envId: number, kind?: 'branch' | 'tag') =>
+  http.get<{ kind: 'branch' | 'tag'; refs: GitRefOption[] }>('/cicd/api/deploys/git-refs', {
+    application_id: applicationId,
+    env_id: envId,
+    ...(kind ? { kind } : {}),
+  });
+
 /** 批量发布：多个应用发到同一环境，按给定顺序串行执行 */
 export interface BatchRequest {
   env_id: number;

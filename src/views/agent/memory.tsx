@@ -295,6 +295,7 @@ export default function MemoryPage() {
                   </div>
                   <Table
                     rowKey="id" size="small" dataSource={items} pagination={false}
+                    scroll={{ x: 'max-content' }}
                     columns={[
                       { title: '类型', dataIndex: 'kind', width: 90,
                         render: (v: string) => {
@@ -307,7 +308,7 @@ export default function MemoryPage() {
                       { title: '命中', dataIndex: 'hits', width: 70 },
                       { title: '更新时间', dataIndex: 'updated_at', width: 160,
                         render: (v: string) => <span className="zb-text-caption text-slate-500">{String(v).slice(0, 19).replace('T', ' ')}</span> },
-                      { title: '操作', width: 80,
+                      { title: '操作', width: 80, fixed: 'right' as const,
                         render: (_: unknown, r: Memory) => (
                           <Popconfirm title="归档这条记忆？" description="归档后不再注入，但可以随时恢复。" okText="归档" cancelText="取消" onConfirm={() => void remove(r.id)}>
                             <Button size="small">归档</Button>
@@ -335,6 +336,7 @@ export default function MemoryPage() {
                 <>
                 <Table
                   rowKey="id" size="small" dataSource={archived} pagination={false}
+                  scroll={{ x: 'max-content' }}
                   columns={[
                     { title: '类型', dataIndex: 'kind', width: 90,
                       render: (v: string) => {
@@ -344,7 +346,7 @@ export default function MemoryPage() {
                     { title: '内容', dataIndex: 'content' },
                     { title: '归档时间', dataIndex: 'deleted_at', width: 160,
                       render: (v: string) => <span className="zb-text-caption text-slate-500">{String(v).slice(0, 19).replace('T', ' ')}</span> },
-                    { title: '操作', width: 90,
+                    { title: '操作', width: 130, fixed: 'right' as const,
                       render: (_: unknown, r: Memory) => (
                         <Button size="small" type="primary" onClick={() => void restore(r.id)}>恢复</Button>
                       ) }
