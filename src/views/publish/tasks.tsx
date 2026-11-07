@@ -62,8 +62,10 @@ interface ChangeRow {
 
 /** registry/project/name:tag → name:tag，详情里省地方 */
 const shortImage = (img: string) => {
+  // 只对镜像名做截短：ConfigMap 的 key 变化、Service 的端口描述不能按 / 切
+  if (!/^([\w.-]+(:\d+)?\/)+[\w.-]+:[\w.-]+$/.test(img)) return img;
   const parts = img.split('/');
-  return parts.length > 1 ? parts.slice(-1)[0] : img;
+  return parts.slice(-1)[0];
 };
 
 /** 后端 time.Time 的零值会序列化成 0001-01-01，这里统一显示成「—」，别让用户以为时间是真实的 */
@@ -568,7 +570,11 @@ export default function PublishTasks() {
             />
 
             <Space style={{ marginTop: 20 }} wrap>
-              <Button icon={<FileTextOutlined />} onClick={() => openLog(detail)}>查看构建日志</Button>
+              {detail.skip_build ? (
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>本次跳过构建（回滚），没有构建日志</Typography.Text>
+              ) : (
+                <Button icon={<FileTextOutlined />} onClick={() => openLog(detail)}>查看构建日志</Button>
+              )}
               {ACTIVE_STATUSES.has(String(detail.status ?? '').toUpperCase()) ? (
                 <Popconfirm
                   title="取消这条任务？"
@@ -653,10 +659,14 @@ export default function PublishTasks() {
                     { title: '资源', width: 200, render: (_: unknown, r: ChangeRow) => `${r.namespace ? r.namespace + '/' : ''}${r.name}` },
                     {
                       title: '动作', dataIndex: 'action', width: 90,
-                      render: (v: string) => <Tag color={v === 'created' ? 'green' : v === 'updated' ? 'blue' : 'default'}>{v === 'created' ? '新建' : v === 'updated' ? '更新' : String(v)}</Tag>,
+                      render: (v: string) => {
+                        const m: Record<string, [string, string]> = { created: ['green', '新建'], updated: ['blue', '更新'], applied: ['default', '已应用'] };
+                        const [color, label] = m[v] ?? ['default', v];
+                        return <Tag color={color}>{label}</Tag>;
+                      },
                     },
                     {
-                      title: '镜像变化', render: (_: unknown, r: ChangeRow) => (
+                      title: '变更内容', render: (_: unknown, r: ChangeRow) => (
                         r.before || r.after ? (
                           <Typography.Text style={{ fontSize: 12 }}>
                             {r.before ? shortImage(r.before) : '（无）'} → {r.after ? shortImage(r.after) : '（无）'}
