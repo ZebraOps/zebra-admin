@@ -4,14 +4,14 @@ import {
   ProFormDependency, ProForm, ProFormSwitch,
   type ActionType, type ProColumns
 } from '@ant-design/pro-components';
-import { Button, message, Drawer, Tag, Space, Popconfirm, Modal, Input, Typography } from 'antd';
+import { Button, message, Drawer, Tag, Space, Popconfirm, Modal, Input, Typography, Empty, Timeline } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
 import RadioCards from '@/components/RadioCards';
 import { isHandledError } from '@/service/request';
 import { fetchK8sClusters } from '@/service/api/publish/k8s-cluster';
 import {
-  PlusOutlined, EditOutlined, DeleteOutlined, AppstoreOutlined, CopyOutlined,
+  PlusOutlined, EditOutlined, DeleteOutlined, AppstoreOutlined, CopyOutlined, HistoryOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/applications';
@@ -24,6 +24,15 @@ import { fetchDeployTemplates } from '@/service/api/publish/deploy-template';
 import { fetchRepos } from '@/service/api/publish/repos';
 import usePageSize, { antdPagination } from '../../hooks/usePageSize';
 import ProTableTitle from '../../components/ProTableTitle';
+
+/** 后端 time.Time 零值会序列化成 0001-01-01，别让用户以为那是真实时间 */
+const fmtTime = (v?: string) => {
+  if (!v || v.startsWith('0001')) return '—';
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return v;
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+};
 
 export default function PublishApplications() {
   const [pageSize] = usePageSize();
@@ -161,7 +170,7 @@ export default function PublishApplications() {
     },
     { title: '描述', dataIndex: 'description', ellipsis: true },
     {
-      title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 130,
+      title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 200,
       render: (_, row) => [
         <Button
           key="edit" type="link" size="small" icon={<EditOutlined />}
@@ -171,6 +180,10 @@ export default function PublishApplications() {
           key="copy" type="link" size="small" icon={<CopyOutlined />}
           onClick={() => setCopySource(row)}
         >复制</Button>,
+        <Button
+          key="history" type="link" size="small" icon={<HistoryOutlined />}
+          onClick={() => openHistory(row)}
+        >历史</Button>,
         <CountdownButton
           key="del" icon={<DeleteOutlined />} text="删除"
           onConfirm={async () => {
@@ -183,6 +196,32 @@ export default function PublishApplications() {
       ]
     }
   ];
+
+  // 变更历史抽屉
+  const [historyTarget, setHistoryTarget] = useState<ApplicationDeployment | null>(null);
+  const [historyRows, setHistoryRows] = useState<api.DeploymentHistoryItem[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  const openHistory = async (row: ApplicationDeployment) => {
+    setHistoryTarget(row);
+    setHistoryLoading(true);
+    try {
+      const items = await api.fetchDeploymentHistory(row.id);
+      setHistoryRows(items ?? []);
+    } catch (e: any) {
+      message.error(e?.message || '读取变更历史失败');
+      setHistoryRows([]);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const ACTION_META: Record<string, [string, string]> = {
+    create: ['green', '创建'],
+    update: ['blue', '修改'],
+    copy: ['purple', '复制'],
+    delete: ['red', '删除'],
+  };
 
   return (
     <>
@@ -486,6 +525,33 @@ export default function PublishApplications() {
           )}
         </ProFormDependency>
       </ModalForm>
+
+      <Drawer
+        title={historyTarget ? `变更历史 · 配置 #${historyTarget.id}` : '变更历史'}
+        width={720}
+        open={!!historyTarget}
+        onClose={() => setHistoryTarget(null)}
+      >
+        {historyRows.length === 0 && !historyLoading ? (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有变更记录（历史从这次改动开始记）" />
+        ) : (
+          <Timeline
+            items={historyRows.map((h) => ({
+              color: ACTION_META[h.action]?.[0] ?? 'gray',
+              children: (
+                <div>
+                  <Space size={8} wrap>
+                    <Tag color={ACTION_META[h.action]?.[0]}>{ACTION_META[h.action]?.[1] ?? h.action}</Tag>
+                    <Typography.Text strong>{h.operator || '—'}</Typography.Text>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>{fmtTime(h.created_at)}</Typography.Text>
+                  </Space>
+                  <div style={{ marginTop: 4, fontSize: 13 }}>{h.summary || '—'}</div>
+                </div>
+              ),
+            }))}
+          />
+        )}
+      </Drawer>
     </>
   );
 }

@@ -71,6 +71,19 @@ export const updateApplicationDeployment = (id: number, data: Partial<Applicatio
 export const deleteApplicationDeployment = (id: number) =>
   http.delete(`/cicd/api/application/template/${id}`);
 
+/** 部署配置的变更历史：谁在什么时候把模板/集群/开关改成了什么 */
+export interface DeploymentHistoryItem {
+  id: number;
+  action: 'create' | 'update' | 'copy' | 'delete';
+  operator: string;
+  summary: string;
+  snapshot?: string;
+  created_at: string;
+}
+
+export const fetchDeploymentHistory = (id: number) =>
+  http.get<DeploymentHistoryItem[]>(`/cicd/api/application/template/${id}/history`);
+
 /** 把一条部署配置复制到其它环境（已存在的环境会被跳过，不覆盖） */
 export const copyApplicationDeployment = (id: number, targetEnvironmentIds: number[]) =>
   http.post<{ created: number; skipped: number[] }>(
