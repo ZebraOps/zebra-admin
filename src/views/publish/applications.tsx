@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ProTable, ModalForm, ProFormText, ProFormDigit, ProFormSelect, ProFormTextArea,
-  ProFormDependency, ProForm,
+  ProFormDependency, ProForm, ProFormSwitch,
   type ActionType, type ProColumns
 } from '@ant-design/pro-components';
-import { Button, message, Drawer, Tag, Space, Popconfirm, Modal, Input } from 'antd';
+import { Button, message, Drawer, Tag, Space, Popconfirm, Modal, Input, Typography } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
 import RadioCards from '@/components/RadioCards';
@@ -147,6 +147,18 @@ export default function PublishApplications() {
     { title: '构建源', dataIndex: 'build_source', width: 90, render: (val) => <Tag>{String(val ?? 'tag')}</Tag> },
     { title: '构建模板', dataIndex: 'build_template_id', width: 180, render: (val) => findLabel(buildTplOptions, val as number) },
     { title: '部署模板', dataIndex: 'deployment_template_id', width: 180, render: (val) => findLabel(deployTplOptions, val as number) },
+    {
+      title: '策略', width: 160,
+      render: (_, row) => (
+        <Space size={4}>
+          {row.health_check_all_pods ? <Tag color="blue">全副本检查</Tag> : null}
+          {row.auto_rollback_on_failure ? <Tag color="orange">失败自动回滚</Tag> : null}
+          {!row.health_check_all_pods && !row.auto_rollback_on_failure
+            ? <Typography.Text type="secondary">默认</Typography.Text>
+            : null}
+        </Space>
+      ),
+    },
     { title: '描述', dataIndex: 'description', ellipsis: true },
     {
       title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 130,
@@ -433,6 +445,17 @@ export default function PublishApplications() {
           <ProFormText name="k8s_namespace" label="命名空间" width="md" placeholder="留空用集群默认"
             tooltip="这个环境部署到哪个 namespace" />
         </ProForm.Group>
+        {/* 发布策略：默认都关，需要的人自己开 */}
+        <ProForm.Group>
+          <ProFormSwitch
+            name="health_check_all_pods" label="健康检查覆盖全部 Pod" width="md"
+            tooltip="默认只探一个 Pod（快）；打开后所有 Ready 副本都要通过，能发现个别副本是坏的"
+          />
+          <ProFormSwitch
+            name="auto_rollback_on_failure" label="部署失败自动回滚" width="md"
+            tooltip="部署/Pod 就绪/健康检查失败时，自动回滚到上一个成功版本；回滚任务自己失败不会再套娃"
+          />
+        </ProForm.Group>
         <ProFormDigit name="platform_credential_id" label="平台凭据ID" min={1} fieldProps={{ precision: 0 }}
           tooltip="私有镜像仓库需要填写；公共镜像可留空" />
         <ProFormTextArea name="description" label="描述" fieldProps={{ rows: 3, placeholder: '请输入描述' }} />
@@ -454,6 +477,10 @@ export default function PublishApplications() {
                   blocking: false,
                   value: deployTplOptions.find((o) => o.value === v.deployment_template_id)?.label ?? '未选，用平台默认',
                 },
+                { label: '健康检查', ok: true, blocking: false,
+                  value: v.health_check_all_pods ? '巡检全部 Pod' : '只探一个 Pod（默认）' },
+                { label: '失败策略', ok: true, blocking: false,
+                  value: v.auto_rollback_on_failure ? '自动回滚上一版本' : '仅标记失败（默认）' },
               ]}
             />
           )}

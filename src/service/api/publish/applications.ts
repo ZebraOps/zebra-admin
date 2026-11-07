@@ -38,6 +38,10 @@ export interface ApplicationDeployment {
   description?: string;
   build_template_id?: number | null;
   deployment_template_id?: number | null;
+  /** 健康检查是否覆盖全部 Pod（默认 false：只探一个） */
+  health_check_all_pods?: boolean;
+  /** 部署失败是否自动回滚上一成功版本（默认 false） */
+  auto_rollback_on_failure?: boolean;
   /** 部署目标集群 / 命名空间（跟着「应用 × 环境」走） */
   k8s_cluster_id?: number | null;
   k8s_namespace?: string;
