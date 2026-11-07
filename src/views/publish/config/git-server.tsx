@@ -145,7 +145,9 @@ export default function PublishConfigGitServer() {
     { title: '描述', dataIndex: 'description', search: false, ellipsis: true },
     {
       title: t('common.actions', { defaultValue: '操作' }), key: 'actions', valueType: 'option',
-      fixed: 'right', width: 180,
+      // 按钮是 inline 的：测试连接 + 编辑 + ⋯ 实测要 210px 才装得下，
+      // 列窄了按钮会溢出单元格、被滚动容器裁掉（小屏时看不到 ⋯）
+      fixed: 'right', width: 220,
       render: (_, row) => [
         <Button
           key="test" type="link" size="small" icon={<ApiOutlined />}
