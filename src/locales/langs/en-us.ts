@@ -106,6 +106,7 @@ const enUS = {
     publish_applications: 'Applications',
     publish_config: 'Configuration',
     publish_config_env: 'Env List',
+    publish_config_git: 'Git Servers',
     publish_config_vendor: 'Cloud Vendor',
         publish_config_language: 'Languages',
     publish_config_registry: 'Image Registry',

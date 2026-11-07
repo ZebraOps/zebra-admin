@@ -106,6 +106,7 @@ const zhCN = {
     publish_applications: '应用管理',
     publish_config: '配置管理',
     publish_config_env: '环境列表',
+    publish_config_git: '代码仓库',
     publish_config_vendor: '云厂商',
         publish_config_language: '开发语言',
     publish_config_registry: '镜像仓库',

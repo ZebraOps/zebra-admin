@@ -1,0 +1,263 @@
+import { useRef, useState } from 'react';
+import {
+  ProTable, ModalForm, ProFormText, ProFormTextArea, ProFormSelect, ProFormRadio, ProFormSwitch,
+  ProForm, type ActionType, type ProColumns,
+} from '@ant-design/pro-components';
+import { Button, message, Tag, Space, Typography, Alert } from 'antd';
+import CountdownButton from '@/components/CountdownButton';
+import { isHandledError } from '@/service/request';
+import { PlusOutlined, EditOutlined, DeleteOutlined, ApiOutlined } from '@ant-design/icons';
+import { useTranslation } from 'react-i18next';
+import * as api from '@/service/api/publish/git-server';
+import type { GitServer } from '@/service/api/publish/git-server';
+import { fmtTime } from '@/utils/time';
+import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
+import ProTableTitle from '../../../components/ProTableTitle';
+
+const PLATFORM_LABEL: Record<string, string> = {
+  gitlab: 'GitLab',
+  github: 'GitHub',
+  gitee: 'Gitee',
+  gitea: 'Gitea',
+  other: '其它（兼容 Git 的 HTTP 接口）',
+};
+
+const PLATFORM_PLACEHOLDER: Record<string, string> = {
+  gitlab: 'https://gitlab.example.com（不用带 /api/v4）',
+  github: 'https://api.github.com（留空按官方地址）',
+  gitee: 'https://gitee.com/api/v5（留空按官方地址）',
+  gitea: 'https://gitea.example.com',
+  other: 'https://git.example.com/api',
+};
+
+export default function PublishConfigGitServer() {
+  const [pageSize] = usePageSize();
+  const { t } = useTranslation();
+  const actionRef = useRef<ActionType>(null);
+  const [editRecord, setEditRecord] = useState<GitServer | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [testingId, setTestingId] = useState<number | null>(null);
+  const [draftResult, setDraftResult] = useState<api.GitProbeResult | null>(null);
+  const [draftTesting, setDraftTesting] = useState(false);
+
+  /** 列表行上的「测试连接」：用库里已保存的配置，结果同时写回该行 */
+  const handleTest = async (row: GitServer) => {
+    setTestingId(row.id ?? null);
+    try {
+      const res = await api.testGitServer(row.id!);
+      if (res.ok) message.success(res.message);
+      else message.error(res.message);
+      actionRef.current?.reload();
+    } catch (e: any) {
+      if (!isHandledError(e)) message.error(e?.message || '测试失败');
+    } finally {
+      setTestingId(null);
+    }
+  };
+
+  const columns: ProColumns<GitServer>[] = [
+    { title: '名称', dataIndex: 'name', width: 180 },
+    {
+      title: '形态', dataIndex: 'deploy_type', width: 90, search: false,
+      render: (_, row) => (
+        row.deploy_type === 'local'
+          ? <Tag color="blue">本地</Tag>
+          : <Tag color="green">云上</Tag>
+      ),
+    },
+    {
+      title: '平台', dataIndex: 'platform', width: 100, search: false,
+      render: (_, row) => PLATFORM_LABEL[row.platform] ?? row.platform,
+    },
+    { title: 'API 地址', dataIndex: 'api_url', ellipsis: true },
+    {
+      title: '凭证', dataIndex: 'has_token', width: 100, search: false,
+      render: (_, row) => (
+        <Space size={4}>
+          {row.has_token ? <Tag color="green">已配置</Tag> : <Tag>未配置</Tag>}
+          {row.insecure_skip_verify ? <Tag color="orange">跳过校验</Tag> : null}
+        </Space>
+      ),
+    },
+    {
+      title: '最近测试', dataIndex: 'last_test_at', width: 240, search: false,
+      render: (_, row) => {
+        if (!row.last_test_at || String(row.last_test_at).startsWith('0001')) {
+          return <Typography.Text type="secondary">未测试</Typography.Text>;
+        }
+        return (
+          <Space size={6} wrap>
+            {row.last_test_ok
+              ? <Tag color="green">通过</Tag>
+              : <Tag color="red">失败</Tag>}
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {fmtTime(row.last_test_at)}
+            </Typography.Text>
+            {!row.last_test_ok && row.last_test_msg ? (
+              <Typography.Text type="danger" style={{ fontSize: 12 }} ellipsis={{ tooltip: row.last_test_msg }}>
+                {row.last_test_msg}
+              </Typography.Text>
+            ) : null}
+          </Space>
+        );
+      },
+    },
+    { title: '描述', dataIndex: 'description', search: false, ellipsis: true },
+    {
+      title: t('common.actions', { defaultValue: '操作' }), key: 'actions', valueType: 'option',
+      fixed: 'right', width: 230,
+      render: (_, row) => [
+        <Button
+          key="test" type="link" size="small" icon={<ApiOutlined />}
+          loading={testingId === row.id}
+          onClick={() => handleTest(row)}
+        >测试连接</Button>,
+        <Button
+          key="edit" type="link" size="small" icon={<EditOutlined />}
+          onClick={() => { setDraftResult(null); setEditRecord(row); setModalOpen(true); }}
+        >{t('common.edit', { defaultValue: '编辑' })}</Button>,
+        <CountdownButton
+          key="del" icon={<DeleteOutlined />} text={t('common.delete', { defaultValue: '删除' })}
+          onConfirm={async () => {
+            await api.deleteGitServer(row.id!);
+            message.success('删除成功');
+            actionRef.current?.reload();
+          }}
+        />,
+      ],
+    },
+  ];
+
+  return (
+    <>
+      <ProTable<GitServer>
+        rowKey="id" actionRef={actionRef} columns={columns}
+        search={{ labelWidth: 'auto' }}
+        headerTitle={<ProTableTitle en="CODE REPOSITORIES">{t('route.publish_config_git', { defaultValue: '代码仓库' })}</ProTableTitle>}
+        toolBarRender={() => [
+          <Button
+            key="add" type="primary" icon={<PlusOutlined />}
+            onClick={() => { setDraftResult(null); setEditRecord(null); setModalOpen(true); }}
+          >新增</Button>,
+        ]}
+        request={async (params) => {
+          try {
+            const query: Record<string, unknown> = {
+              current: ((params.current ?? 1) - 1) * (params.pageSize ?? 20),
+              size: params.pageSize ?? 20,
+            };
+            if (params.name) query.keyword = params.name;
+            const res = await api.fetchGitServers(query);
+            return { data: res?.records ?? [], total: res?.total ?? 0, success: true };
+          } catch {
+            return { data: [], total: 0, success: false };
+          }
+        }}
+        pagination={{ ...antdPagination(pageSize), showSizeChanger: true }}
+      />
+
+      <ModalForm<GitServer>
+        title={editRecord ? `编辑代码仓库 · ${editRecord.name}` : '新增代码仓库'}
+        open={modalOpen}
+        initialValues={editRecord ?? { deploy_type: 'cloud', platform: 'gitlab', default_branch: 'main' }}
+        modalProps={{ onCancel: () => setModalOpen(false), transitionName: '', maskTransitionName: '', width: 720 }}
+        onOpenChange={(v) => { setModalOpen(v); if (!v) setDraftResult(null); }}
+        onFinish={async (values) => {
+          try {
+            if (editRecord?.id) {
+              await api.updateGitServer(editRecord.id, values);
+              message.success('保存成功');
+            } else {
+              await api.createGitServer(values);
+              message.success('创建成功');
+            }
+            actionRef.current?.reload();
+            return true;
+          } catch (e: any) {
+            if (!isHandledError(e)) message.error(e?.message || '保存失败');
+            return false;
+          }
+        }}
+        submitter={{
+          // 测试连接放左边：它不改数据，和「确定」不是同级动作，挤在一起容易误点
+          render: (props, dom) => [
+            <Button
+              key="draft-test"
+              icon={<ApiOutlined />}
+              loading={draftTesting}
+              onClick={async () => {
+                const values = props.form?.getFieldsValue?.() as GitServer;
+                if (!values?.api_url && values?.platform === 'other') {
+                  message.warning('先填 API 地址');
+                  return;
+                }
+                setDraftTesting(true);
+                try {
+                  const res = await api.testGitServerDraft({ ...values, id: editRecord?.id });
+                  setDraftResult(res);
+                } catch (e: any) {
+                  if (!isHandledError(e)) message.error(e?.message || '测试失败');
+                } finally {
+                  setDraftTesting(false);
+                }
+              }}
+            >测试连接</Button>,
+            ...dom,
+          ],
+        }}
+      >
+        <ProForm.Group>
+          <ProFormText name="name" label="名称" width="md" rules={[{ required: true }]}
+            placeholder="公司 GitLab / GitHub" />
+          <ProFormRadio.Group
+            name="deploy_type" label="形态" width="md"
+            options={[{ label: '本地（自建/内网）', value: 'local' }, { label: '云上（公网 SaaS）', value: 'cloud' }]}
+            tooltip="本地常用于自建 GitLab，可能需要跳过自签证书校验；云上填官方地址即可"
+          />
+        </ProForm.Group>
+        <ProFormSelect
+          name="platform" label="平台" width="md" rules={[{ required: true }]}
+          options={Object.entries(PLATFORM_LABEL).map(([value, label]) => ({ value, label }))}
+          tooltip="决定用哪个接口做连通性测试"
+        />
+        <ProFormText
+          name="api_url" label="API 地址"
+          placeholder={PLATFORM_PLACEHOLDER.gitlab}
+          tooltip="本地填站点根地址（如 https://gitlab.example.com），云上多数留空即可"
+        />
+        <ProFormText name="web_url" label="网页地址" placeholder="https://gitlab.example.com"
+          tooltip="点进去看仓库时用，可留空" />
+        <ProForm.Group>
+          <ProFormText name="username" label="账号" width="md" placeholder="可留空" />
+          <ProFormText.Password
+            name="token" label="访问令牌" width="md"
+            placeholder={editRecord?.has_token ? '已配置，留空表示不修改' : 'PRIVATE-TOKEN / PAT'}
+            tooltip="读取后一律打码；编辑时留空不会清掉已存的令牌"
+          />
+        </ProForm.Group>
+        <ProForm.Group>
+          <ProFormText name="default_branch" label="默认分支" width="md" placeholder="main" />
+          <ProFormSwitch
+            name="insecure_skip_verify" label="跳过证书校验" width="md"
+            tooltip="自建站点用自签证书时才打开；云上不要开"
+          />
+        </ProForm.Group>
+        <ProFormTextArea name="description" label="描述" fieldProps={{ rows: 2 }} />
+
+        {draftResult ? (
+          <Alert
+            style={{ marginTop: 4 }}
+            type={draftResult.ok ? 'success' : 'error'}
+            showIcon
+            message={draftResult.ok ? '连通性测试通过' : '连通性测试失败'}
+            description={
+              <span style={{ fontSize: 12 }}>
+                {draftResult.message}（{draftResult.api_url}，{draftResult.latency_ms}ms）
+              </span>
+            }
+          />
+        ) : null}
+      </ModalForm>
+    </>
+  );
+}
