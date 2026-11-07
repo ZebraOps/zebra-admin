@@ -320,6 +320,24 @@ export default function PublishApplications() {
           <ProFormText name="health_check_url" label="健康检查URL" placeholder="/health" width="md"
             tooltip="仅 HTTP 类型需要；建议返回 200 且不带鉴权" />
         </ProForm.Group>
+        {/* 判定条件：默认只认 2xx，但「503 = 还没就绪」「200 但 body 要有 ok」这类约定很常见 */}
+        <ProForm.Group>
+          <ProFormText
+            name="health_check_expected_status" label="期望状态码" width="md"
+            placeholder="留空 = 200-299"
+            tooltip="支持 200 / 200-299 / 200,204 这类写法；留空表示 2xx 都算通过"
+          />
+          <ProFormText
+            name="health_check_body_contains" label="响应体需包含" width="md"
+            placeholder="留空 = 不校验响应体"
+            tooltip="例如 /readyz 返回 {&quot;status&quot;:&quot;ok&quot;}，这里填 status 即可"
+          />
+        </ProForm.Group>
+        <ProFormTextArea
+          name="health_check_headers" label="健康检查请求头" placeholder={"Authorization: Bearer xxx\nX-Probe: zebra"}
+          fieldProps={{ rows: 2 }}
+          tooltip="每行一个 Key: Value；需要鉴权或灰度标识时用"
+        />
         {/* 镜像信息：发布时要推哪个镜像，必须在这里定死，不能在发布表单里手填 */}
         <ProForm.Group>
           <ProFormText name="harbor_project" label="Harbor 项目" width="md" placeholder="zebraops"

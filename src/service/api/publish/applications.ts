@@ -8,6 +8,12 @@ export interface Application {
   listen_port?: number;
   health_check_type?: string;
   health_check_url?: string;
+  /** 期望状态码：空 = 200-299；可写 200 / 200-299 / 200,204 */
+  health_check_expected_status?: string;
+  /** 响应体必须包含的字符串（用于 /readyz 返回 {"status":"ok"} 这类约定） */
+  health_check_body_contains?: string;
+  /** 健康检查请求头，每行 Key: Value */
+  health_check_headers?: string;
   description?: string;
   deployment_count?: number;
   created_at?: string;
