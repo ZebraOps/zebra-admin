@@ -11,6 +11,10 @@ export interface DeployTask {
   message?: string;
   /** 本次发布对应的 Jenkins 构建号（C19：取构建日志用） */
   jenkins_build_number?: number;
+  /** 批量发布：同批次共用 batch_id，按 batch_seq 串行执行 */
+  batch_id?: string;
+  batch_seq?: number;
+  batch_on_failure?: 'stop' | 'continue';
   k8s_cluster_id?: number;
   k8s_namespace?: string;
   jenkins_job_name?: string;
@@ -166,5 +170,36 @@ export const fetchDeployVersions = (id: number) =>
   http.get<DeployVersion[]>(`/cicd/api/deploys/${id}/versions`);
 
 /** 取消进行中的任务（协作式：worker 在阶段边界退出） */
+/** 批量发布：多个应用发到同一环境，按给定顺序串行执行 */
+export interface BatchRequest {
+  env_id: number;
+  application_ids: number[];
+  on_failure?: 'stop' | 'continue';
+  git_ref?: string;
+}
+
+export interface BatchSummary {
+  total: number;
+  success: number;
+  failed: number;
+  running: number;
+  waiting: number;
+}
+
+export interface BatchDetail {
+  batch_id: string;
+  tasks: DeployTask[];
+  summary: BatchSummary;
+}
+
+export const createDeployBatch = (data: BatchRequest) =>
+  http.post<{ batch_id: string; task_ids: number[]; count: number }>('/cicd/api/deploys/batch', data);
+
+export const fetchDeployBatch = (batchId: string) =>
+  http.get<BatchDetail>(`/cicd/api/deploys/batch/${batchId}`);
+
+export const cancelDeployBatch = (batchId: string) =>
+  http.post<{ cancelled: number }>(`/cicd/api/deploys/batch/${batchId}/cancel`, {});
+
 export const cancelDeployTask = (id: number) =>
   http.post<{ task_id: number; status: string }>(`/cicd/api/deploys/${id}/cancel`, {});

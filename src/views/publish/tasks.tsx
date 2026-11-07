@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ProTable, ModalForm, ProFormText, ProFormSelect, ProFormDependency, ProForm,
+  ProTable, ModalForm, ProFormText, ProFormSelect, ProFormDependency, ProForm, ProFormRadio,
   type ActionType, type ProColumns
 } from '@ant-design/pro-components';
 import {
@@ -10,12 +10,13 @@ import {
 import { isHandledError } from '@/service/request';
 import type { ProFormInstance } from '@ant-design/pro-components';
 import {
-  RollbackOutlined, StopOutlined, PlusOutlined, ReloadOutlined, InfoCircleOutlined, ProfileOutlined,
+  RollbackOutlined, StopOutlined, PlusOutlined, ApartmentOutlined, ReloadOutlined, InfoCircleOutlined, ProfileOutlined,
   RedoOutlined, FileTextOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import PreflightCard from '@/components/PreflightCard';
+import CountdownButton from '@/components/CountdownButton';
 import * as api from '@/service/api/publish/deploy-task';
 import type { DeployTask, DeployTaskEvent, CreateDeployTaskRequest } from '@/service/api/publish/deploy-task';
 import { fetchK8sClusters } from '@/service/api/publish/k8s-cluster';
@@ -115,6 +116,30 @@ export default function PublishTasks() {
   const [preflightLoading, setPreflightLoading] = useState(false);
   // 「回滚到上一版本」需要知道上一成功版本是谁，打开详情时查一次
   const [prevSuccess, setPrevSuccess] = useState<DeployTask | null>(null);
+  // 批量发布
+  const [batchOpen, setBatchOpen] = useState(false);
+  const [batchTarget, setBatchTarget] = useState<string>('');
+  const [batchDetail, setBatchDetail] = useState<api.BatchDetail | null>(null);
+  const [batchLoading, setBatchLoading] = useState(false);
+
+  const openBatch = async (batchId: string) => {
+    setBatchTarget(batchId);
+    setBatchDetail(null);
+    setBatchLoading(true);
+    try {
+      setBatchDetail(await api.fetchDeployBatch(batchId));
+    } catch (e: any) {
+      message.error(e?.message || '读取批次失败');
+    } finally {
+      setBatchLoading(false);
+    }
+  };
+
+  const refreshBatch = async () => {
+    if (!batchTarget) return;
+    try { setBatchDetail(await api.fetchDeployBatch(batchTarget)); } catch { /* 忽略轮询失败 */ }
+  };
+
   // 历史版本（回滚到任意版本）
   const [versions, setVersions] = useState<api.DeployVersion[]>([]);
   const [canceling, setCanceling] = useState(false);
@@ -388,6 +413,11 @@ export default function PublishTasks() {
         <Space size={4}>
           <Typography.Text code style={{ fontSize: 12 }}>{row.image_tag || '—'}</Typography.Text>
           {row.rollback_from ? <Tag color="orange">回滚</Tag> : null}
+          {row.batch_id ? (
+            <Tag color="purple" style={{ cursor: 'pointer' }} onClick={() => openBatch(row.batch_id!)}>
+              批次 {row.batch_seq}
+            </Tag>
+          ) : null}
         </Space>
       ),
     },
@@ -521,6 +551,9 @@ export default function PublishTasks() {
             <Tooltip title="立即拉一次（不刷新页面）">
               <Button icon={<ReloadOutlined />} loading={loading} onClick={() => reloadTasks()}>刷新</Button>
             </Tooltip>
+            <Button icon={<ApartmentOutlined />} onClick={() => setBatchOpen(true)}>
+              批量发布
+            </Button>
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}>
               {t('common.add', { defaultValue: '创建发布任务' })}
             </Button>
@@ -564,6 +597,15 @@ export default function PublishTasks() {
                 { key: 'build', label: 'Jenkins 构建号', children: detail.jenkins_build_number ? `#${detail.jenkins_build_number}` : '—' },
                 { key: 'deploy', label: 'Deployment', children: detail.deployment_name || '—' },
                 { key: 'operator', label: '发起人', children: detail.operator || '—' },
+                {
+                  key: 'batch', label: '所属批次',
+                  children: detail.batch_id ? (
+                    <Space size={6}>
+                      <Tag color="purple">第 {detail.batch_seq} 个</Tag>
+                      <Button size="small" type="link" onClick={() => openBatch(detail.batch_id!)}>查看整批</Button>
+                    </Space>
+                  ) : '—',
+                },
                 { key: 'start', label: '开始时间', children: detail.started_at || '—' },
                 { key: 'end', label: '结束时间', children: fmtTime(detail.finished_at) },
               ]}
@@ -713,6 +755,104 @@ export default function PublishTasks() {
           </>
         )}
       </Drawer>
+
+      <Drawer
+        title={batchTarget ? `批量发布 · ${batchTarget}` : '批量发布'}
+        open={Boolean(batchTarget)}
+        onClose={() => { setBatchTarget(''); setBatchDetail(null); }}
+        width={820}
+        destroyOnHidden
+      >
+        {batchLoading ? <Spin /> : batchDetail ? (
+          <>
+            <Space size={12} wrap style={{ marginBottom: 12 }}>
+              <Typography.Text>共 {batchDetail.summary.total} 个应用（按顺序串行）</Typography.Text>
+              <Tag color="green">成功 {batchDetail.summary.success}</Tag>
+              <Tag color="red">失败/取消 {batchDetail.summary.failed}</Tag>
+              <Tag color="blue">进行中 {batchDetail.summary.running}</Tag>
+              <Tag>待执行 {batchDetail.summary.waiting}</Tag>
+              <Space size={6}>
+                <Button size="small" icon={<ReloadOutlined />} onClick={refreshBatch}>刷新</Button>
+                <CountdownButton
+                  size="small" danger text="取消整批"
+                  onConfirm={async () => {
+                    const r = await api.cancelDeployBatch(batchTarget);
+                    message.success(`已取消 ${r.cancelled} 条`);
+                    await refreshBatch();
+                    await reloadTasks();
+                  }}
+                />
+              </Space>
+            </Space>
+            <Table<DeployTask>
+              size="small" pagination={false} rowKey="id"
+              dataSource={batchDetail.tasks}
+              columns={[
+                { title: '顺序', dataIndex: 'batch_seq', width: 60 },
+                { title: '任务', dataIndex: 'id', width: 70, render: (v: number) => `#${v}` },
+                {
+                  title: '应用', dataIndex: 'project_id', width: 180,
+                  render: (v: number) => findLabel(appOptions, v) ?? `应用 ${v}`,
+                },
+                {
+                  title: '状态', dataIndex: 'status', width: 100,
+                  render: (v: string) => {
+                    const c = STATUS_CONFIG[String(v).toUpperCase()];
+                    return <Tag color={c?.color ?? 'default'}>{c?.label ?? v}</Tag>;
+                  },
+                },
+                { title: '说明', dataIndex: 'message', ellipsis: true },
+              ]}
+            />
+          </>
+        ) : <Empty description="没有读到批次" />}
+      </Drawer>
+
+      <ModalForm<api.BatchRequest>
+        title="批量发布（串行）"
+        open={batchOpen}
+        onOpenChange={(v) => setBatchOpen(v)}
+        modalProps={{ onCancel: () => setBatchOpen(false), transitionName: '', maskTransitionName: '' }}
+        initialValues={{ on_failure: 'stop', git_ref: 'main' }}
+        onFinish={async (values) => {
+          try {
+            const res = await api.createDeployBatch({
+              env_id: values.env_id,
+              application_ids: values.application_ids,
+              on_failure: values.on_failure,
+              git_ref: values.git_ref,
+            });
+            message.success(`批次已创建：${res.count} 条任务，从 #${res.task_ids?.[0]} 开始串行执行`);
+            setBatchOpen(false);
+            setPage(1);
+            await reloadTasks();
+            return true;
+          } catch (e: any) {
+            if (!isHandledError(e)) message.error(e?.message || '创建批次失败');
+            return false;
+          }
+        }}
+      >
+        <ProFormSelect name="env_id" label="环境" rules={[{ required: true }]} options={envOptions}
+          showSearch width="md" fieldProps={{ optionFilterProp: 'label' }}
+          tooltip="批次里所有应用都发到这个环境" />
+        <ProFormSelect
+          name="application_ids" label="应用（按选择顺序串行执行）" rules={[{ required: true }]}
+          options={appOptions} mode="multiple" showSearch
+          fieldProps={{ optionFilterProp: 'label' }}
+          tooltip="一个成功才发下一个。只要有一个应用没配好部署配置，整批会被拒绝（不会发一半）"
+        />
+        <ProFormText name="git_ref" label="Git 引用（分支/标签）" placeholder="main"
+          tooltip="批次里所有应用用同一个引用" />
+        <ProFormRadio.Group
+          name="on_failure" label="失败策略"
+          options={[
+            { label: '失败即停（后面的不执行）', value: 'stop' },
+            { label: '继续发剩余应用', value: 'continue' },
+          ]}
+          tooltip="默认失败即停：一个环境里半新半旧比整体没发更危险"
+        />
+      </ModalForm>
 
       <Modal
         title={detail ? `构建日志 · 任务 #${detail.id}` : '构建日志'}
