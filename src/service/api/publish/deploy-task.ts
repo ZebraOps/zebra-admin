@@ -22,6 +22,8 @@ export interface DeployTask {
   finished_at?: string;
   created_at?: string;
   updated_at?: string;
+  /** 发起人（网关身份） */
+  operator?: string;
   /** 本次部署改动的 K8s 资源（JSON 字符串） */
   changes?: string;
   /** 非 0 表示这是一次回滚，值是源任务 id */
@@ -150,3 +152,19 @@ export const previewDeploy = (params: {
   deployment_name?: string;
   image_tag?: string;
 }) => http.post<DeployPreview>('/cicd/api/deploys/preview', params);
+
+export interface DeployVersion {
+  id: number;
+  image_tag: string;
+  operator: string;
+  jenkins_build_number: number;
+  finished_at: string;
+}
+
+/** 同应用同环境的历史成功版本（回滚到任意版本用） */
+export const fetchDeployVersions = (id: number) =>
+  http.get<DeployVersion[]>(`/cicd/api/deploys/${id}/versions`);
+
+/** 取消进行中的任务（协作式：worker 在阶段边界退出） */
+export const cancelDeployTask = (id: number) =>
+  http.post<{ task_id: number; status: string }>(`/cicd/api/deploys/${id}/cancel`, {});

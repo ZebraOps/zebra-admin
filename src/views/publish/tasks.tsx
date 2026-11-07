@@ -10,7 +10,7 @@ import {
 import { isHandledError } from '@/service/request';
 import type { ProFormInstance } from '@ant-design/pro-components';
 import {
-  RollbackOutlined, PlusOutlined, ReloadOutlined, InfoCircleOutlined, ProfileOutlined,
+  RollbackOutlined, StopOutlined, PlusOutlined, ReloadOutlined, InfoCircleOutlined, ProfileOutlined,
   RedoOutlined, FileTextOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +25,9 @@ import { fetchRepos } from '@/service/api/publish/repos';
 import usePageSize, { antdPagination } from '../../hooks/usePageSize';
 import ProTableTitle from '../../components/ProTableTitle';
 
+// 进行中的状态：这些状态下才允许取消
+const ACTIVE_STATUSES = new Set(['PENDING', 'BUILDING', 'PUSHING', 'DEPLOYING']);
+
 const STATUS_CONFIG: Record<string, { color: string; label: string }> = {
   PENDING:   { color: 'default',    label: '等待中' },
   BUILDING:  { color: 'processing', label: '构建中' },
@@ -32,11 +35,12 @@ const STATUS_CONFIG: Record<string, { color: string; label: string }> = {
   DEPLOYING: { color: 'warning',    label: '部署中' },
   SUCCESS:   { color: 'success',    label: '成功'   },
   FAILED:    { color: 'error',      label: '失败'   },
+  CANCELLED: { color: 'default',    label: '已取消' },
 };
 
 const STATUS_OPTIONS = Object.entries(STATUS_CONFIG).map(([value, cfg]) => ({ value, label: cfg.label }));
 
-const TERMINAL_STATUSES = new Set(['SUCCESS', 'FAILED']);
+const TERMINAL_STATUSES = new Set(['SUCCESS', 'FAILED', 'CANCELLED']);
 const POLL_INTERVAL = 5000;
 
 function StatusTag({ status }: { status?: string }) {
@@ -109,6 +113,9 @@ export default function PublishTasks() {
   const [preflightLoading, setPreflightLoading] = useState(false);
   // 「回滚到上一版本」需要知道上一成功版本是谁，打开详情时查一次
   const [prevSuccess, setPrevSuccess] = useState<DeployTask | null>(null);
+  // 历史版本（回滚到任意版本）
+  const [versions, setVersions] = useState<api.DeployVersion[]>([]);
+  const [canceling, setCanceling] = useState(false);
   // 发布前预览（dry-run）：选完应用+环境就知道"会改哪个资源、镜像从哪到哪"
   const [preview, setPreview] = useState<api.DeployPreview | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -217,6 +224,10 @@ export default function PublishTasks() {
       .fetchPreviousSuccess(row.id)
       .then((prev) => setPrevSuccess(prev ?? null))
       .catch(() => setPrevSuccess(null));
+    void api
+      .fetchDeployVersions(row.id)
+      .then((items) => setVersions(items ?? []))
+      .catch(() => setVersions([]));
     setEvents([]);
     setEventsLoading(true);
     try {
@@ -317,6 +328,36 @@ export default function PublishTasks() {
     }
   };
 
+  // 取消进行中的任务：卡住时唯一的出路，否则互斥会把环境锁 40 分钟
+  const handleCancel = async (task: DeployTask) => {
+    setCanceling(true);
+    try {
+      await api.cancelDeployTask(task.id);
+      message.success(`任务 #${task.id} 已取消`);
+      setDetail(null);
+      await reloadTasks();
+    } catch (e: any) {
+      if (!isHandledError(e)) message.error(e?.message || '取消失败');
+    } finally {
+      setCanceling(false);
+    }
+  };
+
+  // 回滚到任意历史版本
+  const handleRollbackTo = async (version: api.DeployVersion) => {
+    setRollingBack(true);
+    try {
+      const created = await api.rollbackDeployTask(version.id, 'self');
+      message.success(`回滚任务 #${created.id} 已创建：镜像 ${version.image_tag}`);
+      setDetail(null);
+      await reloadTasks();
+    } catch (e: any) {
+      if (!isHandledError(e)) message.error(e?.message || '回滚失败');
+    } finally {
+      setRollingBack(false);
+    }
+  };
+
   // 一键回滚：用上一个成功版本的镜像重新部署（跳过构建），并新建一条任务
   const handleRollback = async (task: DeployTask) => {
     if (!prevSuccess) {
@@ -371,6 +412,10 @@ export default function PublishTasks() {
     // 列表只放排障时扫一眼要看的字段；集群/命名空间/镜像/Jenkins/Deployment
     // 都在详情抽屉里，列表全摆出来会横向溢出一屏，时间和原因反而要左右拖才看得见。
     {
+      title: '操作人', dataIndex: 'operator', width: 110, search: false,
+      render: (v) => (v ? String(v) : '—'),
+    },
+    {
       title: '应用', dataIndex: 'project_id', width: 200,
       render: (_, row) => {
         const app = appOptions.find((o) => o.value === row.project_id);
@@ -416,6 +461,21 @@ export default function PublishTasks() {
             重新发布
           </Button>
         </Popconfirm>,
+        // 进行中的任务才给「取消」：卡住时唯一的出路
+        ACTIVE_STATUSES.has(String(row.status ?? '').toUpperCase()) ? (
+          <Popconfirm
+            key="cancel"
+            title="取消这条任务？"
+            description="worker 会在下一个阶段边界停下；已经推上去的镜像不会回退。"
+            okText="取消任务"
+            cancelText="再想想"
+            onConfirm={() => handleCancel(row)}
+          >
+            <Button type="link" size="small" danger icon={<StopOutlined />} loading={canceling}>
+              取消
+            </Button>
+          </Popconfirm>
+        ) : null,
       ]
     }
   ];
@@ -478,7 +538,7 @@ export default function PublishTasks() {
         title={detail ? `发布任务 #${detail.id}` : '发布任务'}
         open={Boolean(detail)}
         onClose={() => setDetail(null)}
-        width={720}
+        width={820}
         destroyOnHidden
       >
         {detail && (
@@ -501,6 +561,7 @@ export default function PublishTasks() {
                 { key: 'jenkins', label: 'Jenkins 任务', children: detail.jenkins_job_name || '—' },
                 { key: 'build', label: 'Jenkins 构建号', children: detail.jenkins_build_number ? `#${detail.jenkins_build_number}` : '—' },
                 { key: 'deploy', label: 'Deployment', children: detail.deployment_name || '—' },
+                { key: 'operator', label: '发起人', children: detail.operator || '—' },
                 { key: 'start', label: '开始时间', children: detail.started_at || '—' },
                 { key: 'end', label: '结束时间', children: fmtTime(detail.finished_at) },
               ]}
@@ -508,6 +569,17 @@ export default function PublishTasks() {
 
             <Space style={{ marginTop: 20 }} wrap>
               <Button icon={<FileTextOutlined />} onClick={() => openLog(detail)}>查看构建日志</Button>
+              {ACTIVE_STATUSES.has(String(detail.status ?? '').toUpperCase()) ? (
+                <Popconfirm
+                  title="取消这条任务？"
+                  description="worker 会在下一个阶段边界停下；已经推上去的镜像不会回退。"
+                  okText="取消任务"
+                  cancelText="再想想"
+                  onConfirm={() => handleCancel(detail)}
+                >
+                  <Button danger icon={<StopOutlined />} loading={canceling}>取消任务</Button>
+                </Popconfirm>
+              ) : null}
               <Popconfirm
                 title={prevSuccess ? `回滚到版本 ${prevSuccess.image_tag}？` : '没有可回滚的历史版本'}
                 description={prevSuccess
@@ -532,6 +604,34 @@ export default function PublishTasks() {
                 <Button icon={<RedoOutlined />} loading={redeploying === detail.id}>重新发布</Button>
               </Popconfirm>
             </Space>
+
+            <Typography.Title level={5} style={{ marginTop: 24 }}>历史版本</Typography.Title>
+            {versions.length === 0 ? (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有成功版本" />
+            ) : (
+              <Table<api.DeployVersion>
+                size="small" pagination={false} rowKey="id"
+                dataSource={versions}
+                columns={[
+                  { title: '版本', dataIndex: 'image_tag', render: (v: string) => <Typography.Text code style={{ fontSize: 12 }}>{v}</Typography.Text> },
+                  { title: '任务', dataIndex: 'id', width: 70, render: (v: number) => `#${v}` },
+                  { title: '发起人', dataIndex: 'operator', width: 110, render: (v: string) => v || '—' },
+                  {
+                    title: '操作', width: 110,
+                    render: (_: unknown, v: api.DeployVersion) => (
+                      <Popconfirm
+                        title={`回滚到版本 ${v.image_tag}？`}
+                        description="用该版本的镜像重新部署，跳过构建，新建一条任务。"
+                        okText="回滚" cancelText="取消"
+                        onConfirm={() => handleRollbackTo(v)}
+                      >
+                        <Button type="link" size="small" loading={rollingBack}>回滚到此版本</Button>
+                      </Popconfirm>
+                    ),
+                  },
+                ]}
+              />
+            )}
 
             <Typography.Title level={5} style={{ marginTop: 24 }}>本次改动的资源</Typography.Title>
             {(() => {
