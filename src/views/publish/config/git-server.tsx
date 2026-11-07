@@ -145,7 +145,7 @@ export default function PublishConfigGitServer() {
     { title: '描述', dataIndex: 'description', search: false, ellipsis: true },
     {
       title: t('common.actions', { defaultValue: '操作' }), key: 'actions', valueType: 'option',
-      fixed: 'right', width: 200,
+      fixed: 'right', width: 180,
       render: (_, row) => [
         <Button
           key="test" type="link" size="small" icon={<ApiOutlined />}
@@ -174,7 +174,12 @@ export default function PublishConfigGitServer() {
             },
           }}
         >
-          <Button type="link" size="small" icon={<MoreOutlined />} loading={syncingId === row.id}>更多</Button>
+          <Button
+            type="link" size="small" icon={<MoreOutlined />}
+            loading={syncingId === row.id}
+            title="更多操作"
+            aria-label="更多操作"
+          />
         </Dropdown>,
       ],
     },
