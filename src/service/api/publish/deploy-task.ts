@@ -125,3 +125,28 @@ export const fetchPreviousSuccess = (id: number) =>
 /** 一键回滚：target='previous' 回滚到上一个成功版本，否则回到该任务自身的镜像 */
 export const rollbackDeployTask = (id: number, target: 'previous' | 'self' = 'previous') =>
   http.post<DeployTask>(`/cicd/api/deploys/${id}/rollback?target=${target}`, {});
+
+export interface DeployPreviewChange {
+  kind: string;
+  namespace?: string;
+  name: string;
+  action: string;
+  before?: string;
+  after?: string;
+}
+
+export interface DeployPreview {
+  changes: DeployPreviewChange[];
+  warnings: string[];
+  preview_tag: string;
+}
+
+/** 发布前预览：服务端渲染模板 + 对 Deployment 做 dry-run，不改集群 */
+export const previewDeploy = (params: {
+  project_id: number;
+  env_id: number;
+  k8s_cluster_id?: number;
+  k8s_namespace?: string;
+  deployment_name?: string;
+  image_tag?: string;
+}) => http.post<DeployPreview>('/cicd/api/deploys/preview', params);

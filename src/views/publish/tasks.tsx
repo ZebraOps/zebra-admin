@@ -4,7 +4,7 @@ import {
   type ActionType, type ProColumns
 } from '@ant-design/pro-components';
 import {
-  Button, Tag, message, Space, Alert, Tooltip, Drawer, Timeline, Descriptions, Table,
+  Button, Tag, message, Space, Alert, Tooltip, Drawer, Timeline, Descriptions, Table, Card,
   Select, Empty, Spin, Typography, Popconfirm, Modal, Switch, Collapse,
 } from 'antd';
 import { isHandledError } from '@/service/request';
@@ -109,6 +109,10 @@ export default function PublishTasks() {
   const [preflightLoading, setPreflightLoading] = useState(false);
   // 「回滚到上一版本」需要知道上一成功版本是谁，打开详情时查一次
   const [prevSuccess, setPrevSuccess] = useState<DeployTask | null>(null);
+  // 发布前预览（dry-run）：选完应用+环境就知道"会改哪个资源、镜像从哪到哪"
+  const [preview, setPreview] = useState<api.DeployPreview | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const [rollingBack, setRollingBack] = useState(false);
   const formRef = useRef<ProFormInstance | undefined>(undefined);
 
@@ -278,6 +282,16 @@ export default function PublishTasks() {
         if (pre.k8s_namespace && !cur.k8s_namespace) patch.k8s_namespace = pre.k8s_namespace;
         if (Object.keys(patch).length) formRef.current?.setFieldsValue?.(patch);
       }
+      // 预览：拿预检解析出来的集群/命名空间，跟真正提交时保持一致
+      if (pre) {
+        void loadPreview({
+          project_id: applicationId,
+          env_id: envId,
+          k8s_cluster_id: pre.k8s_cluster_id || undefined,
+          k8s_namespace: pre.k8s_namespace || undefined,
+          deployment_name: pre.deployment_name || undefined,
+        });
+      }
     } catch {
       setPreflight(null);
     } finally {
@@ -287,6 +301,21 @@ export default function PublishTasks() {
 
   const findLabel = (opts: { label: string; value: number }[], v?: number) =>
     opts.find((o) => o.value === v)?.label ?? (v ? `#${v}` : '-');
+
+  // 发布前预览：dry-run 失败通常就意味着「点确定也会失败」，所以错误要直接显示出来
+  const loadPreview = async (params: Parameters<typeof api.previewDeploy>[0]) => {
+    setPreviewLoading(true);
+    setPreviewError(null);
+    try {
+      const res = await api.previewDeploy(params);
+      setPreview(res ?? null);
+    } catch (e: any) {
+      setPreview(null);
+      setPreviewError(e?.message || '预览失败');
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
 
   // 一键回滚：用上一个成功版本的镜像重新部署（跳过构建），并新建一条任务
   const handleRollback = async (task: DeployTask) => {
@@ -617,7 +646,7 @@ export default function PublishTasks() {
         title="创建发布任务"
         formRef={formRef}
         open={modalOpen}
-        onOpenChange={(v) => { setModalOpen(v); if (!v) { setPreflight(null); formRef.current?.resetFields?.(); } }}
+        onOpenChange={(v) => { setModalOpen(v); if (!v) { setPreflight(null); setPreview(null); setPreviewError(null); formRef.current?.resetFields?.(); } }}
         modalProps={{ onCancel: () => setModalOpen(false), transitionName: '', maskTransitionName: '' }}
         onValuesChange={(_, all) => { void loadPreflight(all.project_id, all.env_id); }}
         submitter={{
@@ -715,6 +744,44 @@ export default function PublishTasks() {
               />
             ) : null}
           </>
+        ) : null}
+
+        {previewLoading ? (
+          <div style={{ padding: 12 }}>
+            <Spin size="small" /> <Typography.Text type="secondary">正在预览这次发布会改动哪些资源（服务端 dry-run）…</Typography.Text>
+          </div>
+        ) : previewError ? (
+          <Alert type="error" showIcon style={{ marginTop: 12 }}
+            message="预览失败，提交大概率也会失败" description={previewError} />
+        ) : preview ? (
+          <Card size="small" style={{ marginTop: 12 }} title="将改动的资源（dry-run，不会写集群）">
+            <Table<ChangeRow>
+              size="small" pagination={false} rowKey={(r: ChangeRow) => `${r.kind}/${r.namespace}/${r.name}`}
+              dataSource={preview.changes as unknown as ChangeRow[]}
+              columns={[
+                { title: '类型', dataIndex: 'kind', width: 100 },
+                { title: '资源', width: 190, render: (_: unknown, r: ChangeRow) => `${r.namespace ? r.namespace + '/' : ''}${r.name}` },
+                {
+                  title: '动作', dataIndex: 'action', width: 80,
+                  render: (v: string) => <Tag color={v === 'created' ? 'green' : v === 'updated' ? 'blue' : 'default'}>{v === 'created' ? '新建' : v === 'updated' ? '更新' : String(v)}</Tag>,
+                },
+                {
+                  title: '镜像变化', render: (_: unknown, r: ChangeRow) => (
+                    <Typography.Text style={{ fontSize: 12 }}>
+                      {r.before ? shortImage(r.before) : '（新建）'} → {r.after ? r.after.replace(/^.*\//, '') : '—'}
+                    </Typography.Text>
+                  ),
+                },
+              ]}
+            />
+            {preview.warnings?.length ? (
+              <div style={{ marginTop: 8 }}>
+                {preview.warnings.map((w: string) => (
+                  <div key={w}><Typography.Text type="warning" style={{ fontSize: 12 }}>· {w}</Typography.Text></div>
+                ))}
+              </div>
+            ) : null}
+          </Card>
         ) : null}
 
         <Collapse
