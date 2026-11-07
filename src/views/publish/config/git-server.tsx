@@ -3,10 +3,10 @@ import {
   ProTable, ModalForm, ProFormText, ProFormTextArea, ProFormSelect, ProFormRadio, ProFormSwitch,
   ProForm, type ActionType, type ProColumns,
 } from '@ant-design/pro-components';
-import { Button, message, Tag, Space, Typography, Alert, Modal } from 'antd';
+import { Button, message, Tag, Space, Typography, Alert, Modal, Dropdown } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import { isHandledError } from '@/service/request';
-import { PlusOutlined, EditOutlined, DeleteOutlined, ApiOutlined, SyncOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, ApiOutlined, SyncOutlined, MoreOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/git-server';
 import type { GitServer } from '@/service/api/publish/git-server';
@@ -145,32 +145,37 @@ export default function PublishConfigGitServer() {
     { title: '描述', dataIndex: 'description', search: false, ellipsis: true },
     {
       title: t('common.actions', { defaultValue: '操作' }), key: 'actions', valueType: 'option',
-      fixed: 'right', width: 300,
+      fixed: 'right', width: 200,
       render: (_, row) => [
         <Button
           key="test" type="link" size="small" icon={<ApiOutlined />}
           loading={testingId === row.id}
           onClick={() => handleTest(row)}
         >测试连接</Button>,
-        row.platform === 'gitlab' ? (
-          <Button
-            key="sync" type="link" size="small" icon={<SyncOutlined />}
-            loading={syncingId === row.id}
-            onClick={() => handleSync(row)}
-          >同步仓库</Button>
-        ) : null,
         <Button
           key="edit" type="link" size="small" icon={<EditOutlined />}
           onClick={() => { setDraftResult(null); setEditRecord(row); setModalOpen(true); }}
         >{t('common.edit', { defaultValue: '编辑' })}</Button>,
-        <CountdownButton
-          key="del" icon={<DeleteOutlined />} text={t('common.delete', { defaultValue: '删除' })}
-          onConfirm={async () => {
-            await api.deleteGitServer(row.id!);
-            message.success('删除成功');
-            actionRef.current?.reload();
+        // 四个按钮横排会把定宽的操作列撑破（内容跑到表格外面），次要动作收进「更多」
+        <Dropdown
+          key="more"
+          // 默认是 hover 触发：操作列里点一下要能打开，别让人去悬停
+          trigger={['click']}
+          menu={{
+            items: [
+              row.platform === 'gitlab'
+                ? { key: 'sync', icon: <SyncOutlined />, label: '同步仓库' }
+                : { key: 'sync-disabled', label: '同步仓库（仅 GitLab）', disabled: true },
+              { type: 'divider' as const },
+              { key: 'delete', icon: <DeleteOutlined />, danger: true, label: t('common.delete', { defaultValue: '删除' }) },
+            ],
+            onClick: ({ key }) => {
+              if (key === 'sync') void handleSync(row);
+            },
           }}
-        />,
+        >
+          <Button type="link" size="small" icon={<MoreOutlined />} loading={syncingId === row.id}>更多</Button>
+        </Dropdown>,
       ],
     },
   ];
@@ -179,6 +184,7 @@ export default function PublishConfigGitServer() {
     <>
       <ProTable<GitServer>
         rowKey="id" actionRef={actionRef} columns={columns}
+        scroll={{ x: 1500 }}
         search={{ labelWidth: 'auto' }}
         headerTitle={<ProTableTitle en="CODE REPOSITORIES">{t('route.publish_config_git', { defaultValue: '代码仓库' })}</ProTableTitle>}
         toolBarRender={() => [

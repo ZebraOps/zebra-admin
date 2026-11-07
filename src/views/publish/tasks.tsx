@@ -476,8 +476,8 @@ export default function PublishTasks() {
     { title: '开始时间', dataIndex: 'started_at', width: 165, render: (_, r) => fmtTime(r.started_at) },
     { title: '结束时间', dataIndex: 'finished_at', width: 165, render: (_, r) => fmtTime(r.finished_at) },
     {
-      title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 190,
-      render: (_, row) => [
+      // 详情 / 重新发布 / 取消 三个按钮，190px 装不下（实测内容超出表格右边界 50px）
+      title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 250,      render: (_, row) => [
         <Button key="detail" type="link" size="small" icon={<ProfileOutlined />} onClick={() => openDetail(row)}>
           详情
         </Button>,
@@ -521,6 +521,9 @@ export default function PublishTasks() {
       />
       <ProTable<DeployTask>
         rowKey="id" actionRef={actionRef} columns={columns}
+        // 不加 scroll 时，列宽合计超过容器会让 antd 压缩普通列，
+        // 定宽的右侧固定「操作」列会整体溢出到表格之外（实测 50px）
+        scroll={{ x: 'max-content' }}
         dataSource={tasks} loading={loading}
         headerTitle={<ProTableTitle en="Deploy Tasks">{t('route.publish_tasks', { defaultValue: '发布任务' })}</ProTableTitle>}
         toolBarRender={() => [
