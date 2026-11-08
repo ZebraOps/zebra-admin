@@ -97,6 +97,7 @@ const zhCN = {
     system_menus: '菜单管理',
     system_groups: '分组管理',
     publish: '发布中心',
+    infra: '基础设施',
     publish_project: '项目管理',
     publish_repos: '项目列表',
     publish_tasks: '构建任务',

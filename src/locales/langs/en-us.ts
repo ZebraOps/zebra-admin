@@ -97,6 +97,7 @@ const enUS = {
     system_menus: 'Menus',
     system_groups: 'Groups',
     publish: 'CI/CD',
+    infra: 'Infrastructure',
     publish_project: 'Projects',
     publish_repos: 'Project List',
     publish_tasks: 'Build Tasks',

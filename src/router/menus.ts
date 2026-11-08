@@ -86,31 +86,24 @@ export const staticMenus: MenuNode[] = [
           { key: 'publish_templates_deployment', label: 'route.publish_templates_deployment', icon: 'carbon:deployment-policy', path: '/publish/templates/deployment' }
         ]
       },
-      {
-        key: 'publish_config',
-        label: 'route.publish_config',
-        icon: 'ic:baseline-tune',
-        path: '/publish/config',
-        order: 4,
-        children: [
-          { key: 'publish_config_git', label: 'route.publish_config_git', icon: 'mdi:git', path: '/publish/config/git' },
-          { key: 'publish_config_vendor', label: 'route.publish_config_vendor', icon: 'ic:baseline-cloud-sync', path: '/publish/config/vendor' },
-          { key: 'publish_config_env', label: 'route.publish_config_env', icon: 'mdi:environment', path: '/publish/config/env' },
-          { key: 'publish_config_registry', label: 'route.publish_config_registry', icon: 'carbon:container-registry', path: '/publish/config/registry' },
-          { key: 'publish_config_language', label: 'route.publish_config_language', icon: 'mdi:code-tags', path: '/publish/config/language' }
-        ]
-      },
-      {
-        key: 'publish_container',
-        label: 'route.publish_container',
-        icon: 'ic:baseline-view-in-ar',
-        path: '/publish/container',
-        order: 5,
-        children: [
-          { key: 'publish_container_k8s', label: 'route.publish_container_k8s', icon: 'mdi:kubernetes', path: '/publish/container/k8s' },
-          { key: 'publish_container_linux', label: 'route.publish_container_linux', icon: 'mdi:linux', path: '/publish/container/linux' }
-        ]
-      }
+      // 环境是发布语义（dev/test/prod），留在发布中心；
+      // 它背后的集群、节点、镜像仓库等资源统一挪到「基础设施」
+      { key: 'publish_config_env', label: 'route.publish_config_env', icon: 'mdi:environment', path: '/publish/config/env', order: 4 }
+    ]
+  },
+  {
+    key: 'infra',
+    label: 'route.infra',
+    icon: 'carbon:data-center',
+    path: '/infra',
+    order: 5,
+    children: [
+      { key: 'publish_config_git', label: 'route.publish_config_git', icon: 'mdi:git', path: '/publish/config/git' },
+      { key: 'publish_config_registry', label: 'route.publish_config_registry', icon: 'carbon:container-registry', path: '/publish/config/registry' },
+      { key: 'publish_config_vendor', label: 'route.publish_config_vendor', icon: 'ic:baseline-cloud-sync', path: '/publish/config/vendor' },
+      { key: 'publish_container_k8s', label: 'route.publish_container_k8s', icon: 'mdi:kubernetes', path: '/publish/container/k8s' },
+      { key: 'publish_container_linux', label: 'route.publish_container_linux', icon: 'mdi:linux', path: '/publish/container/linux' },
+      { key: 'publish_config_language', label: 'route.publish_config_language', icon: 'mdi:code-tags', path: '/publish/config/language' }
     ]
   },
   {
