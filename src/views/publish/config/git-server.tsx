@@ -217,6 +217,9 @@ export default function PublishConfigGitServer() {
       />
 
       <ModalForm<GitServer>
+        // key 必须跟着记录变：ModalForm 的 initialValues 只在挂载时生效，
+        // 不给 key 的话先点「新增」再点「编辑」，表单里还是上一次的值（描述回显不出来）
+        key={editRecord?.id ?? 'new'}
         title={editRecord ? `编辑代码仓库 · ${editRecord.name}` : '新增代码仓库'}
         open={modalOpen}
         initialValues={editRecord ?? { deploy_type: 'cloud', platform: 'gitlab', default_branch: 'main' }}
