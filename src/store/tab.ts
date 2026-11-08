@@ -10,6 +10,15 @@ export interface TabItem {
   fixed?: boolean;
 }
 
+const HOME_TAB = (label = '首页'): TabItem => ({
+  id: '/home',
+  label,
+  routeKey: 'home',
+  fullPath: '/home',
+  icon: 'ic:baseline-home',
+  fixed: true
+});
+
 interface TabState {
   tabs: TabItem[];
   activeTabId: string;
@@ -22,6 +31,7 @@ interface TabState {
   clearLeftTabs: (tabId: string) => void;
   clearRightTabs: (tabId: string) => void;
   cacheTabs: () => void;
+  ensureHomeTab: (label?: string) => void;
 }
 
 export const useTabStore = create<TabState>((set, get) => ({
@@ -37,15 +47,16 @@ export const useTabStore = create<TabState>((set, get) => ({
       if (exists) {
         return { activeTabId: id };
       }
-      // 首页 tab 始终在第一位
-      const newTabs = id === '/home'
-        ? [tab, ...state.tabs]
-        : [...state.tabs, tab];
+      // 首页永远固定在第一位，且不能被别的 tab 挤掉
+      const rest = state.tabs.filter(t => t.id !== '/home');
+      const home = state.tabs.find(t => t.id === '/home') ?? HOME_TAB();
+      const newTabs = id === '/home' ? [{ ...home, ...tab }, ...rest] : [home, ...rest, tab];
       return { tabs: newTabs, activeTabId: id };
     });
   },
 
   removeTab: (tabId) => {
+    if (tabId === '/home') return; // 首页固定，关不掉
     const { tabs, activeTabId } = get();
     const idx = tabs.findIndex(t => t.id === tabId);
     if (idx === -1) return;
@@ -81,8 +92,10 @@ export const useTabStore = create<TabState>((set, get) => ({
   clearTabs: (excludes = []) => {
     const { tabs } = get();
     const fixedIds = tabs.filter(t => t.fixed).map(t => t.id);
-    const keepIds = new Set([...fixedIds, ...excludes]);
-    const newTabs = tabs.filter(t => keepIds.has(t.id));
+    const keepIds = new Set([...fixedIds, ...excludes, '/home']);
+    const kept = tabs.filter(t => keepIds.has(t.id) && t.id !== '/home');
+    const home = tabs.find(t => t.id === '/home') ?? HOME_TAB();
+    const newTabs = [home, ...kept];
 
     const { activeTabId } = get();
     const isActiveRemoved = !keepIds.has(activeTabId);
@@ -107,6 +120,13 @@ export const useTabStore = create<TabState>((set, get) => ({
     if (idx === -1) return;
     const keepIds = tabs.slice(0, idx + 1).map(t => t.id);
     get().clearTabs(keepIds);
+  },
+
+  ensureHomeTab: (label) => {
+    const { tabs } = get();
+    const home = { ...(tabs.find(t => t.id === '/home') ?? HOME_TAB()), ...(label ? { label } : {}) };
+    const rest = tabs.filter(t => t.id !== '/home');
+    set({ tabs: [home, ...rest] });
   },
 
   cacheTabs: () => {

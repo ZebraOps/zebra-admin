@@ -26,13 +26,19 @@ export default function GlobalTab() {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
-  const { tabs, activeTabId, addTab, removeTab, setActiveTabId, clearTabs, clearLeftTabs, clearRightTabs } = useTabStore();
+  const { tabs, activeTabId, addTab, removeTab, setActiveTabId, clearTabs, clearLeftTabs, clearRightTabs, ensureHomeTab } = useTabStore();
   const reloadPage = useAppStore((s) => s.reloadPage);
   const { menus: dynamicMenus } = useRouteStore();
   const xiaomaOpen = useXiaomaStore((s) => s.open);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const menus = dynamicMenus.length > 0 ? dynamicMenus : staticMenus;
+
+  // 首页 tab 常驻第一位（含标题的 i18n）
+  useEffect(() => {
+    ensureHomeTab(t('route.home', { defaultValue: '首页' }));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const handler = () => setIsFullscreen(!!document.fullscreenElement);
