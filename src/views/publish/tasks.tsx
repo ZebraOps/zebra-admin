@@ -10,7 +10,7 @@ import {
 import { isHandledError } from '@/service/request';
 import type { ProFormInstance } from '@ant-design/pro-components';
 import {
-  RollbackOutlined, StopOutlined, PlusOutlined, ApartmentOutlined, ReloadOutlined, InfoCircleOutlined, ProfileOutlined,
+  RollbackOutlined, StopOutlined, PlusOutlined, ApartmentOutlined, SwapOutlined, ReloadOutlined, InfoCircleOutlined, ProfileOutlined,
   RedoOutlined, FileTextOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
@@ -141,6 +141,9 @@ export default function PublishTasks() {
   const [batchTarget, setBatchTarget] = useState<string>('');
   const [batchDetail, setBatchDetail] = useState<api.BatchDetail | null>(null);
   const [batchLoading, setBatchLoading] = useState(false);
+  const [reorderOpen, setReorderOpen] = useState(false);
+  const [reorderIds, setReorderIds] = useState<number[]>([]);
+  const [reorderSaving, setReorderSaving] = useState(false);
 
   const openBatch = async (batchId: string) => {
     setBatchTarget(batchId);
@@ -822,6 +825,26 @@ export default function PublishTasks() {
                     await reloadTasks();
                   }}
                 />
+                <Button
+                  size="small" icon={<RedoOutlined />}
+                  onClick={async () => {
+                    try {
+                      const r = await api.retryDeployBatch(batchTarget);
+                      message.success(`已重新排队 ${r.retried} 条，从 #${r.first_task_id} 开始`);
+                      await refreshBatch();
+                      await reloadTasks();
+                    } catch (e: any) {
+                      if (!isHandledError(e)) message.error(e?.message || '重试失败');
+                    }
+                  }}
+                >重试未成功</Button>
+                <Button
+                  size="small" icon={<SwapOutlined />}
+                  onClick={() => {
+                    setReorderIds(batchDetail?.tasks?.filter((t) => t.status !== 'SUCCESS').map((t) => t.id) ?? []);
+                    setReorderOpen(true);
+                  }}
+                >调整顺序</Button>
               </Space>
             </Space>
             <Table<DeployTask>
@@ -847,6 +870,55 @@ export default function PublishTasks() {
           </>
         ) : <Empty description="没有读到批次" />}
       </Drawer>
+
+      <Modal
+        title="调整执行顺序"
+        open={reorderOpen}
+        onCancel={() => setReorderOpen(false)}
+        onOk={async () => {
+          setReorderSaving(true);
+          try {
+            await api.reorderDeployBatch(batchTarget, reorderIds);
+            message.success('顺序已保存');
+            setReorderOpen(false);
+            await refreshBatch();
+          } catch (e: any) {
+            if (!isHandledError(e)) message.error(e?.message || '保存失败');
+          } finally {
+            setReorderSaving(false);
+          }
+        }}
+        confirmLoading={reorderSaving}
+        okText="保存顺序"
+        destroyOnHidden
+      >
+        <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
+          只列出还没成功的任务；已成功的任务位置固定在最前面（重试时不会重跑它们）。
+        </Typography.Paragraph>
+        {reorderIds.map((id, idx) => {
+          const t = batchDetail?.tasks?.find((x) => x.id === id);
+          return (
+            <Space key={id} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
+              <Typography.Text>
+                {idx + 1}. #{id} {findLabel(appOptions, t?.project_id ?? 0) ?? ''}
+              </Typography.Text>
+              <Space size={4}>
+                <Button size="small" disabled={idx === 0} onClick={() => {
+                  const next = [...reorderIds];
+                  [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                  setReorderIds(next);
+                }}>上移</Button>
+                <Button size="small" disabled={idx === reorderIds.length - 1} onClick={() => {
+                  const next = [...reorderIds];
+                  [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
+                  setReorderIds(next);
+                }}>下移</Button>
+              </Space>
+            </Space>
+          );
+        })}
+        {reorderIds.length === 0 ? <Empty description="没有可调整的任务" /> : null}
+      </Modal>
 
       <ModalForm<api.BatchRequest>
         title="批量发布（串行）"

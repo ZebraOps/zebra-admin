@@ -216,6 +216,14 @@ export const createDeployBatch = (data: BatchRequest) =>
 export const fetchDeployBatch = (batchId: string) =>
   http.get<BatchDetail>(`/cicd/api/deploys/batch/${batchId}`);
 
+/** 从失败处重试：只重跑没成功的任务，已上线的不动 */
+export const retryDeployBatch = (batchId: string, fromSeq?: number) =>
+  http.post<{ retried: number; first_task_id: number }>(`/cicd/api/deploys/batch/${batchId}/retry`, { from_seq: fromSeq ?? 0 });
+
+/** 调整批次顺序（仅未成功的任务可调） */
+export const reorderDeployBatch = (batchId: string, taskIds: number[]) =>
+  http.post<{ message: string }>(`/cicd/api/deploys/batch/${batchId}/reorder`, { task_ids: taskIds });
+
 export const cancelDeployBatch = (batchId: string) =>
   http.post<{ cancelled: number }>(`/cicd/api/deploys/batch/${batchId}/cancel`, {});
 
