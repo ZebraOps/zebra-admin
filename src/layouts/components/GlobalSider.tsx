@@ -47,7 +47,21 @@ export default function GlobalSider() {
   // 判定标准：动态菜单必须至少有一个分组带子级，否则用本地静态菜单树。
   const dynamicHasTree = dynamicMenus.some((m) => (m.children?.length ?? 0) > 0);
   const menus = dynamicHasTree ? dynamicMenus : staticMenus;
-  const activeKey = pathToMenuKey(location.pathname);
+  // 选中项/跳转地址都从菜单树里按 path 反查。
+  // 原来用 pathToMenuKey 把 /infra/git 拼成 'infra_git'，而菜单 key 是 publish_config_git，
+  // 对不上 → 菜单不高亮；点击时再反拼成 /publish/config/git，靠重定向兜底。
+  const pathByKey: Record<string, string> = {};
+  const keyByPath: Record<string, string> = {};
+  (function collect(nodes: typeof menus) {
+    for (const n of nodes) {
+      if (n.children?.length) collect(n.children);
+      else if (n.path) {
+        pathByKey[n.key] = n.path;
+        keyByPath[n.path] = n.key;
+      }
+    }
+  })(menus);
+  const activeKey = keyByPath[location.pathname] ?? pathToMenuKey(location.pathname);
   // 默认展开：按菜单树算出当前页面的整条祖先链。
   // 原来只取路径前几段拼 key（如 publish_templates），一级分组「发布中心」不会被展开，
   // 直接刷新到三级页面时看起来像菜单丢了。
@@ -58,13 +72,13 @@ export default function GlobalSider() {
           const found = walk(node.children, [...trail, node.key]);
           if (found) return found;
         } else if (node.path === location.pathname) {
-          return trail;
+          return [...trail, node.key];
         }
       }
       return null;
     };
     const direct = walk(menus, []);
-    if (direct) return direct;
+    if (direct) return direct.slice(0, -1);
     const pathParts = location.pathname.split('/').filter(Boolean);
     return pathParts.length > 1 ? [pathParts.slice(0, pathParts.length - 1).join('_')] : [];
   })();
@@ -117,7 +131,7 @@ export default function GlobalSider() {
           mode="inline"
           items={buildMenuItems(menus, t)}
           onClick={({ key }) => {
-            navigate(menuKeyToPath(key));
+            navigate(pathByKey[key] ?? menuKeyToPath(key));
             if (isMobile) setMobileSiderOpen(false);
           }}
           style={{ width: '100%', borderRight: 'none', background: 'transparent' }}

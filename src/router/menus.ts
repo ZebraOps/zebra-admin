@@ -98,12 +98,12 @@ export const staticMenus: MenuNode[] = [
     path: '/infra',
     order: 5,
     children: [
-      { key: 'publish_config_git', label: 'route.publish_config_git', icon: 'mdi:git', path: '/publish/config/git' },
-      { key: 'publish_config_registry', label: 'route.publish_config_registry', icon: 'carbon:container-registry', path: '/publish/config/registry' },
-      { key: 'publish_config_vendor', label: 'route.publish_config_vendor', icon: 'ic:baseline-cloud-sync', path: '/publish/config/vendor' },
-      { key: 'publish_container_k8s', label: 'route.publish_container_k8s', icon: 'mdi:kubernetes', path: '/publish/container/k8s' },
-      { key: 'publish_container_linux', label: 'route.publish_container_linux', icon: 'mdi:linux', path: '/publish/container/linux' },
-      { key: 'publish_config_language', label: 'route.publish_config_language', icon: 'mdi:code-tags', path: '/publish/config/language' }
+      { key: 'publish_config_git', label: 'route.publish_config_git', icon: 'mdi:git', path: '/infra/git' },
+      { key: 'publish_config_registry', label: 'route.publish_config_registry', icon: 'carbon:container-registry', path: '/infra/registry' },
+      { key: 'publish_config_vendor', label: 'route.publish_config_vendor', icon: 'ic:baseline-cloud-sync', path: '/infra/vendor' },
+      { key: 'publish_container_k8s', label: 'route.publish_container_k8s', icon: 'mdi:kubernetes', path: '/infra/k8s' },
+      { key: 'publish_container_linux', label: 'route.publish_container_linux', icon: 'mdi:linux', path: '/infra/linux' },
+      { key: 'publish_config_language', label: 'route.publish_config_language', icon: 'mdi:code-tags', path: '/infra/language' }
     ]
   },
   {
