@@ -159,7 +159,7 @@ export default function PublishContainerK8s() {
             return { data: (res as any)?.records ?? [], success: true, total: (res as any)?.total ?? 0 };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle={<ProTableTitle en="Kubernetes">{t('route.publish_container_k8s', { defaultValue: 'K8s 集群' })}</ProTableTitle>}
+        headerTitle={<ProTableTitle en="Kubernetes">{t('route.publish_container_k8s', { defaultValue: '集群管理' })}</ProTableTitle>}
         toolBarRender={() => [
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>
             {t('common.add', { defaultValue: '新增' })}

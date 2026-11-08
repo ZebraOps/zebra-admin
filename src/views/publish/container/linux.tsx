@@ -201,7 +201,7 @@ export default function PublishContainerLinux() {
             return { data: (res as any)?.records ?? [], success: true, total: (res as any)?.total ?? 0 };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle={<ProTableTitle en="Linux Hosts">{t('route.publish_container_linux', { defaultValue: 'Linux 主机' })}</ProTableTitle>}
+        headerTitle={<ProTableTitle en="Linux Hosts">{t('route.publish_container_linux', { defaultValue: '节点管理' })}</ProTableTitle>}
         toolBarRender={() => [
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setAuthType('password'); setModalOpen(true); }}>
             {t('common.add', { defaultValue: '新增' })}
