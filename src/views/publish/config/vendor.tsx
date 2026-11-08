@@ -66,13 +66,13 @@ export default function PublishConfigVendor() {
             return { data: (res as any)?.records ?? [], success: true, total: (res as any)?.total ?? 0 };
           } catch { return { data: [], success: false, total: 0 }; }
         }}
-        headerTitle={<ProTableTitle en="Vendors">{t('route.publish_config_vendor', { defaultValue: '云厂商管理' })}</ProTableTitle>}
+        headerTitle={<ProTableTitle en="Vendors">{t('route.publish_config_vendor', { defaultValue: '云服务商管理' })}</ProTableTitle>}
         toolBarRender={() => [<Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>{t('common.add', { defaultValue: '新增' })}</Button>]}
         search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
       <ModalForm<Partial<Vendor>>
         key={editRecord?.id ?? 'new'}
-        title={editRecord ? '编辑云厂商' : '新增云厂商'}
+        title={editRecord ? '编辑云服务商' : '新增云服务商'}
         open={modalOpen} onOpenChange={setModalOpen}
         modalProps={{ onCancel: () => setModalOpen(false), transitionName: '', maskTransitionName: '' }} initialValues={editRecord ?? {}}
         onFinish={async (values) => {
@@ -82,7 +82,7 @@ export default function PublishConfigVendor() {
           } catch (e: any) { if (!isHandledError(e)) message.error('保存失败'); return false; }
         }}
       >
-        <ProFormText name="name" label="名称" rules={[{ required: true }]} placeholder="请输入云厂商名称" />
+        <ProFormText name="name" label="名称" rules={[{ required: true }]} placeholder="请输入云服务商名称" />
         <ProFormText name="display_name" label="显示名称" placeholder="请输入显示名称" />
         <ProFormSelect name="provider" label="提供商" rules={[{ required: true }]} placeholder="请选择云提供商"
           options={[{ label: '阿里云 (Aliyun)', value: 'aliyun' }, { label: '亚马逊云 (AWS)', value: 'aws' }, { label: '微软云 (Azure)', value: 'azure' }, { label: '谷歌云 (GCP)', value: 'gcp' }]} />
@@ -107,7 +107,7 @@ export default function PublishConfigVendor() {
                   blocking: false,
                   value: v.access_key ? `${String(v.access_key).slice(0, 6)}…（Secret 已填）` : '未填写，同步资源会失败',
                 },
-                { label: 'Endpoint', ok: true, blocking: false, value: v.endpoint || '用云厂商默认地址' },
+                { label: 'Endpoint', ok: true, blocking: false, value: v.endpoint || '用云服务商默认地址' },
               ]}
             />
           )}

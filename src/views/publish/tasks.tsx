@@ -517,7 +517,7 @@ export default function PublishTasks() {
     { title: '结束时间', dataIndex: 'finished_at', width: 165, render: (_, r) => fmtTime(r.finished_at) },
     {
       // 详情 / 重新发布 / 取消 三个按钮，190px 装不下（实测内容超出表格右边界 50px）
-      title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 250,      render: (_, row) => [
+      title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 210,      render: (_, row) => [
         <Button key="detail" type="link" size="small" icon={<ProfileOutlined />} onClick={() => openDetail(row)}>
           详情
         </Button>,
