@@ -72,7 +72,7 @@ export default function GitProjectImport({ open, onClose, onImported }: Props) {
     }
     setImporting(true);
     try {
-      const res = await api.importGitProjects(serverId, selected as number[]);
+      const res = await api.importGitProjects(serverId, selected as string[]);
       message.success(`导入完成：新增 ${res.created} 个，更新 ${res.updated} 个${res.skipped ? `，跳过 ${res.skipped} 个` : ''}`);
       setSelected([]);
       onImported();
@@ -129,7 +129,7 @@ export default function GitProjectImport({ open, onClose, onImported }: Props) {
 
       <Table<api.RemoteProject>
         size="small"
-        rowKey="external_id"
+        rowKey="full_path"
         loading={loading}
         dataSource={rows}
         scroll={{ x: 'max-content' }}

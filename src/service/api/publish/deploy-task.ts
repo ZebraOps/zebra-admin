@@ -177,12 +177,16 @@ export interface GitRefOption {
   commit?: string;
 }
 
-export const fetchGitRefs = (applicationId: number, envId: number, kind?: 'branch' | 'tag') =>
-  http.get<{ kind: 'branch' | 'tag'; refs: GitRefOption[] }>('/cicd/api/deploys/git-refs', {
-    application_id: applicationId,
-    env_id: envId,
-    ...(kind ? { kind } : {}),
-  });
+export const fetchGitRefs = (
+  applicationId: number,
+  envId: number,
+  opts?: { kind?: 'branch' | 'tag'; search?: string },
+) => http.get<{ kind: 'branch' | 'tag'; refs: GitRefOption[] }>('/cicd/api/deploys/git-refs', {
+  application_id: applicationId,
+  env_id: envId,
+  ...(opts?.kind ? { kind: opts.kind } : {}),
+  ...(opts?.search ? { search: opts.search } : {}),
+});
 
 /** 批量发布：多个应用发到同一环境，按给定顺序串行执行 */
 export interface BatchRequest {

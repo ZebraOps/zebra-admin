@@ -82,6 +82,6 @@ export const fetchGitProjects = (
   `/cicd/api/git-servers/${serverId}/projects`, params,
 );
 
-/** 把选中的站点项目导入项目列表（已存在的按 external_id 更新元信息） */
-export const importGitProjects = (serverId: number, projectIds: number[]) =>
-  http.post<SyncReposResult>(`/cicd/api/git-servers/${serverId}/import-repos`, { project_ids: projectIds });
+/** 把选中的站点项目导入项目列表（已存在的按项目路径更新元信息） */
+export const importGitProjects = (serverId: number, projectPaths: string[]) =>
+  http.post<SyncReposResult>(`/cicd/api/git-servers/${serverId}/import-repos`, { project_paths: projectPaths });

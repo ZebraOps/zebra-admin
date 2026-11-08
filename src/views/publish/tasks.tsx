@@ -121,6 +121,21 @@ export default function PublishTasks() {
   const [gitRefsLoading, setGitRefsLoading] = useState(false);
   const [gitRefsError, setGitRefsError] = useState('');
 
+  // 分支/标签可能上百个：输入即搜（防抖 400ms），后端按关键字过滤
+  const refSearchTimer = useRef<number | undefined>(undefined);
+  const searchGitRefs = (text: string) => {
+    window.clearTimeout(refSearchTimer.current);
+    refSearchTimer.current = window.setTimeout(() => {
+      const cur = formRef.current?.getFieldsValue?.() ?? {};
+      if (!cur.project_id || !cur.env_id) return;
+      void api
+        .fetchGitRefs(cur.project_id, cur.env_id, { search: text })
+        .then((res) => setGitRefs(res ?? null))
+        .catch(() => { /* 搜索失败保留原列表 */ });
+    }, 400);
+  };
+
+
   // 批量发布
   const [batchOpen, setBatchOpen] = useState(false);
   const [batchTarget, setBatchTarget] = useState<string>('');
@@ -991,7 +1006,7 @@ export default function PublishTasks() {
               label: `${r.name}${r.default ? '（默认）' : ''}${r.commit ? `  ${r.commit}` : ''}`,
               value: r.name,
             }))}
-            fieldProps={{ optionFilterProp: 'label' }}
+            fieldProps={{ optionFilterProp: 'label', onSearch: searchGitRefs, filterOption: false }}
             tooltip={`构建源是「${gitRefs.kind === 'tag' ? '标签' : '分支'}」，列表来自应用关联的代码仓库站点；` +
               '分支取最新提交，标签固定到那一次提交'}
           />
