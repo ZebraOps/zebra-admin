@@ -68,6 +68,12 @@ export default function PublishContainerK8s() {
   const columns: ProColumns<K8sCluster>[] = [
     { title: '名称', dataIndex: 'name' },
     { title: 'API Server', dataIndex: 'api_server', ellipsis: true, search: false },
+    {
+      title: '凭据', dataIndex: 'has_credential', width: 90, search: false,
+      render: (_: unknown, row: any) => (row?.has_credential
+        ? <span style={{ color: 'var(--zb-accent)' }}>已配置</span>
+        : <span style={{ color: 'var(--zb-text-3)' }}>未配置</span>),
+    },
     { title: '命名空间', dataIndex: 'namespace', width: 100, search: false },
     { title: '云厂商', dataIndex: 'vendor', width: 100 },
     { title: '所属环境', dataIndex: 'environment', width: 100 },
@@ -196,8 +202,8 @@ export default function PublishContainerK8s() {
         <ProForm.Group>
           <ProFormText name="namespace" label="默认命名空间" placeholder="default" width="md"
             tooltip="部署任务留空时用这个命名空间" />
-          <ProFormText.Password name="token" label="认证 Token" width="md" placeholder="Bearer Token (K8s 1.24+)"
-            tooltip="与证书二选一；建议用只授权目标命名空间的 ServiceAccount" />
+          <ProFormText.Password name="token" label="认证 Token" width="md" tooltip="不与证书同时填；接口不回显已保存的 Token，留空表示不修改" placeholder="留空表示不修改"
+            />
         </ProForm.Group>
         <ProFormTextArea name="ca_cert" label="CA 证书" fieldProps={{ rows: 4, placeholder: '-----BEGIN CERTIFICATE-----\n...' }} />
         <ProFormTextArea name="client_cert" label="客户端证书" fieldProps={{ rows: 4, placeholder: '-----BEGIN CERTIFICATE-----\n...' }} />

@@ -152,6 +152,12 @@ export default function PublishContainerLinux() {
     },
     { title: '端口', dataIndex: 'ports', ellipsis: true },
     {
+      title: '凭据', dataIndex: 'has_credential', width: 90, search: false,
+      render: (_: unknown, row: any) => (row?.has_credential
+        ? <span style={{ color: 'var(--zb-accent)' }}>已配置</span>
+        : <span style={{ color: 'var(--zb-text-3)' }}>未配置</span>),
+    },
+    {
       title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 100,
       render: (_, row) => [
         <Button
