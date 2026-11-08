@@ -241,7 +241,12 @@ export default function PublishContainerLinux() {
           fieldProps={{ onChange: (v: string) => setAuthType(v) }}
         />
         {authType === 'password' && <ProFormText.Password name="password" label="密码" placeholder="请输入密码" />}
-        {authType === 'key' && <ProFormTextArea name="private_key" label="SSH 私钥" fieldProps={{ rows: 6, placeholder: '-----BEGIN RSA PRIVATE KEY-----\n...' }} />}
+        {authType === 'key' && <ProFormTextArea
+          name="private_key"
+          label="SSH 私钥"
+          tooltip="接口不再回显已保存的私钥；留空表示不修改，只有需要换钥匙时才粘贴新的"
+          fieldProps={{ rows: 6, placeholder: '留空表示不修改；粘贴新私钥才会覆盖' }}
+        />}
         <ProFormSwitch name="is_active" label="激活状态" tooltip="停用后不出现在部署任务的可选主机里" />
         <ProFormText name="description" label="描述" placeholder="请输入描述" />
         <ProFormDependency name={['name', 'host', 'port', 'username', 'auth_type', 'password', 'private_key', 'is_active']}>
@@ -253,7 +258,7 @@ export default function PublishContainerLinux() {
                 { label: '登录用户', ok: Boolean(v.username), value: v.username },
                 {
                   label: '认证方式',
-                  ok: v.auth_type === 'key' ? Boolean(v.private_key) : Boolean(v.password),
+                  ok: v.auth_type === 'key' ? (Boolean(v.private_key) || Boolean((editRecord as any)?.has_credential)) : (Boolean(v.password) || Boolean((editRecord as any)?.has_credential)),
                   value: v.auth_type === 'key'
                     ? (v.private_key ? 'SSH 私钥（已填）' : 'SSH 私钥（未填）')
                     : v.auth_type === 'password'
