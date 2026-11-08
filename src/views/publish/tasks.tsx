@@ -543,9 +543,8 @@ export default function PublishTasks() {
             cancelText="再想想"
             onConfirm={() => handleCancel(row)}
           >
-            <Button type="link" size="small" danger icon={<StopOutlined />} loading={canceling}>
-              取消
-            </Button>
+            {/* 纯图标：行内已经有「详情/重新发布」两段文字，再加「取消」会把 210px 的列撑破 */}
+            <Button type="link" size="small" danger icon={<StopOutlined />} loading={canceling} title="取消任务" aria-label="取消任务" />
           </Popconfirm>
         ) : null,
       ]
