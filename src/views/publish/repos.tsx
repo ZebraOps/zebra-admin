@@ -28,6 +28,58 @@ import UserSelect, { useUserName } from '@/components/UserSelect';
 export default function PublishRepos() {
   // 从代码仓库导入（选站点 → 搜项目 → 勾选）
   const [importOpen, setImportOpen] = useState(false);
+  // 新增仓库：先选代码仓库 → 选项目 → 自动带出地址等字段（别再让人手敲）
+  const formRef = useRef<any>(undefined);
+  const [gitServers, setGitServers] = useState<import('@/service/api/publish/git-server').GitServer[]>([]);
+  const [projectServerId, setProjectServerId] = useState<number | undefined>(undefined);
+  const [projectOptions, setProjectOptions] = useState<{ label: string; value: string }[]>([]);
+  const [projectLoading, setProjectLoading] = useState(false);
+
+  useEffect(() => {
+    void import('@/service/api/publish/git-server').then((m) =>
+      m.fetchGitServers({}).then((res) => {
+        const list = (res?.records ?? []).filter((x) => x.has_token);
+        setGitServers(list);
+      }).catch(() => setGitServers([])),
+    );
+  }, []);
+
+  const loadProjects = (serverId?: number, search = '') => {
+    if (!serverId) {
+      setProjectOptions([]);
+      return;
+    }
+    setProjectLoading(true);
+    void import('@/service/api/publish/git-server').then((m) =>
+      m.fetchGitProjects(serverId, { page: 1, size: 20, search })
+        .then((res) => setProjectOptions((res?.records ?? []).map((r) => ({
+          label: `${r.name}（${r.full_path}）`,
+          value: r.full_path,
+        }))))
+        .catch(() => setProjectOptions([]))
+        .finally(() => setProjectLoading(false)),
+    );
+  };
+
+  const applyProject = (serverId?: number, path?: string) => {
+    if (!serverId || !path) return;
+    void import('@/service/api/publish/git-server').then((m) =>
+      m.fetchGitProject(serverId, path).then((d) => {
+        formRef.current?.setFieldsValue?.({
+          c_name: d.name || d.e_name,
+          e_name: d.e_name || d.name,
+          repo_url: d.http_url,
+          repo_ssh_url: d.ssh_url,
+          repo_desc: d.description,
+          repo_language: d.language || undefined,
+          git_server_id: serverId,
+          external_path: d.full_path,
+          external_id: d.external_id,
+          default_branch: d.default_branch,
+        });
+      }).catch(() => { /* 取不到就让用户自己填 */ }),
+    );
+  };
   const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
@@ -279,6 +331,7 @@ export default function PublishRepos() {
 
       <ModalForm<Partial<Repo>>
         key={editRecord?.id ?? 'new'}
+        formRef={formRef}
         title={editRecord ? '编辑仓库' : '新增仓库'}
         open={modalOpen} onOpenChange={setModalOpen}
         modalProps={{ onCancel: () => setModalOpen(false), transitionName: '', maskTransitionName: '' }}
@@ -296,6 +349,33 @@ export default function PublishRepos() {
           }
         }}
       >
+        {!editRecord ? (
+          <ProForm.Group>
+            <ProFormSelect
+              name="git_server_id" label="代码仓库" width="md"
+              options={gitServers.map((g) => ({ label: g.name, value: g.id as number }))}
+              showSearch fieldProps={{ optionFilterProp: 'label' }}
+              placeholder="先选一个 Git 站点"
+              tooltip="只列已配令牌的站点；选完站点才能挑项目"
+              onChange={(v) => { setProjectServerId(v as number); loadProjects(v as number); }}
+            />
+            <ProFormSelect
+              name="external_path" label="项目" width="md"
+              options={projectOptions}
+              showSearch
+              placeholder={projectServerId ? '选一个项目（可搜）' : '先选代码仓库'}
+              disabled={!projectServerId}
+              fieldProps={{
+                loading: projectLoading,
+                filterOption: false,
+                onSearch: (text: string) => loadProjects(projectServerId, text),
+                onFocus: () => { if (projectServerId && projectOptions.length === 0) loadProjects(projectServerId); },
+              }}
+              tooltip="默认展示 20 个，输入关键字搜索；选中后自动填好地址、描述、语言"
+              onChange={(v) => applyProject(projectServerId, v as string)}
+            />
+          </ProForm.Group>
+        ) : null}
         <ProForm.Group>
           <ProFormText name="c_name" label="中文名称" rules={[{ required: true }]} placeholder="请输入中文名称" width="md" />
           <ProFormText name="e_name" label="英文名称" rules={[{ required: true }]} placeholder="请输入英文名称" width="md"

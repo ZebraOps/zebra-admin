@@ -83,5 +83,21 @@ export const fetchGitProjects = (
 );
 
 /** 把选中的站点项目导入项目列表（已存在的按项目路径更新元信息） */
+/** 单个项目详情：新建仓库时选完项目自动带出地址/名称/语言等 */
+export interface GitProjectDetail {
+  full_path: string;
+  name: string;
+  e_name: string;
+  http_url: string;
+  ssh_url: string;
+  description: string;
+  default_branch: string;
+  language: string;
+  external_id: number;
+}
+
+export const fetchGitProject = (serverId: number, path: string) =>
+  http.get<GitProjectDetail>(`/cicd/api/git-servers/${serverId}/project`, { path });
+
 export const importGitProjects = (serverId: number, projectPaths: string[]) =>
   http.post<SyncReposResult>(`/cicd/api/git-servers/${serverId}/import-repos`, { project_paths: projectPaths });
