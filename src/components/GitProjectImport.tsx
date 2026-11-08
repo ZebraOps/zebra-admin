@@ -29,13 +29,15 @@ export default function GitProjectImport({ open, onClose, onImported }: Props) {
   const [selected, setSelected] = useState<React.Key[]>([]);
   const [importing, setImporting] = useState(false);
 
-  // 只列 GitLab 站点：其它平台的项目列表接口结构不同
+  // 列后端支持的站点（GitLab/GitHub/Gitee/Gitea）；早期这里只放了 GitLab，
+  // 结果配好 GitHub 站点后，导入弹窗里根本选不到它
+  const SUPPORTED = ['gitlab', 'github', 'gitee', 'gitea'];
   useEffect(() => {
     if (!open) return;
     void api
       .fetchGitServers({})
       .then((res) => {
-        const list = (res?.records ?? []).filter((s) => s.platform === 'gitlab');
+        const list = (res?.records ?? []).filter((s) => SUPPORTED.includes(s.platform));
         setServers(list);
         if (!serverId && list.length) {
           // 默认选一个「已配令牌」的站点：没令牌的站点连项目列表都拉不到，
