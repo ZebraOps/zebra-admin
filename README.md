@@ -117,6 +117,16 @@ pnpm build
 pnpm preview
 ```
 
+### 本地开发时的三个坑
+
+**1. 4120 是 Vite dev server，不是构建产物。** 本地栈里跑的是 `node_modules/vite/bin/vite.js --port 4120`，页面直接从源码经 HMR 提供。改完源码保存就生效，**不需要 build**。
+
+**2. `pnpm build` 只产出 `dist/`，不影响 4120 上跑着的页面。** 把 build 当成"验证改动生效"的手段会得到错误结论：改完看不到，往往以为是缓存，其实 `dist/` 里有、dev server 也早就热更新了，只是自己看错了表格/位置。验证一律以打开页面的实际渲染为准。
+
+**3. 验证脚本量的是 dev server 的实时结果。** `scripts/check-antd-spacing.py`、`scripts/audit-table-actions.py` 都是起 headless Chrome 连 4120，所以它们反映当前源码，前提是 dev server 还在跑。
+
+排查顺序建议：源码 → dev server 返回的模块（`curl http://127.0.0.1:4120/src/views/xxx.tsx | grep 关键文案`）→ 页面渲染。第二步能立刻区分"没改到"和"改到了但没生效"。
+
 ## ⚙️ 环境变量
 
 在项目根目录创建 `.env.local` 文件（已在 `.gitignore` 中）：
