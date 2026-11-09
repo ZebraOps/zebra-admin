@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Drawer, Table, Tag, Button, Input, Space, Tooltip, Empty, message, Modal, Switch, Alert } from 'antd';
+import { Drawer, Table, Tag, Button, Input, Space, Tooltip, Empty, message, Modal, Switch, Alert, Popconfirm } from 'antd';
 import {
   ArrowLeftOutlined,
   ReloadOutlined,
   RobotOutlined,
   FileTextOutlined,
   BellOutlined,
+  CodeOutlined,
+  PoweroffOutlined,
 } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import * as api from '@/service/api/publish/k8s-cluster';
@@ -64,6 +66,13 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
   const [eventsOpen, setEventsOpen] = useState(false);
   const [events, setEvents] = useState<api.PodEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(false);
+
+  // 终端（非交互 exec：一次一条命令）
+  const [termOpen, setTermOpen] = useState(false);
+  const [termPod, setTermPod] = useState<WorkloadPod | null>(null);
+  const [termCmd, setTermCmd] = useState('ls -la /');
+  const [termOut, setTermOut] = useState('');
+  const [termLoading, setTermLoading] = useState(false);
 
   const xiaoma = useXiaomaStore();
 
@@ -145,6 +154,27 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
     [cluster]
   );
 
+  const runCommand = useCallback(async () => {
+    if (!cluster || !termPod || !termCmd.trim()) return;
+    setTermLoading(true);
+    try {
+      const res = await api.execPodCommand(cluster.id, termPod.namespace, termPod.name, {
+        container: termPod.containers?.[0]?.name,
+        command: termCmd,
+      });
+      setTermOut((prev) => `${prev}$ ${termCmd}
+${res?.output || '(无输出)'}
+[退出码 ${res?.exit_code} · ${res?.duration}]
+`);
+    } catch (e: any) {
+      setTermOut((prev) => `${prev}$ ${termCmd}
+[执行失败] ${e?.message || '未知错误'}
+`);
+    } finally {
+      setTermLoading(false);
+    }
+  }, [cluster, termPod, termCmd]);
+
   useEffect(() => {
     if (!open || !cluster) return;
     const ns = cluster.namespace || 'default';
@@ -220,6 +250,25 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
           <Button type="link" size="small" onClick={() => { setCurrent(row); loadPods(row); }}>
             查看 Pod
           </Button>
+          <Tooltip title="滚动重启（会重建 Pod，滚动进行不断服）">
+            <Popconfirm
+              title={`重启 ${row.kind} ${row.name}？`}
+              description={`将重建 ${row.desired} 个 Pod，滚动进行；出问题可在部署任务里回滚到上一版本。`}
+              okText="确认重启"
+              cancelText="取消"
+              onConfirm={async () => {
+                try {
+                  const r = await api.restartWorkload(cluster!.id, row.namespace, row.kind, row.name);
+                  message.success(r?.message || '已触发重启');
+                  setTimeout(() => loadPods(row), 3000);
+                } catch (e: any) {
+                  if (!isHandledError(e)) message.error(e?.message || '重启失败');
+                }
+              }}
+            >
+              <Button type="link" size="small" icon={<PoweroffOutlined />} />
+            </Popconfirm>
+          </Tooltip>
           <Tooltip title="让小马诊断这个服务">
             <Button
               type="link"
@@ -291,6 +340,19 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
           </Tooltip>
           <Tooltip title="查看事件">
             <Button type="link" size="small" icon={<BellOutlined />} onClick={() => openEvents(row)} />
+          </Tooltip>
+          <Tooltip title="进入容器执行命令">
+            <Button
+              type="link"
+              size="small"
+              icon={<CodeOutlined />}
+              onClick={() => {
+                setTermPod(row);
+                setTermOut('');
+                setTermCmd('ls -la /');
+                setTermOpen(true);
+              }}
+            />
           </Tooltip>
           <Tooltip title="让小马诊断这个 Pod">
             <Button
@@ -414,6 +476,46 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
         >
           {logLoading ? '加载中…' : logText || '（空）'}
         </pre>
+      </Modal>
+
+      <Modal
+        title={`终端 · ${termPod?.name ?? ''}（非交互，一次一条命令）`}
+        open={termOpen}
+        onCancel={() => setTermOpen(false)}
+        footer={null}
+        width={900}
+      >
+        <Space.Compact style={{ width: '100%', marginBottom: 10 }}>
+          <Input
+            value={termCmd}
+            onChange={(e) => setTermCmd(e.target.value)}
+            onPressEnter={runCommand}
+            placeholder="例如：ps aux | head、cat /etc/os-release"
+          />
+          <Button type="primary" loading={termLoading} onClick={runCommand}>
+            执行
+          </Button>
+        </Space.Compact>
+        <pre
+          style={{
+            background: '#111',
+            color: '#d7d7d7',
+            padding: 12,
+            borderRadius: 4,
+            minHeight: 260,
+            maxHeight: 460,
+            overflow: 'auto',
+            fontSize: 12,
+            lineHeight: 1.55,
+            margin: 0,
+            whiteSpace: 'pre-wrap',
+          }}
+        >
+          {termOut || '（等待命令）'}
+        </pre>
+        <div style={{ marginTop: 8, color: 'var(--zb-text-3)', fontSize: 12 }}>
+          只是单命令执行，不是 TTY 终端；交互式操作（vim/top）请用 kubectl exec -it。
+        </div>
       </Modal>
 
       <Modal title="Pod 事件" open={eventsOpen} onCancel={() => setEventsOpen(false)} footer={null} width={880}>

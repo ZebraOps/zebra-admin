@@ -134,3 +134,41 @@ export const getPodLogs = (
     tail: opts?.tail ?? 500,
     previous: opts?.previous ? 'true' : undefined
   });
+
+/** 诊断上下文包：服务端组装现场，前端只传定位 */
+export const fetchDiagnosisContext = (
+  clusterId: number,
+  opts: { namespace?: string; workload?: string; kind?: string; pod?: string }
+) =>
+  http.get<{
+    source: string;
+    namespace: string;
+    pods?: unknown[];
+    events?: unknown[];
+    log_tail?: string;
+    log_previous?: boolean;
+    summary: string;
+  }>(`/cicd/api/k8s/clusters/${clusterId}/diagnose-context`, {
+    namespace: opts.namespace,
+    workload: opts.workload,
+    kind: opts.kind,
+    pod: opts.pod
+  });
+
+/** 容器内执行一条命令（非交互） */
+export const execPodCommand = (
+  clusterId: number,
+  namespace: string,
+  pod: string,
+  body: { container?: string; command: string }
+) =>
+  http.post<{ output: string; exit_code: number; command: string; duration: string }>(
+    `/cicd/api/k8s/clusters/${clusterId}/pods/${pod}/exec?namespace=${encodeURIComponent(namespace)}`,
+    body
+  );
+
+/** 工作负载滚动重启 */
+export const restartWorkload = (clusterId: number, namespace: string, kind: string, name: string) =>
+  http.post<{ message: string }>(
+    `/cicd/api/k8s/clusters/${clusterId}/workloads/${kind}/${name}/restart?namespace=${encodeURIComponent(namespace)}`
+  );

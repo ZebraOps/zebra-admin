@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm';
 import { CloseOutlined, HistoryOutlined, PlusOutlined, SendOutlined, StopOutlined } from '@ant-design/icons';
 
 import { useXiaomaStore } from '@/store/xiaoma';
+import { fetchDiagnosisContext } from '@/service/api/publish/k8s-cluster';
 import { createPortal } from 'react-dom';
 
 /**
@@ -174,11 +175,34 @@ export default function Xiaoma() {
       pod: req.pod,
       task_id: req.task_id
     });
-    const text = `${req.question || '帮我看看这个问题'}
-
-[诊断上下文] ${ctx}`;
+    const base = req.question || '帮我看看这个问题';
     setPendingDiagnosis(null);
-    void send(text);
+    // k8s 类问题先取服务端组装的现场（工作负载/Pod/事件/日志尾），小马不用再自己拼
+    if (req.cluster_id && (req.source === 'k8s_pod' || req.source === 'k8s_workload')) {
+      void (async () => {
+        try {
+          const c = await fetchDiagnosisContext(req.cluster_id as number, {
+            namespace: req.namespace,
+            workload: req.workload,
+            kind: req.workload_kind,
+            pod: req.pod
+          });
+          void send(`${base}
+
+${c?.summary || ''}
+
+[定位] ${ctx}`);
+        } catch {
+          void send(`${base}
+
+[定位] ${ctx}`);
+        }
+      })();
+      return;
+    }
+    void send(`${base}
+
+[定位] ${ctx}`);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingDiagnosis, busy]);
 
