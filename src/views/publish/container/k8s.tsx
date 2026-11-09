@@ -16,6 +16,7 @@ import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, PodInfo } from '@/service/api/publish/k8s-cluster';
 import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 import ProTableTitle from '../../../components/ProTableTitle';
+import WorkloadDrawer from './WorkloadDrawer';
 
 export default function PublishContainerK8s() {
   const [pageSize] = usePageSize();
@@ -28,6 +29,9 @@ export default function PublishContainerK8s() {
 
   // Pod 抽屉状态
   const [podDrawerOpen, setPodDrawerOpen] = useState(false);
+  // 工作负载工作台（P0）：第一屏看「服务」而不是 Pod
+  const [workloadOpen, setWorkloadOpen] = useState(false);
+  const [workloadCluster, setWorkloadCluster] = useState<K8sCluster | null>(null);
   const [podCluster, setPodCluster] = useState<K8sCluster | null>(null);
   const [pods, setPods] = useState<PodInfo[]>([]);
   const [podsLoading, setPodsLoading] = useState(false);
@@ -96,9 +100,9 @@ export default function PublishContainerK8s() {
           >测试</Button>
         </Tooltip>,
         <Button
-          key="pods" type="link" size="small" icon={<ContainerOutlined />}
-          onClick={() => handleViewPods(row)}
-        >Pods</Button>,
+          key="workloads" type="link" size="small" icon={<ContainerOutlined />}
+          onClick={() => { setWorkloadCluster(row); setWorkloadOpen(true); }}
+        >工作负载</Button>,
         <Button
           key="edit" type="link" size="small" icon={<EditOutlined />}
           onClick={() => { setEditRecord(row); setModalOpen(true); }}
@@ -264,6 +268,12 @@ export default function PublishContainerK8s() {
           options={false} scroll={{ x: 'max-content' }}
         />
       </Drawer>
+
+      <WorkloadDrawer
+        open={workloadOpen}
+        cluster={workloadCluster}
+        onClose={() => setWorkloadOpen(false)}
+      />
     </>
   );
 }

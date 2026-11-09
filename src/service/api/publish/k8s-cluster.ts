@@ -52,3 +52,60 @@ export const testK8sConnection = (id: number) =>
 /** 获取集群指定命名空间下的 Pod 列表 */
 export const listK8sPods = (id: number, namespace?: string) =>
   http.get<PodInfo[]>(`/cicd/api/k8s/clusters/${id}/pods`, namespace ? { namespace } : undefined);
+
+/** 工作负载摘要（P0：副本 + 指标 + 异常摘要） */
+export interface WorkloadSummary {
+  name: string;
+  kind: 'Deployment' | 'StatefulSet' | 'DaemonSet';
+  namespace: string;
+  ready: number;
+  desired: number;
+  available: number;
+  updated: number;
+  images: string[];
+  status: 'Healthy' | 'Degraded' | 'Down';
+  issues: string[] | null;
+  age_seconds: number;
+  // 没有 metrics-server 时后端不返回这些字段（不是 0）
+  cpu_milli?: number;
+  mem_bytes?: number;
+  cpu_limit_milli?: number;
+  mem_limit_bytes?: number;
+  cpu_percent?: number;
+  mem_percent?: number;
+}
+
+export interface WorkloadContainer {
+  name: string;
+  image: string;
+  ready: boolean;
+  restarts: number;
+  state: string;
+  reason?: string;
+  last_exit_code?: number;
+  last_reason?: string;
+}
+
+export interface WorkloadPod {
+  name: string;
+  namespace: string;
+  status: string;
+  node_name: string;
+  pod_ip: string;
+  restarts: number;
+  ready: boolean;
+  start_time?: string;
+  containers: WorkloadContainer[];
+  cpu_milli?: number;
+  mem_bytes?: number;
+  age_seconds: number;
+}
+
+export const listWorkloads = (clusterId: number, namespace?: string) =>
+  http.get<WorkloadSummary[]>(`/cicd/api/k8s/clusters/${clusterId}/workloads`, namespace ? { namespace } : undefined);
+
+export const listWorkloadPods = (clusterId: number, kind: string, name: string, namespace?: string) =>
+  http.get<WorkloadPod[]>(
+    `/cicd/api/k8s/clusters/${clusterId}/workloads/${kind}/${name}/pods`,
+    namespace ? { namespace } : undefined
+  );

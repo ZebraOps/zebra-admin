@@ -33,6 +33,8 @@ function token(): string {
 export default function Xiaoma() {
   const open = useXiaomaStore((s) => s.open);
   const setOpen = useXiaomaStore((s) => s.setOpen);
+  const pendingDiagnosis = useXiaomaStore((s) => s.pendingDiagnosis);
+  const setPendingDiagnosis = useXiaomaStore((s) => s.setPendingDiagnosis);
   const [input, setInput] = useState('');
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [tools, setTools] = useState<ToolActivity[]>([]);
@@ -159,8 +161,29 @@ export default function Xiaoma() {
     }
   }, []);
 
-  const send = useCallback(async () => {
-    const text = input.trim();
+  // 任意页面调用 setPendingDiagnosis 后，这里自动把小马叫起来并把问题发出去
+  useEffect(() => {
+    const req = pendingDiagnosis;
+    if (!req || busy) return;
+    const ctx = JSON.stringify({
+      source: req.source,
+      cluster_id: req.cluster_id,
+      namespace: req.namespace,
+      workload: req.workload,
+      workload_kind: req.workload_kind,
+      pod: req.pod,
+      task_id: req.task_id
+    });
+    const text = `${req.question || '帮我看看这个问题'}
+
+[诊断上下文] ${ctx}`;
+    setPendingDiagnosis(null);
+    void send(text);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingDiagnosis, busy]);
+
+  const send = useCallback(async (override?: string) => {
+    const text = (override ?? input).trim();
     if (!text || busy) return;
     setInput('');
     setBusy(true);
