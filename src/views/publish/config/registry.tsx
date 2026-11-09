@@ -22,6 +22,12 @@ export default function PublishConfigRegistry() {
   const columns: ProColumns<ImageRegistry>[] = [
     { title: '名称', dataIndex: 'name' },
     { title: '地址', dataIndex: 'url' },
+    {
+      title: '凭据', dataIndex: 'has_credential', width: 90, search: false,
+      render: (_: unknown, row: any) => (row?.has_credential
+        ? <span style={{ color: 'var(--zb-accent)' }}>已配置</span>
+        : <span style={{ color: 'var(--zb-text-3)' }}>无认证</span>),
+    },
     { title: '描述', dataIndex: 'description', search: false },
     { title: t('common.actions', { defaultValue: '操作' }), key: 'actions', valueType: 'option', fixed: 'right', width: 140,
       render: (_, row) => [
@@ -82,8 +88,7 @@ export default function PublishConfigRegistry() {
         <ProFormText name="url" label="仓库地址" rules={[{ required: true }]} placeholder="请输入仓库地址"
           tooltip="不带协议头也可以，例如 harbor.example.com/library" />
         <ProFormText name="username" label="用户名" placeholder="请输入用户名" />
-        <ProFormText.Password name="password" label="密码" placeholder="请输入密码"
-          tooltip="加密存储，保存后界面上不再回显" />
+        <ProFormText.Password name="password" label="密码" tooltip="加密存储；接口不回显已保存的密码，留空表示不修改" placeholder="留空表示不修改" />
         <ProFormText name="description" label="描述" placeholder="请输入描述" />
         <ProFormDependency name={['name', 'url', 'username', 'password']}>
           {(v) => (
