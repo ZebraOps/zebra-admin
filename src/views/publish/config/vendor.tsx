@@ -26,6 +26,12 @@ export default function PublishConfigVendor() {
     { title: '显示名称', dataIndex: 'display_name', search: false },
     { title: '提供商', dataIndex: 'provider', width: 100, search: false, render: (val) => val ? <Tag>{String(val).toUpperCase()}</Tag> : '-' },
     { title: '区域', dataIndex: 'region', width: 120, search: false },
+    {
+      title: '凭据', dataIndex: 'has_credential', width: 90, search: false,
+      render: (_: unknown, row: any) => (row?.has_credential
+        ? <span style={{ color: 'var(--zb-accent)' }}>已配置</span>
+        : <span style={{ color: 'var(--zb-text-3)' }}>未配置</span>),
+    },
     { title: '状态', dataIndex: 'status', width: 80, search: false, render: (val) => val ? <Tag color={STATUS_COLORS[String(val)] ?? 'default'}>{String(val)}</Tag> : '-' },
     { title: '描述', dataIndex: 'description', ellipsis: true, search: false },
     { title: t('common.actions', { defaultValue: '操作' }), key: 'actions', valueType: 'option', fixed: 'right', width: 140,
@@ -87,9 +93,9 @@ export default function PublishConfigVendor() {
         <ProFormSelect name="provider" label="提供商" rules={[{ required: true }]} placeholder="请选择云提供商"
           options={[{ label: '阿里云 (Aliyun)', value: 'aliyun' }, { label: '亚马逊云 (AWS)', value: 'aws' }, { label: '微软云 (Azure)', value: 'azure' }, { label: '谷歌云 (GCP)', value: 'gcp' }]} />
         <ProFormText name="region" label="默认区域" placeholder="cn-hangzhou" />
-        <ProFormText name="access_key" label="Access Key" placeholder="请输入 Access Key" />
+        <ProFormText name="access_key" label="Access Key" tooltip="接口不回显已保存的 AK；留空表示不修改" placeholder="留空表示不修改" />
         <ProFormText.Password name="secret_key" label="Secret Key" placeholder="请输入 Secret Key"
-          tooltip="加密存储；建议用只授权目标资源的子账号密钥" />
+          tooltip="加密存储；接口不回显已保存的 SK，留空表示不修改（建议用只授权目标资源的子账号）" />
         <ProFormText name="endpoint" label="API Endpoint" placeholder="请输入 API Endpoint" />
         <ProFormSelect name="status" label="状态" placeholder="请选择状态"
           options={[{ label: '激活', value: 'active' }, { label: '停用', value: 'inactive' }]} initialValue="active" />
