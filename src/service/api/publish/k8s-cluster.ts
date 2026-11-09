@@ -109,3 +109,28 @@ export const listWorkloadPods = (clusterId: number, kind: string, name: string, 
     `/cicd/api/k8s/clusters/${clusterId}/workloads/${kind}/${name}/pods`,
     namespace ? { namespace } : undefined
   );
+
+export interface PodEvent {
+  time: string;
+  type: string;
+  reason: string;
+  message: string;
+  count: number;
+  object: string;
+}
+
+export const listPodEvents = (clusterId: number, namespace: string, pod: string) =>
+  http.get<PodEvent[]>(`/cicd/api/k8s/clusters/${clusterId}/pods/${pod}/events`, { namespace });
+
+export const getPodLogs = (
+  clusterId: number,
+  namespace: string,
+  pod: string,
+  opts?: { container?: string; tail?: number; previous?: boolean }
+) =>
+  http.get<{ content: string; previous: boolean }>(`/cicd/api/k8s/clusters/${clusterId}/pods/${pod}/logs`, {
+    namespace,
+    container: opts?.container,
+    tail: opts?.tail ?? 500,
+    previous: opts?.previous ? 'true' : undefined
+  });

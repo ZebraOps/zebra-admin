@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Drawer, Table, Tag, Button, Input, Space, Tooltip, Empty, message } from 'antd';
-import { ArrowLeftOutlined, ReloadOutlined, RobotOutlined } from '@ant-design/icons';
+import { Drawer, Table, Tag, Button, Input, Space, Tooltip, Empty, message, Modal, Switch, Alert } from 'antd';
+import {
+  ArrowLeftOutlined,
+  ReloadOutlined,
+  RobotOutlined,
+  FileTextOutlined,
+  BellOutlined,
+} from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, WorkloadPod, WorkloadSummary } from '@/service/api/publish/k8s-cluster';
@@ -26,11 +32,6 @@ function fmtMem(v?: number) {
   return `${(v / 1024 / 1024).toFixed(0)} MiB`;
 }
 
-function fmtPercent(v?: number) {
-  if (v === undefined || v === null) return null;
-  return ` (${v.toFixed(0)}%)`;
-}
-
 interface Props {
   open: boolean;
   cluster: K8sCluster | null;
@@ -38,7 +39,7 @@ interface Props {
 }
 
 /**
- * 工作负载工作台（P0）
+ * 工作负载工作台
  *
  * 第一屏是「服务」，不是 Pod：运维关心的是 zebra-demo 这个服务好不好，
  * Pod 是实现细节，点进去才看。
@@ -51,6 +52,19 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
   const [pods, setPods] = useState<WorkloadPod[]>([]);
   const [podsLoading, setPodsLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  // 日志弹窗
+  const [logOpen, setLogOpen] = useState(false);
+  const [logPod, setLogPod] = useState<WorkloadPod | null>(null);
+  const [logText, setLogText] = useState('');
+  const [logPrevious, setLogPrevious] = useState(false);
+  const [logLoading, setLogLoading] = useState(false);
+
+  // 事件弹窗
+  const [eventsOpen, setEventsOpen] = useState(false);
+  const [events, setEvents] = useState<api.PodEvent[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(false);
+
   const xiaoma = useXiaomaStore();
 
   const loadWorkloads = useCallback(
@@ -90,6 +104,47 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
     [cluster, namespace]
   );
 
+  const openLogs = useCallback(
+    async (pod: WorkloadPod, previous = false) => {
+      if (!cluster) return;
+      setLogPod(pod);
+      setLogOpen(true);
+      setLogPrevious(previous);
+      setLogLoading(true);
+      try {
+        const res = await api.getPodLogs(cluster.id, pod.namespace, pod.name, {
+          container: pod.containers?.[0]?.name,
+          tail: 500,
+          previous,
+        });
+        setLogText(res?.content || '');
+      } catch (e: any) {
+        setLogText(`读取日志失败：${e?.message || '未知错误'}`);
+      } finally {
+        setLogLoading(false);
+      }
+    },
+    [cluster]
+  );
+
+  const openEvents = useCallback(
+    async (pod: WorkloadPod) => {
+      if (!cluster) return;
+      setEventsOpen(true);
+      setEventsLoading(true);
+      try {
+        const list = await api.listPodEvents(cluster.id, pod.namespace, pod.name);
+        setEvents(Array.isArray(list) ? list : []);
+      } catch (e: any) {
+        if (!isHandledError(e)) message.error(e?.message || '获取事件失败');
+        setEvents([]);
+      } finally {
+        setEventsLoading(false);
+      }
+    },
+    [cluster]
+  );
+
   useEffect(() => {
     if (!open || !cluster) return;
     const ns = cluster.namespace || 'default';
@@ -121,8 +176,8 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
         </span>
       ),
     },
-    { title: 'CPU', dataIndex: 'cpu_milli', width: 110, render: (v: number) => <span>{fmtCPU(v)}{fmtPercent(undefined)}</span> },
-    { title: '内存', dataIndex: 'mem_bytes', width: 130, render: (v: number) => fmtMem(v) },
+    { title: 'CPU', dataIndex: 'cpu_milli', width: 100, render: (v: number) => fmtCPU(v) },
+    { title: '内存', dataIndex: 'mem_bytes', width: 120, render: (v: number) => fmtMem(v) },
     {
       title: '使用率',
       key: 'usage',
@@ -142,7 +197,7 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
       render: (v: string, row) => (
         <Space size={4}>
           <Tag color={STATUS_COLOR[v] ?? 'default'}>{v}</Tag>
-          {row.issues?.length ? (
+          {row.issues && row.issues.length > 0 ? (
             <Tooltip title={row.issues.join('；')}>
               <span style={{ color: 'var(--zb-text-3)', fontSize: 12 }}>!</span>
             </Tooltip>
@@ -150,14 +205,18 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
         </Space>
       ),
     },
-    { title: '镜像', dataIndex: 'images', render: (v: string[]) => <span style={{ fontSize: 12 }}>{v?.join(', ')}</span> },
+    {
+      title: '镜像',
+      dataIndex: 'images',
+      render: (v: string[]) => <span style={{ fontSize: 12 }}>{v?.join(', ')}</span>,
+    },
     {
       title: '操作',
       key: 'actions',
-      width: 150,
+      width: 170,
       fixed: 'right',
       render: (_, row) => (
-        <Space size={2}>
+        <Space size={0}>
           <Button type="link" size="small" onClick={() => { setCurrent(row); loadPods(row); }}>
             查看 Pod
           </Button>
@@ -195,11 +254,16 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
       ),
     },
     { title: '状态', dataIndex: 'status', width: 130 },
-    { title: '就绪', dataIndex: 'ready', width: 80, render: (v: boolean) => (v ? '是' : <span style={{ color: '#d4380d' }}>否</span>) },
-    { title: 'CPU', dataIndex: 'cpu_milli', width: 90, render: (v: number) => fmtCPU(v) },
-    { title: '内存', dataIndex: 'mem_bytes', width: 110, render: (v: number) => fmtMem(v) },
-    { title: '节点', dataIndex: 'node_name', width: 160, ellipsis: true },
-    { title: 'IP', dataIndex: 'pod_ip', width: 130 },
+    {
+      title: '就绪',
+      dataIndex: 'ready',
+      width: 70,
+      render: (v: boolean) => (v ? '是' : <span style={{ color: '#d4380d' }}>否</span>),
+    },
+    { title: 'CPU', dataIndex: 'cpu_milli', width: 80, render: (v: number) => fmtCPU(v) },
+    { title: '内存', dataIndex: 'mem_bytes', width: 100, render: (v: number) => fmtMem(v) },
+    { title: '节点', dataIndex: 'node_name', width: 150, ellipsis: true },
+    { title: 'IP', dataIndex: 'pod_ip', width: 120 },
     {
       title: '容器',
       dataIndex: 'containers',
@@ -218,97 +282,166 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
     {
       title: '操作',
       key: 'actions',
-      width: 130,
+      width: 200,
       fixed: 'right',
       render: (_, row) => (
-        <Tooltip title="让小马诊断这个 Pod">
-          <Button
-            type="link"
-            size="small"
-            icon={<RobotOutlined />}
-            onClick={() =>
-              xiaoma.setPendingDiagnosis({
-                source: 'k8s_pod',
-                cluster_id: cluster?.id,
-                namespace: row.namespace,
-                workload: current?.name,
-                pod: row.name,
-                question: `Pod ${row.name} 状态 ${row.status}，重启 ${row.restarts} 次，帮我定位原因。先看事件和上一次容器的日志。`,
-              })
-            }
-          />
-        </Tooltip>
+        <Space size={0}>
+          <Tooltip title="查看日志（含上一次容器）">
+            <Button type="link" size="small" icon={<FileTextOutlined />} onClick={() => openLogs(row)} />
+          </Tooltip>
+          <Tooltip title="查看事件">
+            <Button type="link" size="small" icon={<BellOutlined />} onClick={() => openEvents(row)} />
+          </Tooltip>
+          <Tooltip title="让小马诊断这个 Pod">
+            <Button
+              type="link"
+              size="small"
+              icon={<RobotOutlined />}
+              onClick={() =>
+                xiaoma.setPendingDiagnosis({
+                  source: 'k8s_pod',
+                  cluster_id: cluster?.id,
+                  namespace: row.namespace,
+                  workload: current?.name,
+                  pod: row.name,
+                  question: `Pod ${row.name} 状态 ${row.status}，重启 ${row.restarts} 次，帮我定位原因。先看事件和上一次容器的日志。`,
+                })
+              }
+            />
+          </Tooltip>
+        </Space>
       ),
     },
   ];
 
   return (
-    <Drawer
-      title={
-        <Space size={8}>
-          {current && (
-            <Button type="text" size="small" icon={<ArrowLeftOutlined />} onClick={() => { setCurrent(null); setPods([]); }} />
-          )}
-          <span>{current ? `${current.kind} · ${current.name}` : '工作负载'}</span>
-          <Tag>{cluster?.name}</Tag>
-        </Space>
-      }
-      width="88%"
-      open={open}
-      onClose={onClose}
-      destroyOnClose
-      extra={
-        <Space>
-          <Input.Search
-            key="ns"
-            defaultValue={namespace}
-            style={{ width: 200 }}
-            placeholder="命名空间"
-            onSearch={(v) => {
-              const ns = v.trim() || 'default';
-              setNamespace(ns);
-              setCurrent(null);
-              loadWorkloads(ns);
-            }}
+    <>
+      <Drawer
+        title={
+          <Space size={8}>
+            {current && (
+              <Button
+                type="text"
+                size="small"
+                icon={<ArrowLeftOutlined />}
+                onClick={() => { setCurrent(null); setPods([]); }}
+              />
+            )}
+            <span>{current ? `${current.kind} · ${current.name}` : '工作负载'}</span>
+            <Tag>{cluster?.name}</Tag>
+          </Space>
+        }
+        width="88%"
+        open={open}
+        onClose={onClose}
+        destroyOnClose
+        extra={
+          <Space>
+            <Input.Search
+              key="ns"
+              defaultValue={namespace}
+              style={{ width: 200 }}
+              placeholder="命名空间"
+              onSearch={(v) => {
+                const ns = v.trim() || 'default';
+                setNamespace(ns);
+                setCurrent(null);
+                loadWorkloads(ns);
+              }}
+            />
+            <Button
+              icon={<ReloadOutlined />}
+              onClick={() => (current ? loadPods(current) : loadWorkloads(namespace))}
+            >
+              刷新
+            </Button>
+          </Space>
+        }
+      >
+        {workloads.length === 0 && !loading && !current ? (
+          <Empty
+            description={
+              loadError
+                ? `连不上集群或读取失败：${loadError}`
+                : `命名空间 ${namespace} 下没有工作负载`
+            }
           />
-          <Button
-            icon={<ReloadOutlined />}
-            onClick={() => (current ? loadPods(current) : loadWorkloads(namespace))}
-          >
-            刷新
-          </Button>
+        ) : current ? (
+          <Table
+            rowKey="name"
+            size="small"
+            loading={podsLoading}
+            columns={podColumns}
+            dataSource={pods}
+            pagination={false}
+            scroll={{ x: 1200 }}
+          />
+        ) : (
+          <Table
+            rowKey={(r) => `${r.kind}/${r.name}`}
+            size="small"
+            loading={loading}
+            columns={workloadColumns}
+            dataSource={workloads}
+            pagination={false}
+            scroll={{ x: 1400 }}
+          />
+        )}
+      </Drawer>
+
+      <Modal
+        title={`日志 · ${logPod?.name ?? ''}`}
+        open={logOpen}
+        onCancel={() => setLogOpen(false)}
+        footer={null}
+        width={980}
+      >
+        <Space style={{ marginBottom: 12 }}>
+          <Switch size="small" checked={logPrevious} onChange={(v) => logPod && openLogs(logPod, v)} />
+          <span style={{ color: 'var(--zb-text-2)' }}>看上一次容器的日志（崩溃前那次）</span>
         </Space>
-      }
-    >
-      {workloads.length === 0 && !loading && !current ? (
-        <Empty
-          description={
-            loadError
-              ? `连不上集群或读取失败：${loadError}`
-              : `命名空间 ${namespace} 下没有工作负载`
-          }
-        />
-      ) : current ? (
-        <Table
-          rowKey="name"
-          size="small"
-          loading={podsLoading}
-          columns={podColumns}
-          dataSource={pods}
-          pagination={false}
-          scroll={{ x: 1200 }}
-        />
-      ) : (
-        <Table
-          rowKey={(r) => `${r.kind}/${r.name}`}
-          size="small"
-          loading={loading}
-          columns={workloadColumns}
-          dataSource={workloads}
-          pagination={false}
-          scroll={{ x: 1400 }}
-        />
-      )}
-    </Drawer>
+        <pre
+          style={{
+            background: 'var(--zb-surface2)',
+            padding: 12,
+            borderRadius: 4,
+            maxHeight: 520,
+            overflow: 'auto',
+            fontSize: 12,
+            lineHeight: 1.6,
+            margin: 0,
+          }}
+        >
+          {logLoading ? '加载中…' : logText || '（空）'}
+        </pre>
+      </Modal>
+
+      <Modal title="Pod 事件" open={eventsOpen} onCancel={() => setEventsOpen(false)} footer={null} width={880}>
+        {events.length === 0 && !eventsLoading ? (
+          <Alert type="info" showIcon message="该 Pod 没有事件（K8s 事件默认只保留 1 小时）" />
+        ) : (
+          <Table
+            rowKey={(r) => `${r.time}-${r.reason}`}
+            size="small"
+            loading={eventsLoading}
+            dataSource={events}
+            pagination={false}
+            scroll={{ y: 460 }}
+            columns={[
+              { title: '时间', dataIndex: 'time', width: 170 },
+              {
+                title: '类型',
+                dataIndex: 'type',
+                width: 90,
+                render: (v: string) => <Tag color={v === 'Warning' ? 'error' : 'default'}>{v}</Tag>,
+              },
+              { title: '原因', dataIndex: 'reason', width: 160 },
+              { title: '次数', dataIndex: 'count', width: 70 },
+              { title: '消息', dataIndex: 'message' },
+            ]}
+          />
+        )}
+      </Modal>
+    </>
   );
 }
