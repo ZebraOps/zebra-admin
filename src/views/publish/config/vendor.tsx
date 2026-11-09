@@ -95,7 +95,7 @@ export default function PublishConfigVendor() {
         <ProFormText name="region" label="默认区域" placeholder="cn-hangzhou" />
         <ProFormText name="access_key" label="Access Key" tooltip="接口不回显已保存的 AK；留空表示不修改" placeholder="留空表示不修改" />
         <ProFormText.Password name="secret_key" label="Secret Key" placeholder="请输入 Secret Key"
-          tooltip="加密存储；接口不回显已保存的 SK，留空表示不修改（建议用只授权目标资源的子账号）" />
+          tooltip="仅存储、不回显；留空表示不修改（建议用只授权目标资源的子账号）" />
         <ProFormText name="endpoint" label="API Endpoint" placeholder="请输入 API Endpoint" />
         <ProFormSelect name="status" label="状态" placeholder="请选择状态"
           options={[{ label: '激活', value: 'active' }, { label: '停用', value: 'inactive' }]} initialValue="active" />

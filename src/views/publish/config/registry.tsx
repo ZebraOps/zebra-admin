@@ -88,7 +88,7 @@ export default function PublishConfigRegistry() {
         <ProFormText name="url" label="仓库地址" rules={[{ required: true }]} placeholder="请输入仓库地址"
           tooltip="不带协议头也可以，例如 harbor.example.com/library" />
         <ProFormText name="username" label="用户名" placeholder="请输入用户名" />
-        <ProFormText.Password name="password" label="密码" tooltip="加密存储；接口不回显已保存的密码，留空表示不修改" placeholder="留空表示不修改" />
+        <ProFormText.Password name="password" label="密码" tooltip="仅存储、不回显；留空表示不修改" placeholder="留空表示不修改" />
         <ProFormText name="description" label="描述" placeholder="请输入描述" />
         <ProFormDependency name={['name', 'url', 'username', 'password']}>
           {(v) => (
