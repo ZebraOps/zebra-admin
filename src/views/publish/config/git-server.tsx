@@ -8,6 +8,7 @@ import CountdownButton from '@/components/CountdownButton';
 import { isHandledError } from '@/service/request';
 import { PlusOutlined, EditOutlined, DeleteOutlined, ApiOutlined, SyncOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 import * as api from '@/service/api/publish/git-server';
 import type { GitServer } from '@/service/api/publish/git-server';
 import { fmtTime } from '@/utils/time';
@@ -33,6 +34,7 @@ const PLATFORM_PLACEHOLDER: Record<string, string> = {
 export default function PublishConfigGitServer() {
   const [pageSize] = usePageSize();
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const actionRef = useRef<ActionType>(null);
   const [editRecord, setEditRecord] = useState<GitServer | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -70,6 +72,12 @@ export default function PublishConfigGitServer() {
       Modal.success({
         title: '同步完成',
         width: 560,
+        // 同步完最自然的下一个动作就是去看结果，直接给个跳转
+        okText: '去项目列表',
+        cancelText: '留在此页',
+        okCancel: true,
+        onOk: () => navigate('/publish/repos'),
+        onCancel: () => undefined,
         content: (
           <div>
             <div>{lines.join('，')}</div>
