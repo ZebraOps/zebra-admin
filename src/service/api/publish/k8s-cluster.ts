@@ -104,11 +104,18 @@ export interface WorkloadPod {
 export const listWorkloads = (clusterId: number, namespace?: string) =>
   http.get<WorkloadSummary[]>(`/cicd/api/k8s/clusters/${clusterId}/workloads`, namespace ? { namespace } : undefined);
 
-export const listWorkloadPods = (clusterId: number, kind: string, name: string, namespace?: string) =>
-  http.get<WorkloadPod[]>(
-    `/cicd/api/k8s/clusters/${clusterId}/workloads/${kind}/${name}/pods`,
-    namespace ? { namespace } : undefined
-  );
+export const listWorkloadPods = (
+  clusterId: number,
+  kind: string,
+  name: string,
+  opts?: { namespace?: string; keyword?: string; page?: number; size?: number }
+) =>
+  http.get<PageResult<WorkloadPod>>(`/cicd/api/k8s/clusters/${clusterId}/workloads/${kind}/${name}/pods`, {
+    namespace: opts?.namespace,
+    keyword: opts?.keyword || undefined,
+    page: opts?.page ?? 1,
+    size: opts?.size ?? 10
+  });
 
 export interface PodEvent {
   time: string;

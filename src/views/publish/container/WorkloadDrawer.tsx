@@ -50,30 +50,44 @@ function PodsPanel({
   const [pods, setPods] = useState<WorkloadPod[]>([]);
   const [loading, setLoading] = useState(false);
   const [keyword, setKeyword] = useState('');
+  const [debounced, setDebounced] = useState('');
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(10);
+  const [total, setTotal] = useState(0);
+
+  // 输入防抖：真实环境 Pod 可能上百个，每敲一个字都打接口没意义
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(keyword.trim()), 300);
+    return () => clearTimeout(t);
+  }, [keyword]);
+
+  // 关键字变化回到第一页
+  useEffect(() => {
+    setPage(1);
+  }, [debounced]);
 
   useEffect(() => {
     let alive = true;
     setLoading(true);
     api
-      .listWorkloadPods(cluster.id, workload.kind, workload.name, namespace)
-      .then((list) => alive && setPods(Array.isArray(list) ? list : []))
+      .listWorkloadPods(cluster.id, workload.kind, workload.name, { namespace, keyword: debounced, page, size })
+      .then((res) => {
+        if (!alive) return;
+        setPods(Array.isArray(res?.records) ? res.records : []);
+        setTotal(res?.total ?? 0);
+      })
       .catch((e) => {
         if (!isHandledError(e)) message.error(e?.message || '获取 Pod 失败');
-        if (alive) setPods([]);
+        if (alive) {
+          setPods([]);
+          setTotal(0);
+        }
       })
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [cluster.id, namespace, workload.kind, workload.name]);
-
-  const filtered = useMemo(() => {
-    const k = keyword.trim().toLowerCase();
-    if (!k) return pods;
-    return pods.filter(
-      (p) => p.name.toLowerCase().includes(k) || (p.pod_ip || '').toLowerCase().includes(k)
-    );
-  }, [pods, keyword]);
+  }, [cluster.id, namespace, workload.kind, workload.name, debounced, page, size]);
 
   const columns: ColumnsType<WorkloadPod> = [
     {
@@ -146,7 +160,7 @@ function PodsPanel({
           style={{ width: 260 }}
         />
         <span style={{ color: 'var(--zb-text-3)', fontSize: 12 }}>
-          共 {filtered.length} / {pods.length} 个 Pod
+          共 {total} 个 Pod{debounced ? `（含关键字 "${debounced}"）` : ''}
         </span>
       </Space>
       <Table
@@ -154,8 +168,20 @@ function PodsPanel({
         size="small"
         loading={loading}
         columns={columns}
-        dataSource={filtered}
-        pagination={{ pageSize: 10, size: 'small', showSizeChanger: false, hideOnSinglePage: true }}
+        dataSource={pods}
+        pagination={{
+          current: page,
+          pageSize: size,
+          total,
+          size: 'small',
+          showSizeChanger: true,
+          pageSizeOptions: [10, 20, 50, 100],
+          showTotal: (t, range) => `${range[0]}-${range[1]} / 共 ${t} 个`,
+          onChange: (p, s2) => {
+            setPage(p);
+            setSize(s2);
+          },
+        }}
         scroll={{ x: 1150 }}
       />
     </div>
