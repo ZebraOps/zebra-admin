@@ -328,7 +328,7 @@ export default function PublishContainerLinux() {
         }}
         headerTitle={<ProTableTitle en="Linux Hosts">{t('route.publish_container_linux', { defaultValue: '节点管理' })}</ProTableTitle>}
         toolBarRender={() => [
-          can['batch.command'] ? (
+          hasComp('infra_linux_batch') && can['batch.command'] ? (
             <Button key="batch" icon={<ThunderboltOutlined />} onClick={() => setBatchOpen(true)}>批量执行</Button>
           ) : null,
           hasComp('infra_linux_add') ? <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setAuthType('password'); setModalOpen(true); }}>

@@ -8,6 +8,7 @@ import CountdownButton from '@/components/CountdownButton';
 import GitProjectImport from '@/components/GitProjectImport';
 import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
+import { usePermission } from '@/hooks/usePermission';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined, LinkOutlined, SyncOutlined,
 } from '@ant-design/icons';
@@ -26,6 +27,7 @@ import ProTableTitle from '../../components/ProTableTitle';
 import UserSelect, { useUserName } from '@/components/UserSelect';
 
 export default function PublishRepos() {
+  const { hasComp } = usePermission();
   // 从代码仓库导入（选站点 → 搜项目 → 勾选）
   const [importOpen, setImportOpen] = useState(false);
   // 新增仓库：先选代码仓库 → 选项目 → 自动带出地址等字段（别再让人手敲）
@@ -252,11 +254,11 @@ export default function PublishRepos() {
           key="tmpl" type="link" size="small" icon={<LinkOutlined />}
           onClick={() => handleViewTemplates(row)}
         >模板</Button>,
-        <Button
+        hasComp('publish_app_edit') && <Button
           key="edit" type="link" size="small" icon={<EditOutlined />}
           onClick={() => { setEditRecord(row); setModalOpen(true); }}
         >{t('common.edit', { defaultValue: '编辑' })}</Button>,
-        <CountdownButton
+        hasComp('publish_app_delete') && <CountdownButton
           key="del" icon={<DeleteOutlined />}
           text={t('common.delete', { defaultValue: '删除' })}
           onConfirm={async () => {
@@ -347,10 +349,10 @@ export default function PublishRepos() {
         }}
         headerTitle={<ProTableTitle en="Repositories">{t('route.publish_repos', { defaultValue: '代码仓库' })}</ProTableTitle>}
         toolBarRender={() => [
-          <Button key="import" icon={<SyncOutlined />} onClick={() => setImportOpen(true)}>
+          hasComp('publish_app_sync') && <Button key="import" icon={<SyncOutlined />} onClick={() => setImportOpen(true)}>
             从代码仓库导入
           </Button>,
-          <Button key="add" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>
+          hasComp('publish_app_add') && <Button key="add" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>
             手工新增
           </Button>
         ]}

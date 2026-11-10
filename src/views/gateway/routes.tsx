@@ -99,8 +99,8 @@ export default function GatewayRoutes() {
         }}
         headerTitle={<ProTableTitle en="Gateway Routes">路由管理</ProTableTitle>}
         toolBarRender={() => [
-          <Button key="reload" icon={<ReloadOutlined />} onClick={handleReload}>重载路由</Button>,
-          <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>新增路由</Button>
+          hasComp('gateway_route_reload') && <Button key="reload" icon={<ReloadOutlined />} onClick={handleReload}>重载路由</Button>,
+          hasComp('gateway_route_add') && <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>新增路由</Button>
         ]}
         search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />

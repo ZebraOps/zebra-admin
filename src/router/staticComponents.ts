@@ -71,7 +71,6 @@ export const staticComponents: StaticComponent[] = [
   { component_name: 'infra_registry_add', comp_desc: '基础设施-新增镜像仓库', group_name: '基础设施' },
   { component_name: 'infra_registry_edit', comp_desc: '基础设施-编辑镜像仓库', group_name: '基础设施' },
   { component_name: 'infra_registry_delete', comp_desc: '基础设施-删除镜像仓库', group_name: '基础设施' },
-  { component_name: 'infra_registry_test', comp_desc: '基础设施-测试镜像仓库连接', group_name: '基础设施' },
 
   { component_name: 'infra_vendor_add', comp_desc: '基础设施-新增云服务商', group_name: '基础设施' },
   { component_name: 'infra_vendor_edit', comp_desc: '基础设施-编辑云服务商', group_name: '基础设施' },

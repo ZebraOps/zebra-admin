@@ -79,7 +79,7 @@ export default function GatewayWhitelist() {
         }}
         headerTitle={<ProTableTitle en="Gateway Whitelist">白名单管理</ProTableTitle>}
         toolBarRender={() => [
-          <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}>新增白名单</Button>
+          hasComp('gateway_whitelist_add') && <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}>新增白名单</Button>
         ]}
         search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
