@@ -7,7 +7,7 @@ import { isHandledError } from '@/service/request';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined,
   ApiOutlined, ContainerOutlined, ReloadOutlined, CodeOutlined,
-  DesktopOutlined, FileTextOutlined,
+  DesktopOutlined, FileTextOutlined, ExpandOutlined, CompressOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/linux-machine';
@@ -53,6 +53,7 @@ export default function PublishContainerLinux() {
   const [logText, setLogText] = useState('');
   const [logLoading, setLogLoading] = useState(false);
   const [logFollow, setLogFollow] = useState(false);
+  const [logFull, setLogFull] = useState(false);
   const logSinceRef = useRef<number>(0);
   const logHostRef = useRef<{ host: LinuxMachine; container: DockerContainer } | null>(null);
 
@@ -431,11 +432,23 @@ export default function PublishContainerLinux() {
       />
 
       <Modal
-        title={`日志 · ${logTitle}`}
+        title={
+          <Space size={8}>
+            <span>{`日志 · ${logTitle}`}</span>
+            <Button
+              type="text"
+              size="small"
+              icon={logFull ? <CompressOutlined /> : <ExpandOutlined />}
+              onClick={() => setLogFull((v) => !v)}
+              title={logFull ? '退出全屏' : '全屏展开'}
+            />
+          </Space>
+        }
         open={logOpen}
-        onCancel={() => setLogOpen(false)}
+        onCancel={() => { setLogFull(false); setLogOpen(false); }}
         footer={null}
-        width={980}
+        width={logFull ? '98%' : 980}
+        style={logFull ? { top: 8, maxWidth: '98vw' } : undefined}
       >
         <Space style={{ marginBottom: 8 }}>
           <Button
@@ -456,7 +469,12 @@ export default function PublishContainerLinux() {
           />
           <span style={{ color: 'var(--zb-text-2)' }}>跟随最新（每 2 秒）</span>
         </Space>
-        <LogViewerBox text={logText} loading={logLoading} height={520} autoScroll={logFollow} />
+        <LogViewerBox
+          text={logText}
+          loading={logLoading}
+          height={logFull ? 'calc(100vh - 220px)' : 520}
+          autoScroll={logFollow}
+        />
       </Modal>
     </>
   );

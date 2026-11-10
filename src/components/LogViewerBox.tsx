@@ -132,6 +132,16 @@ const OVERRIDE_CSS = `
   height: 28px !important;
   min-width: 28px;
   font-size: 12px !important;
+  /* PF 默认 align-items:baseline，图标会贴着底边，看着不居中 */
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  line-height: 1 !important;
+}
+.zb-log-viewer .pf-v6-c-log-viewer__header button svg {
+  display: block !important;
+  margin: 0 auto !important;
 }
 .zb-log-viewer .pf-v6-c-log-viewer__header button:hover {
   border-color: var(--zb-accent, #14b8a6) !important;
