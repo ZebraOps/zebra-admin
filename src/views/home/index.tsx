@@ -15,29 +15,13 @@ import {
 } from '@ant-design/icons';
 
 const HomeCharts = lazy(() => import('./components/HomeCharts'));
+import dayjs from 'dayjs';
+import * as appApi from '@/service/api/publish/applications';
+import * as taskApi from '@/service/api/publish/deploy-task';
+import * as k8sApi from '@/service/api/publish/k8s-cluster';
 
-const stats = [
-  // good: 这项指标「涨」是好事还是坏事 —— 告警数下降才是好，不能按涨跌配红绿
-  { title: '应用数量', value: 24, suffix: '个', trend: 12, good: 'up', tone: 'accent', icon: <AppstoreOutlined /> },
-  { title: '今日构建', value: 8,  suffix: '次', trend: 5,  good: 'up', tone: 'accent', icon: <ThunderboltOutlined /> },
-  { title: '今日部署', value: 5,  suffix: '次', trend: -2, good: 'up', tone: 'accent', icon: <CloudUploadOutlined /> },
-  { title: '告警数量', value: 2,  suffix: '个', trend: -1, good: 'down', tone: 'danger', icon: <AlertOutlined /> }
-] as const;
-
-const activities = [
-  { time: '2 分钟前', action: '部署成功', target: 'zebra-gateway', env: 'production', status: 'success' },
-  { time: '18 分钟前', action: '构建失败', target: 'zebra-admin', env: 'staging', status: 'error' },
-  { time: '45 分钟前', action: '构建中', target: 'zebra-rbac', env: 'dev', status: 'running' },
-  { time: '1 小时前', action: '部署成功', target: 'zebra-cicd', env: 'production', status: 'success' },
-  { time: '2 小时前', action: '部署成功', target: 'zebra-ui', env: 'staging', status: 'success' },
-];
-
-const services = [
-  { name: 'API Gateway', status: 'online', uptime: '99.97%' },
-  { name: 'RBAC Service', status: 'online', uptime: '99.99%' },
-  { name: 'CI/CD Engine', status: 'online', uptime: '99.95%' },
-  { name: 'Registry', status: 'degraded', uptime: '98.72%' },
-];
+type Stat = { title: string; value: number | string; suffix: string; hint: string; tone: string; icon: React.ReactNode };
+type Act = { id: number; action: string; target: string; status: 'success' | 'error' | 'running'; time: string; env: string };
 
 export default function HomePage() {
   const { t } = useTranslation();
@@ -53,6 +37,65 @@ export default function HomePage() {
     startTransition(() => {
       setShowCharts(true);
     });
+  }, []);
+
+  // 指标一律来自真实接口；拿不到就显示「—」，不编数字。
+  const [stats, setStats] = useState<Stat[]>([]);
+  const [acts, setActs] = useState<Act[]>([]);
+  const [today, setToday] = useState({ success: 0, failed: 0, running: 0 });
+  const [week, setWeek] = useState<{ day: string; total: number; failed: number }[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const [apps, clusters, tasks] = await Promise.allSettled([
+        appApi.fetchApplications({ page: 1, size: 1 }),
+        k8sApi.fetchK8sClusters({ page: 1, size: 1 }),
+        taskApi.fetchDeployTasks({ page: 1, size: 100 } as never),
+      ]);
+      if (!alive) return;
+      const appTotal = apps.status === 'fulfilled' ? (apps.value?.total ?? 0) : '—';
+      const cluTotal = clusters.status === 'fulfilled' ? (clusters.value?.total ?? 0) : '—';
+      const list: any[] = tasks.status === 'fulfilled' ? (tasks.value?.records ?? []) : [];
+
+      const isToday = (t?: string) => !!t && dayjs(t).isSame(dayjs(), 'day');
+      const todayList = list.filter((t) => isToday(t.created_at));
+      const failed = todayList.filter((t) => t.status === 'FAILED').length;
+      const ok = todayList.filter((t) => t.status === 'SUCCESS').length;
+      const running = todayList.length - failed - ok;
+
+      setToday({ success: ok, failed, running });
+      // 最近 7 天：按天统计总数与失败数（数据来自当前这一页任务，非全量聚合）
+      const days: { day: string; total: number; failed: number }[] = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = dayjs().subtract(i, 'day');
+        const rows = list.filter((t) => t.created_at && dayjs(t.created_at).isSame(d, 'day'));
+        days.push({ day: d.format('MM-DD'), total: rows.length, failed: rows.filter((t) => t.status === 'FAILED').length });
+      }
+      setWeek(days);
+      setStats([
+        { title: '应用数量', value: appTotal, suffix: '个', hint: '来自应用管理', tone: 'accent', icon: <AppstoreOutlined /> },
+        { title: '集群数量', value: cluTotal, suffix: '个', hint: '来自集群管理', tone: 'accent', icon: <CloudUploadOutlined /> },
+        { title: '今日发布', value: todayList.length, suffix: '次', hint: '按任务创建时间统计', tone: 'accent', icon: <ThunderboltOutlined /> },
+        { title: '今日失败', value: failed, suffix: '次', hint: failed > 0 ? '点发布中心看详情' : '今天还没失败过', tone: 'danger', icon: <AlertOutlined /> },
+      ]);
+
+      const mapStatus = (s?: string): Act['status'] =>
+        s === 'SUCCESS' ? 'success' : s === 'FAILED' || s === 'CANCELLED' ? 'error' : 'running';
+      setActs(
+        list.slice(0, 8).map((t) => ({
+          id: t.id,
+          action: t.status === 'SUCCESS' ? '发布成功' : t.status === 'FAILED' ? '发布失败' : t.status === 'CANCELLED' ? '已取消' : '发布中',
+          target: `#${t.id}${t.git_ref ? ' · ' + t.git_ref : ''}${t.image_tag ? ' · ' + t.image_tag : ''}`,
+          status: mapStatus(t.status),
+          time: t.created_at ? dayjs(t.created_at).format('MM-DD HH:mm') : '-',
+          env: (t.env_name as string) || 'env',
+        }))
+      );
+      setLoading(false);
+    })();
+    return () => { alive = false; };
   }, []);
 
   if (noPermission) {
@@ -151,9 +194,8 @@ export default function HomePage() {
                   {stat.value}
                   <small>{stat.suffix}</small>
                 </div>
-                <div className={`zb-kpi__delta is-${(stat.trend > 0) === (stat.good === 'up') ? 'good' : 'bad'}`}>
-                  <span>{stat.trend > 0 ? '▲' : '▼'} {Math.abs(stat.trend)}</span>
-                  <em>较昨日</em>
+                <div className="zb-kpi__delta is-good">
+                  <em>{stat.hint}</em>
                 </div>
               </div>
             </div>
@@ -161,12 +203,37 @@ export default function HomePage() {
         ))}
       </Row>
 
-      {/* ── Charts Row ────────────────────────────────────────── */}
-      {showCharts ? (
-        <Suspense fallback={chartsFallback}>
-          <HomeCharts cardStyle={cardStyle} chartTooltipStyle={chartTooltipStyle} />
-        </Suspense>
-      ) : chartsFallback}
+      {/* ── 最近 7 天发布（真实数据） ───────────────────────────── */}
+      <Row gutter={[16, 16]}>
+        <Col xs={24}>
+          <div className="zb-animate-in zb-delay-5" style={cardStyle}>
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--zb-text-1)' }}>最近 7 天发布</div>
+              <div className="zb-section-label" style={{ marginTop: 4 }}>LAST 7 DAYS</div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, height: 140 }}>
+              {(week.length ? week : Array.from({ length: 7 }, () => ({ day: '-', total: 0, failed: 0 }))).map((d) => {
+                const max = Math.max(...(week.map((x) => x.total)), 1);
+                return (
+                  <div key={d.day} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                    <span style={{ fontSize: 12, color: 'var(--zb-text-2)', fontFamily: 'var(--zb-font-mono)' }}>{d.total || ''}</span>
+                    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', height: 90 }}>
+                      {d.failed > 0 && (
+                        <div style={{ height: `${(d.failed / max) * 90}px`, background: '#ef4444', borderRadius: '3px 3px 0 0' }} />
+                      )}
+                      <div style={{ height: `${((d.total - d.failed) / max) * 90}px`, background: 'var(--zb-accent)', borderRadius: d.failed ? 0 : '3px 3px 0 0' }} />
+                    </div>
+                    <span style={{ fontSize: 11, color: 'var(--zb-text-3)', fontFamily: 'var(--zb-font-mono)' }}>{d.day}</span>
+                  </div>
+                );
+              })}
+            </div>
+            <div style={{ marginTop: 10, fontSize: 12, color: 'var(--zb-text-3)' }}>
+              青绿=成功，红色=失败。数据取最近 100 条发布任务聚合，未做全量统计。
+            </div>
+          </div>
+        </Col>
+      </Row>
 
       {/* ── Activity + Services Row ───────────────────────────── */}
       <Row gutter={[16, 16]}>
@@ -181,13 +248,13 @@ export default function HomePage() {
               <ClockCircleOutlined style={{ color: 'var(--zb-text-3)', fontSize: 14 }} />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-              {activities.map((act, idx) => (
+              {acts.map((act, idx) => (
                 <div
                   key={idx}
                   style={{
                     display: 'flex', alignItems: 'center', gap: 12,
                     padding: '10px 0',
-                    borderBottom: idx < activities.length - 1 ? '1px solid var(--zb-border)' : 'none',
+                    borderBottom: idx < acts.length - 1 ? '1px solid var(--zb-border)' : 'none',
                   }}
                 >
                   {statusIcon(act.status)}
@@ -205,29 +272,37 @@ export default function HomePage() {
                   </span>
                 </div>
               ))}
+              {!loading && acts.length === 0 && (
+                <div style={{ padding: '18px 0', fontSize: 12, color: 'var(--zb-text-3)' }}>
+                  还没有发布记录。发布中心发起一次发布后，这里会显示最近 8 条。
+                </div>
+              )}
             </div>
           </div>
         </Col>
 
-        {/* Service Health */}
+        {/* 今日状态：真实任务计数，替代原来的假「服务在线率」 */}
         <Col xs={24} lg={10}>
           <div className="zb-animate-in zb-delay-8" style={{ ...cardStyle, height: '100%' }}>
             <div style={{ marginBottom: 16 }}>
-              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--zb-text-1)' }}>服务状态</div>
-              <div className="zb-section-label" style={{ marginTop: 4 }}>SERVICE HEALTH</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--zb-text-1)' }}>今日发布状态</div>
+              <div className="zb-section-label" style={{ marginTop: 4 }}>TODAY'S DEPLOYS</div>
             </div>
-            <div className="zb-svc">
-              {services.map((svc) => (
-                <div key={svc.name} className={`zb-svc__row is-${svc.status}`}>
-                  <span className={`zb-svc__dot is-${svc.status}`} />
-                  <span className="zb-svc__name">{svc.name}</span>
-                  <span className="zb-svc__bar"><i style={{ width: svc.uptime }} /></span>
-                  <span className={`zb-svc__uptime${svc.status === 'online' ? '' : ' is-warn'}`}>{svc.uptime}</span>
-                  <span className={`zb-svc__state is-${svc.status}`}>
-                    {svc.status === 'online' ? '正常' : '降级'}
-                  </span>
-                </div>
-              ))}
+            {[
+              { key: 'success', label: '成功', value: today.success, color: '#10b981' },
+              { key: 'failed', label: '失败', value: today.failed, color: '#ef4444' },
+              { key: 'running', label: '进行中', value: today.running, color: 'var(--zb-accent)' },
+            ].map((row) => (
+              <div key={row.key} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: '1px solid var(--zb-border)' }}>
+                <span style={{ width: 8, height: 8, borderRadius: 999, background: row.color }} />
+                <span style={{ flex: 1, fontSize: 13, color: 'var(--zb-text-1)' }}>{row.label}</span>
+                <span style={{ fontSize: 20, fontWeight: 600, color: 'var(--zb-text-1)', fontFamily: 'var(--zb-font-mono)' }}>
+                  {loading ? '—' : row.value}
+                </span>
+              </div>
+            ))}
+            <div style={{ marginTop: 12, fontSize: 12, color: 'var(--zb-text-3)' }}>
+              统计口径：今天创建的全部发布任务。
             </div>
           </div>
         </Col>
