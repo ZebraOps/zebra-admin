@@ -85,6 +85,10 @@ const routeConfig: RouteObject[] = [
       // Publish
       { path: '/publish/applications', element: <RouteOutlet><PublishApplications /></RouteOutlet> },
       { path: '/publish/repos', element: <RouteOutlet><PublishRepos /></RouteOutlet> },
+      // 菜单表里 /publish/project、/publish/templates 是分组节点（没有独立页面），
+      // 没有重定向时点它会 404 —— 系统地图的“菜单无前端路由”检查就是这么发现的。
+      { path: '/publish/project', element: <Navigate to="/publish/repos" replace /> },
+      { path: '/publish/templates', element: <Navigate to="/publish/templates/build" replace /> },
       { path: '/publish/tasks', element: <RouteOutlet><PublishTasks /></RouteOutlet> },
       { path: '/publish/templates/build', element: <RouteOutlet><PublishTemplatesBuild /></RouteOutlet> },
       { path: '/publish/templates/deployment', element: <RouteOutlet><PublishTemplatesDeployment /></RouteOutlet> },
