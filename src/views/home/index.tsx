@@ -11,6 +11,7 @@ import * as appApi from '@/service/api/publish/applications';
 import * as taskApi from '@/service/api/publish/deploy-task';
 import * as k8sApi from '@/service/api/publish/k8s-cluster';
 import * as auditApi from '@/service/api/publish/audit';
+import * as statsApi from '@/service/api/publish/stats';
 
 // 首页分两个视角：
 //   研发 —— 「我发的东西成了没、为什么没成」
@@ -102,6 +103,9 @@ export default function HomePage() {
   const [clusters, setClusters] = useState<ClusterHealth[]>([]);
   const [events, setEvents] = useState<any[]>([]);
   const [audits, setAudits] = useState<any[]>([]);
+  // 服务端按天聚合（前端只有一页数据，历史一多就不准）
+  const [serverWeek, setServerWeek] = useState<statsApi.DailyStat[] | null>(null);
+  const [myWeekTotal, setMyWeekTotal] = useState<number | null>(null);
 
   useEffect(() => {
     localStorage.setItem('zb_home_view', view);
@@ -150,6 +154,20 @@ export default function HomePage() {
       }
       if (alive) setClusters(health);
 
+      // 服务端统计：7 天趋势 + 我的发布（失败不阻塞页面）
+      try {
+        const [all, mine] = await Promise.all([
+          statsApi.fetchDeployStats(7),
+          statsApi.fetchDeployStats(7, 'me'),
+        ]);
+        if (alive) {
+          setServerWeek(all?.days ?? null);
+          setMyWeekTotal(mine?.total ?? 0);
+        }
+      } catch {
+        /* 统计接口不可用时退回前端聚合 */
+      }
+
       try {
         const au = await auditApi.listAuditLogs({ page: 1, size: 10 });
         if (alive) setAudits(((au as any)?.records ?? []) as any[]);
@@ -168,11 +186,20 @@ export default function HomePage() {
   );
   const todayFailed = todayTasks.filter((t) => t.status === 'FAILED');
   const myTasks = tasks.filter((t) => userName && t.operator === userName);
-  const week = useMemo(() => Array.from({ length: 7 }, (_, i) => {
+  const week = useMemo(() => {
+    if (serverWeek?.length) {
+      return serverWeek.map((d) => ({
+        day: dayjs(d.date).format('MM-DD'),
+        total: Number(d.total) || 0,
+        failed: Number(d.failed) || 0,
+      }));
+    }
+    return Array.from({ length: 7 }, (_, i) => {
     const d = dayjs().subtract(6 - i, 'day');
     const rows = tasks.filter((t) => t.created_at && dayjs(t.created_at).isSame(d, 'day'));
     return { day: d.format('MM-DD'), total: rows.length, failed: rows.filter((t) => t.status === 'FAILED').length };
-  }), [tasks]);
+  });
+  }, [tasks, serverWeek]);
   const maxWeek = Math.max(...week.map((w) => w.total), 1);
 
   if (noPermission) {
