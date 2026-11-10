@@ -207,3 +207,7 @@ export const uploadToPod = (
     fd
   );
 };
+
+/** 命名空间列表（下拉用） */
+export const listNamespaces = (clusterId: number) =>
+  http.get<string[]>(`/cicd/api/k8s/clusters/${clusterId}/namespaces`);
