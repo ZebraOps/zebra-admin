@@ -6,6 +6,7 @@ import {
 import { Button, message, Tag, Space, Typography, Alert, Modal } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import { isHandledError } from '@/service/request';
+import { usePermission } from '@/hooks/usePermission';
 import { PlusOutlined, EditOutlined, DeleteOutlined, ApiOutlined, SyncOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -33,6 +34,7 @@ const PLATFORM_PLACEHOLDER: Record<string, string> = {
 };
 
 export default function PublishConfigGitServer() {
+  const { hasComp } = usePermission();
   const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -158,12 +160,12 @@ export default function PublishConfigGitServer() {
       // 平铺就要给足宽度，否则按钮会溢出单元格被滚动容器裁掉（小屏看不到最后一个）。
       fixed: 'right', width: 360,
       render: (_, row) => [
-        <Button
+        hasComp('infra_git_test') && <Button
           key="test" type="link" size="small" icon={<ApiOutlined />}
           loading={testingId === row.id}
           onClick={() => handleTest(row)}
         >测试连接</Button>,
-        <Button
+        hasComp('infra_git_sync') && <Button
           key="sync" type="link" size="small" icon={<SyncOutlined />}
           loading={syncingId === row.id}
           disabled={!SUPPORTED_GIT_PLATFORMS.includes(row.platform)}
@@ -190,11 +192,11 @@ export default function PublishConfigGitServer() {
             });
           }}
         >同步仓库</Button>,
-        <Button
+        hasComp('infra_git_edit') && <Button
           key="edit" type="link" size="small" icon={<EditOutlined />}
           onClick={() => { setDraftResult(null); setEditRecord(row); setModalOpen(true); }}
         >{t('common.edit', { defaultValue: '编辑' })}</Button>,
-        <CountdownButton
+        hasComp('infra_git_delete') && <CountdownButton
           key="del"
           icon={<DeleteOutlined />}
           text={t('common.delete', { defaultValue: '删除' })}
@@ -216,7 +218,7 @@ export default function PublishConfigGitServer() {
         search={{ labelWidth: 'auto' }}
         headerTitle={<ProTableTitle en="CODE REPOSITORIES">{t('route.publish_config_git', { defaultValue: '代码仓库' })}</ProTableTitle>}
         toolBarRender={() => [
-          <Button
+          hasComp('infra_git_add') && <Button
             key="add" type="primary" icon={<PlusOutlined />}
             onClick={() => { setDraftResult(null); setEditRecord(null); setModalOpen(true); }}
           >新增</Button>,

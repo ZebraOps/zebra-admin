@@ -4,6 +4,7 @@ import { Button, Tag, message, Popconfirm } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
+import { usePermission } from '@/hooks/usePermission';
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/vendor';
@@ -14,6 +15,7 @@ import ProTableTitle from '../../../components/ProTableTitle';
 const STATUS_COLORS: Record<string, string> = { active: 'success', inactive: 'default' };
 
 export default function PublishConfigVendor() {
+  const { hasComp } = usePermission();
   const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
@@ -36,8 +38,8 @@ export default function PublishConfigVendor() {
     { title: '描述', dataIndex: 'description', ellipsis: true, search: false },
     { title: t('common.actions', { defaultValue: '操作' }), key: 'actions', valueType: 'option', fixed: 'right', width: 140,
       render: (_, row) => [
-        <Button key="edit" type="link" size="small" icon={<EditOutlined />} onClick={() => { setEditRecord(row); setModalOpen(true); }}>{t('common.edit', { defaultValue: '编辑' })}</Button>,
-        <CountdownButton key="del" icon={<DeleteOutlined />} text={t('common.delete', { defaultValue: '删除' })}
+        hasComp('infra_vendor_edit') && <Button key="edit" type="link" size="small" icon={<EditOutlined />} onClick={() => { setEditRecord(row); setModalOpen(true); }}>{t('common.edit', { defaultValue: '编辑' })}</Button>,
+        hasComp('infra_vendor_delete') && <CountdownButton key="del" icon={<DeleteOutlined />} text={t('common.delete', { defaultValue: '删除' })}
           onConfirm={async () => { await api.deleteVendor(row.id!); message.success('删除成功'); actionRef.current?.reload(); }}
         />
       ]
@@ -74,7 +76,7 @@ export default function PublishConfigVendor() {
           } catch { return { data: [], success: false, total: 0 }; }
         }}
         headerTitle={<ProTableTitle en="Vendors">{t('route.publish_config_vendor', { defaultValue: '云服务商管理' })}</ProTableTitle>}
-        toolBarRender={() => [<Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>{t('common.add', { defaultValue: '新增' })}</Button>]}
+        toolBarRender={() => [hasComp('infra_vendor_add') && <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>{t('common.add', { defaultValue: '新增' })}</Button>]}
         search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
       <ModalForm<Partial<Vendor>>

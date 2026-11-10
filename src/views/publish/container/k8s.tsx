@@ -7,6 +7,7 @@ import { Button, Tag, message, Drawer, Input, Space, Tooltip, Popconfirm } from 
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
+import { usePermission } from '@/hooks/usePermission';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined, ContainerOutlined,
   ApiOutlined, ReloadOutlined, ClusterOutlined, WarningOutlined,
@@ -20,6 +21,7 @@ import WorkloadDrawer from './WorkloadDrawer';
 import { ClusterNodesDrawer, ClusterEventsDrawer } from './ClusterInfraDrawers';
 
 export default function PublishContainerK8s() {
+  const { hasComp } = usePermission();
   const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
@@ -95,7 +97,7 @@ export default function PublishContainerK8s() {
       title: t('common.actions', { defaultValue: '操作' }),
       key: 'actions', valueType: 'option', fixed: 'right', width: 260,
       render: (_, row) => [
-        <Tooltip key="test" title="测试连接">
+        hasComp('infra_k8s_test') && <Tooltip key="test" title="测试连接">
           <Button
             type="link" size="small" icon={<ApiOutlined />}
             loading={testingId === row.id}
@@ -114,11 +116,11 @@ export default function PublishContainerK8s() {
           key="events" type="link" size="small" icon={<WarningOutlined />}
           onClick={() => { setWorkloadCluster(row); setEventsOpen(true); }}
         >事件</Button>,
-        <Button
+        hasComp('infra_k8s_edit') && <Button
           key="edit" type="link" size="small" icon={<EditOutlined />}
           onClick={() => { setEditRecord(row); setModalOpen(true); }}
         >{t('common.edit', { defaultValue: '编辑' })}</Button>,
-        <CountdownButton
+        hasComp('infra_k8s_delete') && <CountdownButton
           key="del" icon={<DeleteOutlined />}
           text={t('common.delete', { defaultValue: '删除' })}
           onConfirm={async () => {
@@ -183,7 +185,7 @@ export default function PublishContainerK8s() {
         }}
         headerTitle={<ProTableTitle en="Kubernetes">{t('route.publish_container_k8s', { defaultValue: '集群管理' })}</ProTableTitle>}
         toolBarRender={() => [
-          <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>
+          hasComp('infra_k8s_add') && <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>
             {t('common.add', { defaultValue: '新增' })}
           </Button>
         ]}

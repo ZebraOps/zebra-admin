@@ -176,7 +176,7 @@ export default function PublishContainerLinux() {
       title: t('common.actions', { defaultValue: '操作' }),
       key: 'actions', valueType: 'option', fixed: 'right', width: 280,
       render: (_, row) => [
-        <Tooltip key="test" title="测试 SSH 连接">
+        hasComp('infra_linux_test') && <Tooltip key="test" title="测试 SSH 连接">
           <Button
             type="link" size="small" icon={<ApiOutlined />}
             loading={testingId === row.id}
@@ -188,7 +188,7 @@ export default function PublishContainerLinux() {
           onClick={() => handleViewContainers(row)}
         >容器</Button>,
         <Tooltip title="主机指标">
-          <Button
+          hasComp('infra_linux_metrics') && <Button
             key="metrics" type="link" size="small" icon={<DashboardOutlined />}
             onClick={() => { setMetricsMachine(row); setMetricsOpen(true); }}
           >监控</Button>
@@ -207,11 +207,11 @@ export default function PublishContainerLinux() {
           />
         </Tooltip>
         ) : null,
-        <Button
+        hasComp('infra_linux_edit') && <Button
           key="edit" type="link" size="small" icon={<EditOutlined />}
           onClick={() => { setEditRecord(row); setAuthType(row.auth_type || 'password'); setModalOpen(true); }}
         >{t('common.edit', { defaultValue: '编辑' })}</Button>,
-        <CountdownButton
+        hasComp('infra_linux_delete') && <CountdownButton
           key="del" icon={<DeleteOutlined />}
           text={t('common.delete', { defaultValue: '删除' })}
           onConfirm={async () => {

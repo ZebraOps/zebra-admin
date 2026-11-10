@@ -3,6 +3,7 @@ import { ProTable, ModalForm, ProFormText, ProFormDigit, ProFormSelect, type Act
 import { Button, Tag, message, Popconfirm } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import { isHandledError } from '@/service/request';
+import { usePermission } from '@/hooks/usePermission';
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/language';
@@ -13,6 +14,7 @@ import ProTableTitle from '../../../components/ProTableTitle';
 const STATUS_COLORS: Record<string, string> = { active: 'success', inactive: 'default' };
 
 export default function PublishConfigLanguage() {
+  const { hasComp } = usePermission();
   const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
@@ -37,8 +39,8 @@ export default function PublishConfigLanguage() {
     { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', width: 160, search: false },
     { title: t('common.actions', { defaultValue: '操作' }), key: 'actions', valueType: 'option', fixed: 'right', width: 140,
       render: (_, row) => [
-        <Button key="edit" type="link" size="small" icon={<EditOutlined />} onClick={() => { setEditRecord(row); setModalOpen(true); }}>{t('common.edit', { defaultValue: '编辑' })}</Button>,
-        <CountdownButton key="del" icon={<DeleteOutlined />} text={t('common.delete', { defaultValue: '删除' })}
+        hasComp('infra_language_edit') && <Button key="edit" type="link" size="small" icon={<EditOutlined />} onClick={() => { setEditRecord(row); setModalOpen(true); }}>{t('common.edit', { defaultValue: '编辑' })}</Button>,
+        hasComp('infra_language_delete') && <CountdownButton key="del" icon={<DeleteOutlined />} text={t('common.delete', { defaultValue: '删除' })}
           onConfirm={async () => { await api.deleteLanguage(row.id!); message.success('删除成功'); actionRef.current?.reload(); }}
         />
       ]
@@ -76,7 +78,7 @@ export default function PublishConfigLanguage() {
           } catch { return { data: [], success: false, total: 0 }; }
         }}
         headerTitle={<ProTableTitle en="Languages">{t('route.publish_config_language', { defaultValue: '开发语言' })}</ProTableTitle>}
-        toolBarRender={() => [<Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>{t('common.add', { defaultValue: '新增' })}</Button>]}
+        toolBarRender={() => [hasComp('infra_language_add') && <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>{t('common.add', { defaultValue: '新增' })}</Button>]}
         search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />
       <ModalForm<Partial<Language>>
