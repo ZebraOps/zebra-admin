@@ -68,3 +68,43 @@ export const fetchContainerLogs = (
     `/cicd/api/linux-machines/${machineId}/containers/${containerId}/logs`,
     { tail: opts?.tail ?? 500, since: opts?.since ?? 0 }
   );
+
+
+/** 主机指标（SSH 采集） */
+export interface HostMetrics {
+  os: string;
+  uptime_sec: number;
+  uptime: string;
+  cores: number;
+  load1: number;
+  load5: number;
+  load15: number;
+  mem_total_bytes: number;
+  mem_used_bytes: number;
+  mem_avail_bytes: number;
+  disk_total_bytes: number;
+  disk_used_bytes: number;
+  disk_free_bytes: number;
+  cpu_usage_pct: number;
+  container_count: number;
+  error?: string;
+}
+
+export const getHostMetrics = (id: number) => http.get<HostMetrics>(`/cicd/api/linux-machines/${id}/metrics`);
+
+/** 容器 start/stop/restart */
+export const containerAction = (id: number, cid: string, action: 'start' | 'stop' | 'restart') =>
+  http.post<{ output: string }>(`/cicd/api/linux-machines/${id}/containers/${encodeURIComponent(cid)}/${action}`, {});
+
+/** 批量命令 */
+export interface BatchResult {
+  server_id: number;
+  server_name: string;
+  host: string;
+  output: string;
+  error?: string;
+  duration_ms: number;
+}
+
+export const batchCommand = (serverIds: number[], command: string, timeoutS = 60) =>
+  http.post<BatchResult[]>('/cicd/api/linux-machines/batch-command', { server_ids: serverIds, command, timeout_s: timeoutS });

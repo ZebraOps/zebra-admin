@@ -6,7 +6,7 @@ import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined,
-  ApiOutlined, ContainerOutlined, ReloadOutlined, CodeOutlined,
+  ApiOutlined, ContainerOutlined, ReloadOutlined, CodeOutlined, DashboardOutlined, ThunderboltOutlined, PlayCircleOutlined, PauseCircleOutlined,
   DesktopOutlined, FileTextOutlined, ExpandOutlined, CompressOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +15,7 @@ import type { LinuxMachine, DockerContainer } from '@/service/api/publish/linux-
 import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 import ProTableTitle from '../../../components/ProTableTitle';
 import NodeTerminal from './NodeTerminal';
+import { HostMetricsDrawer, BatchCommandModal } from './HostInfra';
 import LogViewerBox from '@/components/LogViewerBox';
 import { appendLogDedup } from '@/utils/logAppend';
 
@@ -29,6 +30,9 @@ export default function PublishContainerLinux() {
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
 
   // 容器抽屉状态
+  const [metricsOpen, setMetricsOpen] = useState(false);
+  const [metricsMachine, setMetricsMachine] = useState<LinuxMachine | null>(null);
+  const [batchOpen, setBatchOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerHost, setDrawerHost] = useState<LinuxMachine | null>(null);
   const [containers, setContainers] = useState<DockerContainer[]>([]);
@@ -179,6 +183,12 @@ export default function PublishContainerLinux() {
           key="containers" type="link" size="small" icon={<ContainerOutlined />}
           onClick={() => handleViewContainers(row)}
         >容器</Button>,
+        <Tooltip title="主机指标">
+          <Button
+            key="metrics" type="link" size="small" icon={<DashboardOutlined />}
+            onClick={() => { setMetricsMachine(row); setMetricsOpen(true); }}
+          >监控</Button>
+        </Tooltip>,
         <Tooltip title="SSH 交互终端">
           <Button
             key="terminal" type="link" size="small" icon={<CodeOutlined />}
@@ -228,8 +238,9 @@ export default function PublishContainerLinux() {
     },
     { title: '端口', dataIndex: 'ports', ellipsis: true },
     {
-      title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 100,
+      title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 260,
       render: (_, row) => [
+        <ContainerActionButtons host={drawerHost} container={row} onDone={() => { if (drawerHost) void loadContainers(drawerHost); }} />,
         <Button
           key="exec" type="link" size="small" icon={<CodeOutlined />}
           onClick={() => {
@@ -306,6 +317,7 @@ export default function PublishContainerLinux() {
         }}
         headerTitle={<ProTableTitle en="Linux Hosts">{t('route.publish_container_linux', { defaultValue: '节点管理' })}</ProTableTitle>}
         toolBarRender={() => [
+          <Button key="batch" icon={<ThunderboltOutlined />} onClick={() => setBatchOpen(true)}>批量执行</Button>,
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setAuthType('password'); setModalOpen(true); }}>
             {t('common.add', { defaultValue: '新增' })}
           </Button>
@@ -431,6 +443,17 @@ export default function PublishContainerLinux() {
         onClose={() => setTermOpen(false)}
       />
 
+      <HostMetricsDrawer
+        open={metricsOpen}
+        machine={metricsMachine}
+        onClose={() => setMetricsOpen(false)}
+      />
+
+      <BatchCommandModal
+        open={batchOpen}
+        onClose={() => setBatchOpen(false)}
+      />
+
       <Modal
         title={
           <Space size={8}>
@@ -476,6 +499,45 @@ export default function PublishContainerLinux() {
           autoScroll={logFollow}
         />
       </Modal>
+    </>
+  );
+}
+
+
+/** 容器启动 / 停止 / 重启：动作白名单在后端，前端只负责确认与刷新 */
+function ContainerActionButtons({
+  host, container, onDone,
+}: { host: LinuxMachine | null; container: DockerContainer; onDone: () => void }) {
+  const [loading, setLoading] = useState<string | null>(null);
+  const doAction = (action: 'start' | 'stop' | 'restart', label: string) => {
+    Modal.confirm({
+      title: `确认${label}容器？`,
+      content: `${container.names || container.id.slice(0, 12)}（${container.image}）`,
+      okText: label,
+      cancelText: '取消',
+      onOk: async () => {
+        if (!host?.id) return;
+        setLoading(action);
+        try {
+          await api.containerAction(host.id, container.id, action);
+          message.success(`${label}成功`);
+          onDone();
+        } catch (e: any) {
+          if (!isHandledError(e)) message.error(e?.message || `${label}失败`);
+        } finally {
+          setLoading(null);
+        }
+      },
+    });
+  };
+  return (
+    <>
+      <Button key="start" type="link" size="small" icon={<PlayCircleOutlined />}
+        loading={loading === 'start'} onClick={() => doAction('start', '启动')}>启动</Button>
+      <Button key="stop" type="link" size="small" icon={<PauseCircleOutlined />} danger
+        loading={loading === 'stop'} onClick={() => doAction('stop', '停止')}>停止</Button>
+      <Button key="restart" type="link" size="small" icon={<ReloadOutlined />}
+        loading={loading === 'restart'} onClick={() => doAction('restart', '重启')}>重启</Button>
     </>
   );
 }
