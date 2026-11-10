@@ -110,7 +110,8 @@ export default function PermissionFunctions() {
         request={async (params) => {
           try {
             const query: Record<string, unknown> = {
-              current: ((params.current ?? 1) - 1) * (params.pageSize ?? 20),
+              page: params.current ?? 1,
+              current: params.current ?? 1,
               size: params.pageSize ?? 20,
             };
             if (params.func_name) query.name = params.func_name;
