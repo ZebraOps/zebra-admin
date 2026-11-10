@@ -25,19 +25,101 @@ interface Props {
  * 在 #0d0d0d 底上等于看不见。这里用一小段 CSS 覆盖正文/行号，别去引整套设计系统。
  */
 const OVERRIDE_CSS = `
+/* 正文：暗底浅字、等宽 */
 .zb-log-viewer .pf-v6-c-log-viewer,
 .zb-log-viewer .pf-v6-c-log-viewer__text,
-.zb-log-viewer .pf-v6-c-log-viewer__row,
-.zb-log-viewer [class*="log-viewer"] pre {
+.zb-log-viewer .pf-v6-c-log-viewer__row {
   color: #d7d7d7 !important;
-  background: #0d0d0d !important;
   font-family: var(--zb-font-mono), Menlo, Consolas, monospace !important;
-  font-size: 12px !important;
-  line-height: 1.55 !important;
+  font-size: 12.5px !important;
+  line-height: 1.62 !important;
 }
 .zb-log-viewer [class*="log-viewer__index"] { color: #5c6370 !important; }
-.zb-log-viewer [class*="log-viewer__header"] { background: #141414 !important; color: #d7d7d7 !important; }
-.zb-log-viewer input { background: #141414 !important; color: #d7d7d7 !important; border-color: #333 !important; }
+
+/* 搜索命中高亮：不引 base.css 时 PF 的 pf-m-match 没有背景色，等于没高亮 */
+.zb-log-viewer .pf-v6-c-log-viewer__string.pf-m-match,
+.zb-log-viewer mark {
+  background-color: rgba(250, 219, 20, 0.35) !important;
+  color: #fff !important;
+  border-radius: 2px;
+}
+.zb-log-viewer .pf-v6-c-log-viewer__string.pf-m-current {
+  background-color: var(--zb-accent, #14b8a6) !important;
+  color: #04211f !important;
+  font-weight: 600 !important;
+  outline: 1px solid #7ef0e2;
+  border-radius: 2px;
+}
+
+/* 顶部搜索条：默认样式依赖 base.css，不覆盖就是 18px 高的裸输入框 */
+.zb-log-viewer .pf-v6-c-log-viewer__header {
+  background: #141414 !important;
+  border-bottom: 1px solid #262626 !important;
+  padding: 6px 8px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-height: 40px;
+}
+.zb-log-viewer .pf-v6-c-text-input-group { min-width: 360px !important; width: 360px !important; flex: 0 0 360px; }
+.zb-log-viewer .pf-v6-c-text-input-group__main { width: 100% !important; }
+.zb-log-viewer .pf-v6-c-text-input-group__main {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 28px;
+  padding: 0 8px !important;
+  background: #1c1c1c !important;
+  border: 1px solid #333 !important;
+  border-radius: 4px !important;
+}
+.zb-log-viewer .pf-v6-c-text-input-group__main:focus-within {
+  border-color: var(--zb-accent, #14b8a6) !important;
+}
+.zb-log-viewer .pf-v6-c-text-input-group__icon {
+  color: #8a8a8a !important;
+  display: flex !important;
+  align-items: center !important;
+}
+.zb-log-viewer .pf-v6-c-text-input-group__text { flex: 1; display: flex; }
+.zb-log-viewer .pf-v6-c-text-input-group__text-input {
+  background: transparent !important;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  color: #e6e6e6 !important;
+  font-size: 12px !important;
+  height: 26px !important;
+  width: 100%;
+}
+.zb-log-viewer .pf-v6-c-text-input-group__text-input::placeholder { color: #6b7280 !important; }
+
+/* 长行要能横向滚动，默认滚动条几乎看不见 */
+.zb-log-viewer .pf-v6-c-log-viewer__main,
+.zb-log-viewer .pf-v6-c-log-viewer__scroll-container {
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a3a #0d0d0d;
+}
+.zb-log-viewer .pf-v6-c-log-viewer__scroll-container::-webkit-scrollbar { height: 10px; width: 10px; }
+.zb-log-viewer .pf-v6-c-log-viewer__scroll-container::-webkit-scrollbar-thumb {
+  background: #3a3a3a; border-radius: 5px;
+}
+.zb-log-viewer .pf-v6-c-log-viewer__scroll-container::-webkit-scrollbar-track { background: #0d0d0d; }
+
+/* 搜索按钮（上下跳转/清除） */
+.zb-log-viewer .pf-v6-c-log-viewer__header button {
+  background: #1c1c1c !important;
+  border: 1px solid #333 !important;
+  color: #d7d7d7 !important;
+  border-radius: 4px !important;
+  height: 28px !important;
+  min-width: 28px;
+  font-size: 12px !important;
+}
+.zb-log-viewer .pf-v6-c-log-viewer__header button:hover {
+  border-color: var(--zb-accent, #14b8a6) !important;
+  color: var(--zb-accent, #14b8a6) !important;
+}
 `;
 
 export default function LogViewerBox({ text, height = 460, loading, autoScroll }: Props) {
