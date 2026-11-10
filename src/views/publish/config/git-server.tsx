@@ -3,10 +3,10 @@ import {
   ProTable, ModalForm, ProFormText, ProFormTextArea, ProFormSelect, ProFormRadio, ProFormSwitch,
   ProForm, type ActionType, type ProColumns,
 } from '@ant-design/pro-components';
-import { Button, message, Tag, Space, Typography, Alert, Modal, Dropdown } from 'antd';
+import { Button, message, Tag, Space, Typography, Alert, Modal } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import { isHandledError } from '@/service/request';
-import { PlusOutlined, EditOutlined, DeleteOutlined, ApiOutlined, SyncOutlined, MoreOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, ApiOutlined, SyncOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/git-server';
 import type { GitServer } from '@/service/api/publish/git-server';
@@ -145,9 +145,9 @@ export default function PublishConfigGitServer() {
     { title: '描述', dataIndex: 'description', search: false, ellipsis: true },
     {
       title: t('common.actions', { defaultValue: '操作' }), key: 'actions', valueType: 'option',
-      // 按钮是 inline 的：测试连接 + 编辑 + ⋯ 实测要 210px 才装得下，
-      // 列窄了按钮会溢出单元格、被滚动容器裁掉（小屏时看不到 ⋯）
-      fixed: 'right', width: 220,
+      // 四个动作平铺：测试连接 / 同步仓库 / 编辑 / 删除。
+      // 平铺就要给足宽度，否则按钮会溢出单元格被滚动容器裁掉（小屏看不到最后一个）。
+      fixed: 'right', width: 360,
       render: (_, row) => [
         <Button
           key="test" type="link" size="small" icon={<ApiOutlined />}
@@ -155,34 +155,26 @@ export default function PublishConfigGitServer() {
           onClick={() => handleTest(row)}
         >测试连接</Button>,
         <Button
+          key="sync" type="link" size="small" icon={<SyncOutlined />}
+          loading={syncingId === row.id}
+          disabled={row.platform !== 'gitlab'}
+          title={row.platform === 'gitlab' ? '把这个站点下的项目同步到项目列表' : '仅 GitLab 支持同步'}
+          onClick={() => void handleSync(row)}
+        >同步仓库</Button>,
+        <Button
           key="edit" type="link" size="small" icon={<EditOutlined />}
           onClick={() => { setDraftResult(null); setEditRecord(row); setModalOpen(true); }}
         >{t('common.edit', { defaultValue: '编辑' })}</Button>,
-        // 四个按钮横排会把定宽的操作列撑破（内容跑到表格外面），次要动作收进「更多」
-        <Dropdown
-          key="more"
-          // 默认是 hover 触发：操作列里点一下要能打开，别让人去悬停
-          trigger={['click']}
-          menu={{
-            items: [
-              row.platform === 'gitlab'
-                ? { key: 'sync', icon: <SyncOutlined />, label: '同步仓库' }
-                : { key: 'sync-disabled', label: '同步仓库（仅 GitLab）', disabled: true },
-              { type: 'divider' as const },
-              { key: 'delete', icon: <DeleteOutlined />, danger: true, label: t('common.delete', { defaultValue: '删除' }) },
-            ],
-            onClick: ({ key }) => {
-              if (key === 'sync') void handleSync(row);
-            },
+        <CountdownButton
+          key="del"
+          icon={<DeleteOutlined />}
+          text={t('common.delete', { defaultValue: '删除' })}
+          onConfirm={async () => {
+            await api.deleteGitServer(row.id!);
+            message.success('删除成功');
+            actionRef.current?.reload();
           }}
-        >
-          <Button
-            type="link" size="small" icon={<MoreOutlined />}
-            loading={syncingId === row.id}
-            title="更多操作"
-            aria-label="更多操作"
-          />
-        </Dropdown>,
+        />,
       ],
     },
   ];
