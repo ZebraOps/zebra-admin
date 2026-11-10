@@ -1,5 +1,7 @@
 import { lazy, startTransition, Suspense, useEffect, useState } from 'react';
-import { Row, Col } from 'antd';
+import { Row, Col, Result, Typography } from 'antd';
+import { useAuthStore } from '@/store/auth';
+import { useRouteStore } from '@/store/route';
 import { useTranslation } from 'react-i18next';
 import {
   AppstoreOutlined,
@@ -40,12 +42,33 @@ const services = [
 export default function HomePage() {
   const { t } = useTranslation();
   const [showCharts, setShowCharts] = useState(false);
+  // 没有任何菜单权限的账号（如刚建、未分配角色）：不展示假数据面板，
+  // 直接给一句能看懂的话——否则用户看到的是一屏看起来正常、实际全是占位数字的仪表盘，
+  // 点任何模块又都被 403，很容易误判成系统坏了。
+  const menusAll = useAuthStore((s) => s.userInfo?.menus?.all) ?? false;
+  const dynamicMenus = useRouteStore((s) => s.menus);
+  const noPermission = !menusAll && (dynamicMenus?.length ?? 0) <= 1;
 
   useEffect(() => {
     startTransition(() => {
       setShowCharts(true);
     });
   }, []);
+
+  if (noPermission) {
+    return (
+      <Result
+        status="info"
+        title="当前账号尚未授权任何模块"
+        subTitle="请联系管理员为你分配角色。授权后刷新页面即可看到对应菜单。"
+        extra={
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            角色与功能点都在「菜单权限 → 角色 / 授权」里维护。
+          </Typography.Text>
+        }
+      />
+    );
+  }
 
   const cardStyle: React.CSSProperties = {
     background: 'var(--zb-surface)',
