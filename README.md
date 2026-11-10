@@ -308,6 +308,41 @@ export const staticComponents: StaticComponent[] = [
 
 > 教训：`tsc` 通过 ≠ Vite 能编译。用脚本生成 `.tsx` 时 `\n` 会被转义成真实换行，报 `Unterminated string constant`；源码一律用编辑器/patch 直接写。
 
+## 📜 日志展示规范（统一走 LogViewerBox）
+
+平台上所有「看日志」的地方一律用 `src/components/LogViewerBox.tsx`，不要再写 `<pre>`。
+
+```tsx
+<LogViewerBox text={logText} loading={logLoading} height={520} autoScroll={follow} />
+```
+
+它封装的是 `@patternfly/react-log-viewer`，提供：行号、关键字搜索（`1/N` + 上下跳转）、
+ANSI 着色、虚拟滚动、横向滚动、自动滚底。
+
+### 增量拉取（跟随最新）
+
+后端日志接口统一支持 `since`（unix 秒）：
+
+- 首次 / 刷新：`tail=500&since=0` → 整段替换
+- 跟随：`since=<上次返回的 since>` → 只回增量，前端追加
+
+拼接必须用 `src/utils/logAppend.ts` 的 `appendLogDedup()`。原因：K8s 的
+`SinceSeconds` 精度只到秒、容器日志 `--since` 也有边界重合，不去重会出现重复行。
+
+### 三条硬规则
+
+1. **不要 import `@patternfly/react-core/dist/styles/base.css`** —— 它会覆盖 antd 的
+   按钮/表单/表格，整个后台观感会崩。只引 `react-log-viewer/dist/css/log-viewer.css`。
+2. **不引 base.css 就要自己补样式**：`pf-m-match` 没背景色（等于没高亮）、
+   搜索框只有 18px 高、`__icon` 与输入框都定位在 left:0（放大镜压住占位文字）、
+   导航按钮 `align-items: baseline`（图标贴底）。这些覆盖都写在 `LogViewerBox` 的
+   `OVERRIDE_CSS` 里，改动时一次改完，别在业务页里散着写。
+3. **弹窗要有全屏**：标题栏放展开/收起按钮，全屏时宽度 98%、日志区高度
+   `calc(100vh - 2xx px)`。
+
+新增一个日志视图时照这个顺序接：`<Modal>` 标题带全屏 → 工具条放「刷新 / 跟随最新」→
+`<LogViewerBox>` 渲染 → 跟随时用 `appendLogDedup` 追加。
+
 ## ⚠️ 已知限制
 
 - **无自动化测试**，回归靠手工。
