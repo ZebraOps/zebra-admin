@@ -78,10 +78,26 @@ const OVERRIDE_CSS = `
 }
 .zb-log-viewer .pf-v6-c-text-input-group__icon {
   color: #8a8a8a !important;
+  align-self: center !important;
+  height: 16px !important;
+  line-height: 16px !important;
+  /* PF 默认绝对定位 left:0，输入框 padding-left 也是 0 → 放大镜压住占位文字。
+     干脆保持绝对定位，但垂直居中、右侧留出文字缩进，两边都不打架。 */
+  position: absolute !important;
+  left: 9px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
   display: flex !important;
   align-items: center !important;
+  margin: 0 !important;
 }
-.zb-log-viewer .pf-v6-c-text-input-group__text { flex: 1; display: flex; }
+.zb-log-viewer .pf-v6-c-text-input-group__text {
+  flex: 1;
+  display: flex !important;
+  align-items: center !important;
+  min-width: 0;
+}
+.zb-log-viewer .pf-v6-c-text-input-group__icon svg { display: block !important; }
 .zb-log-viewer .pf-v6-c-text-input-group__text-input {
   background: transparent !important;
   border: 0 !important;
@@ -91,6 +107,7 @@ const OVERRIDE_CSS = `
   font-size: 12px !important;
   height: 26px !important;
   width: 100%;
+  padding-left: 26px !important;
 }
 .zb-log-viewer .pf-v6-c-text-input-group__text-input::placeholder { color: #6b7280 !important; }
 
