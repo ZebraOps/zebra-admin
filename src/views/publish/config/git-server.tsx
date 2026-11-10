@@ -159,7 +159,25 @@ export default function PublishConfigGitServer() {
           loading={syncingId === row.id}
           disabled={row.platform !== 'gitlab'}
           title={row.platform === 'gitlab' ? '把这个站点下的项目同步到项目列表' : '仅 GitLab 支持同步'}
-          onClick={() => void handleSync(row)}
+          onClick={() => {
+            // 同步会往「项目管理 → 项目列表」写数据（新建/更新），属于有副作用的操作，
+            // 加一次确认，并说清楚它不会删任何东西
+            Modal.confirm({
+              title: `从「${row.name}」同步仓库？`,
+              content: (
+                <div style={{ lineHeight: 1.8 }}>
+                  将读取该站点的仓库列表，<b>新建</b>尚未导入的项目、<b>更新</b>已存在项目的地址与分支信息。
+                  <br />
+                  不会删除任何已有项目。
+                </div>
+              ),
+              okText: '开始同步',
+              cancelText: '取消',
+              onOk: async () => {
+                await handleSync(row);
+              },
+            });
+          }}
         >同步仓库</Button>,
         <Button
           key="edit" type="link" size="small" icon={<EditOutlined />}
