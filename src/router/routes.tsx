@@ -37,6 +37,7 @@ const PublishConfigRegistry = lazy(() => import('@/views/publish/config/registry
 const PublishConfigVendor = lazy(() => import('@/views/publish/config/vendor'));
 const PublishConfigLanguage = lazy(() => import('@/views/publish/config/language'));
 const PublishConfigGitServer = lazy(() => import('@/views/publish/config/git-server'));
+const InfraAudit = lazy(() => import('@/views/publish/container/audit'));
 const PublishContainerK8s = lazy(() => import('@/views/publish/container/k8s'));
 const PublishContainerLinux = lazy(() => import('@/views/publish/container/linux'));
 
@@ -92,6 +93,7 @@ const routeConfig: RouteObject[] = [
       { path: '/infra/vendor', element: <RouteOutlet><PublishConfigVendor /></RouteOutlet> },
       { path: '/infra/language', element: <RouteOutlet><PublishConfigLanguage /></RouteOutlet> },
       { path: '/infra/git', element: <RouteOutlet><PublishConfigGitServer /></RouteOutlet> },
+      { path: '/infra/audit', element: <RouteOutlet><InfraAudit /></RouteOutlet> },
       { path: '/infra/k8s', element: <RouteOutlet><PublishContainerK8s /></RouteOutlet> },
       { path: '/infra/linux', element: <RouteOutlet><PublishContainerLinux /></RouteOutlet> },
       // 旧地址保留重定向：菜单从发布中心挪到基础设施后，书签/外链不至于 404

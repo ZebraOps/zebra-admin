@@ -99,6 +99,7 @@ const enUS = {
     publish: 'CI/CD',
     infra: 'Infrastructure',
     infra_git: 'Code Repositories',
+    infra_audit: 'Audit Logs',
     infra_registry: 'Image Registries',
     infra_vendor: 'Cloud Providers',
     infra_k8s: 'Clusters',
