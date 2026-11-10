@@ -4,6 +4,7 @@ import { Button, Tag, message, Drawer, Tooltip, Space, Modal, Input, Popconfirm,
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
+import { usePermission } from '@/hooks/usePermission';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined,
   ApiOutlined, ContainerOutlined, ReloadOutlined, CodeOutlined, DashboardOutlined, ThunderboltOutlined, PlayCircleOutlined, PauseCircleOutlined,
@@ -21,6 +22,7 @@ import LogViewerBox from '@/components/LogViewerBox';
 import { appendLogDedup } from '@/utils/logAppend';
 
 export default function PublishContainerLinux() {
+  const { hasComp } = usePermission();
   const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
@@ -329,9 +331,9 @@ export default function PublishContainerLinux() {
           can['batch.command'] ? (
             <Button key="batch" icon={<ThunderboltOutlined />} onClick={() => setBatchOpen(true)}>批量执行</Button>
           ) : null,
-          <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setAuthType('password'); setModalOpen(true); }}>
+          hasComp('infra_linux_add') ? <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setAuthType('password'); setModalOpen(true); }}>
             {t('common.add', { defaultValue: '新增' })}
-          </Button>
+          </Button> : null
         ]}
         search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />

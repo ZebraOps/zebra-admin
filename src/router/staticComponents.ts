@@ -61,6 +61,38 @@ export const staticComponents: StaticComponent[] = [
   { component_name: 'gateway_whitelist_add', comp_desc: '网关-新增白名单', group_name: '网关管理' },
   { component_name: 'gateway_whitelist_delete', comp_desc: '网关-删除白名单', group_name: '网关管理' },
 
+  // 基础设施（代码仓库 / 镜像仓库 / 云服务商 / 集群 / 节点 / 开发语言）
+  { component_name: 'infra_git_add', comp_desc: '基础设施-新增代码仓库', group_name: '基础设施' },
+  { component_name: 'infra_git_edit', comp_desc: '基础设施-编辑代码仓库', group_name: '基础设施' },
+  { component_name: 'infra_git_delete', comp_desc: '基础设施-删除代码仓库', group_name: '基础设施' },
+  { component_name: 'infra_git_test', comp_desc: '基础设施-测试代码仓库连接', group_name: '基础设施' },
+  { component_name: 'infra_git_sync', comp_desc: '基础设施-同步代码仓库', group_name: '基础设施' },
+
+  { component_name: 'infra_registry_add', comp_desc: '基础设施-新增镜像仓库', group_name: '基础设施' },
+  { component_name: 'infra_registry_edit', comp_desc: '基础设施-编辑镜像仓库', group_name: '基础设施' },
+  { component_name: 'infra_registry_delete', comp_desc: '基础设施-删除镜像仓库', group_name: '基础设施' },
+  { component_name: 'infra_registry_test', comp_desc: '基础设施-测试镜像仓库连接', group_name: '基础设施' },
+
+  { component_name: 'infra_vendor_add', comp_desc: '基础设施-新增云服务商', group_name: '基础设施' },
+  { component_name: 'infra_vendor_edit', comp_desc: '基础设施-编辑云服务商', group_name: '基础设施' },
+  { component_name: 'infra_vendor_delete', comp_desc: '基础设施-删除云服务商', group_name: '基础设施' },
+
+  { component_name: 'infra_k8s_add', comp_desc: '基础设施-新增集群', group_name: '基础设施' },
+  { component_name: 'infra_k8s_edit', comp_desc: '基础设施-编辑集群', group_name: '基础设施' },
+  { component_name: 'infra_k8s_delete', comp_desc: '基础设施-删除集群', group_name: '基础设施' },
+  { component_name: 'infra_k8s_test', comp_desc: '基础设施-测试集群连接', group_name: '基础设施' },
+
+  { component_name: 'infra_linux_add', comp_desc: '基础设施-新增节点', group_name: '基础设施' },
+  { component_name: 'infra_linux_edit', comp_desc: '基础设施-编辑节点', group_name: '基础设施' },
+  { component_name: 'infra_linux_delete', comp_desc: '基础设施-删除节点', group_name: '基础设施' },
+  { component_name: 'infra_linux_test', comp_desc: '基础设施-测试节点连接', group_name: '基础设施' },
+  { component_name: 'infra_linux_metrics', comp_desc: '基础设施-查看主机指标', group_name: '基础设施' },
+  { component_name: 'infra_linux_batch', comp_desc: '基础设施-批量执行命令', group_name: '基础设施' },
+
+  { component_name: 'infra_language_add', comp_desc: '基础设施-新增开发语言', group_name: '基础设施' },
+  { component_name: 'infra_language_edit', comp_desc: '基础设施-编辑开发语言', group_name: '基础设施' },
+  { component_name: 'infra_language_delete', comp_desc: '基础设施-删除开发语言', group_name: '基础设施' },
+
   // 发布管理（示例）
   { component_name: 'publish_app_add', comp_desc: '发布-新增应用', group_name: '发布管理' },
   { component_name: 'publish_app_edit', comp_desc: '发布-编辑应用', group_name: '发布管理' },
