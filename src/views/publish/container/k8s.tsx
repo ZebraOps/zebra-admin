@@ -8,8 +8,8 @@ import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
 import {
-  PlusOutlined, EditOutlined, DeleteOutlined,
-  ApiOutlined, ContainerOutlined, ReloadOutlined,
+  PlusOutlined, EditOutlined, DeleteOutlined, ContainerOutlined,
+  ApiOutlined, ReloadOutlined, ClusterOutlined, WarningOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/k8s-cluster';
@@ -17,6 +17,7 @@ import type { K8sCluster, PodInfo } from '@/service/api/publish/k8s-cluster';
 import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 import ProTableTitle from '../../../components/ProTableTitle';
 import WorkloadDrawer from './WorkloadDrawer';
+import { ClusterNodesDrawer, ClusterEventsDrawer } from './ClusterInfraDrawers';
 
 export default function PublishContainerK8s() {
   const [pageSize] = usePageSize();
@@ -31,6 +32,8 @@ export default function PublishContainerK8s() {
   const [podDrawerOpen, setPodDrawerOpen] = useState(false);
   // 工作负载工作台（P0）：第一屏看「服务」而不是 Pod
   const [workloadOpen, setWorkloadOpen] = useState(false);
+  const [nodesOpen, setNodesOpen] = useState(false);
+  const [eventsOpen, setEventsOpen] = useState(false);
   const [workloadCluster, setWorkloadCluster] = useState<K8sCluster | null>(null);
   const [podCluster, setPodCluster] = useState<K8sCluster | null>(null);
   const [pods, setPods] = useState<PodInfo[]>([]);
@@ -103,6 +106,14 @@ export default function PublishContainerK8s() {
           key="workloads" type="link" size="small" icon={<ContainerOutlined />}
           onClick={() => { setWorkloadCluster(row); setWorkloadOpen(true); }}
         >工作负载</Button>,
+        <Button
+          key="nodes" type="link" size="small" icon={<ClusterOutlined />}
+          onClick={() => { setWorkloadCluster(row); setNodesOpen(true); }}
+        >节点</Button>,
+        <Button
+          key="events" type="link" size="small" icon={<WarningOutlined />}
+          onClick={() => { setWorkloadCluster(row); setEventsOpen(true); }}
+        >事件</Button>,
         <Button
           key="edit" type="link" size="small" icon={<EditOutlined />}
           onClick={() => { setEditRecord(row); setModalOpen(true); }}
@@ -273,6 +284,18 @@ export default function PublishContainerK8s() {
         open={workloadOpen}
         cluster={workloadCluster}
         onClose={() => setWorkloadOpen(false)}
+      />
+
+      <ClusterNodesDrawer
+        open={nodesOpen}
+        cluster={workloadCluster}
+        onClose={() => setNodesOpen(false)}
+      />
+
+      <ClusterEventsDrawer
+        open={eventsOpen}
+        cluster={workloadCluster}
+        onClose={() => setEventsOpen(false)}
       />
     </>
   );

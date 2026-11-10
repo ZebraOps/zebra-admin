@@ -218,3 +218,49 @@ export const uploadToPod = (
 /** 命名空间列表（下拉用） */
 export const listNamespaces = (clusterId: number) =>
   http.get<string[]>(`/cicd/api/k8s/clusters/${clusterId}/namespaces`);
+
+/** 集群节点视图 */
+export interface ClusterNode {
+  name: string;
+  status: string;
+  roles: string[];
+  version: string;
+  internal_ip: string;
+  cpu_capacity_milli: number;
+  mem_capacity_bytes: number;
+  cpu_allocated_milli: number;
+  mem_allocated_bytes: number;
+  pod_count: number;
+  pod_capacity: number;
+  cpu_usage_milli?: number | null;
+  mem_usage_bytes?: number | null;
+  age: string;
+  unschedulable: boolean;
+  taints?: string;
+}
+
+export const listClusterNodes = (clusterId: number) =>
+  http.get<ClusterNode[]>(`/cicd/api/k8s/clusters/${clusterId}/nodes`);
+
+/** 集群事件 */
+export interface ClusterEvent {
+  type: string;
+  reason: string;
+  message: string;
+  object: string;
+  namespace: string;
+  count: number;
+  last_seen: string;
+  age: string;
+}
+
+export const listClusterEvents = (
+  clusterId: number,
+  opts?: { namespace?: string; workload?: string; type?: string; limit?: number }
+) =>
+  http.get<ClusterEvent[]>(`/cicd/api/k8s/clusters/${clusterId}/events`, {
+    namespace: opts?.namespace,
+    workload: opts?.workload,
+    type: opts?.type,
+    limit: opts?.limit ?? 200,
+  });
