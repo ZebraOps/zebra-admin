@@ -106,6 +106,8 @@ export default function HomePage() {
   // 服务端按天聚合（前端只有一页数据，历史一多就不准）
   const [serverWeek, setServerWeek] = useState<statsApi.DailyStat[] | null>(null);
   const [myWeekTotal, setMyWeekTotal] = useState<number | null>(null);
+  // 项目 id → 应用名（研发视角展示「我发布过的应用」用）
+  const [appNames, setAppNames] = useState<Record<number, string>>({});
 
   useEffect(() => {
     localStorage.setItem('zb_home_view', view);
@@ -122,6 +124,17 @@ export default function HomePage() {
       if (!alive) return;
 
       if (appRes.status === 'fulfilled') setApps((appRes.value as any)?.total ?? 0);
+      // 应用名映射：取全量（最多 200），失败不影响页面
+      try {
+        const allApps = await appApi.fetchApplications({ page: 1, size: 200 });
+        const map: Record<number, string> = {};
+        for (const a of ((allApps as any)?.records ?? [])) {
+          map[a.id] = a.c_name || a.e_name || `应用 ${a.id}`;
+        }
+        if (alive) setAppNames(map);
+      } catch {
+        /* 拿不到就显示项目 id */
+      }
       const list: Task[] = taskRes.status === 'fulfilled' ? (((taskRes.value as any)?.records ?? []) as Task[]) : [];
       setTasks(list);
 
@@ -201,6 +214,24 @@ export default function HomePage() {
   });
   }, [tasks, serverWeek]);
   const maxWeek = Math.max(...week.map((w) => w.total), 1);
+
+  // 我发布过的应用：按 project_id 归并我的任务，取最近一次状态
+  const myApps = useMemo(() => {
+    const map = new Map<number, { pid: number; lastStatus?: string; lastAt?: string; failed: number; total: number }>();
+    for (const t of myTasks) {
+      const pid = (t as any).project_id as number;
+      if (!pid) continue;
+      const cur = map.get(pid) || { pid, failed: 0, total: 0 };
+      cur.total += 1;
+      if (t.status === 'FAILED') cur.failed += 1;
+      if (!cur.lastAt || (t.created_at && t.created_at > cur.lastAt)) {
+        cur.lastAt = t.created_at;
+        cur.lastStatus = t.status;
+      }
+      map.set(pid, cur);
+    }
+    return Array.from(map.values()).sort((a, b) => (b.lastAt || '').localeCompare(a.lastAt || ''));
+  }, [myTasks]);
 
   if (noPermission) {
     return (
@@ -294,6 +325,29 @@ export default function HomePage() {
               </Section>
             </Col>
           </Row>
+
+          <Section title="我发布过的应用" en="MY APPLICATIONS">
+            {loading ? <Skeleton active paragraph={{ rows: 2 }} /> : myApps.length ? (
+              myApps.slice(0, 8).map((a) => (
+                <div key={a.pid} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: '1px solid var(--zb-border)' }}>
+                  {statusIcon(a.lastStatus)}
+                  <span style={{ fontSize: 13, fontWeight: 500, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {appNames[a.pid] || `项目 ${a.pid}`}
+                  </span>
+                  {statusTag(a.lastStatus)}
+                  <span style={{ fontSize: 12, color: a.failed ? '#ef4444' : 'var(--zb-text-3)' }}>
+                    {a.total} 次 · 失败 {a.failed}
+                  </span>
+                  <span style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>
+                    {a.lastAt ? dayjs(a.lastAt).format('MM-DD HH:mm') : ''}
+                  </span>
+                </div>
+              ))
+            ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有你发起过的发布" />}
+            <div style={{ marginTop: 8, fontSize: 12, color: 'var(--zb-text-3)' }}>
+              这里是「最近一次发布状态」，不是线上运行时状态（运行时请看集群工作负载）。
+            </div>
+          </Section>
 
           <Section title="我的最近发布" en="MY RECENT DEPLOYS">
             {loading ? <Skeleton active paragraph={{ rows: 3 }} /> : myTasks.length ? (
