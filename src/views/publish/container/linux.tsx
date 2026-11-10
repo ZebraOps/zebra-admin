@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {ProTable, ModalForm, ProFormText, ProFormDigit, ProFormSelect, ProFormTextArea, ProFormSwitch, type ActionType, type ProColumns, ProFormDependency, ProForm} from '@ant-design/pro-components';
-import { Button, Tag, message, Drawer, Tooltip, Space, Modal, Input, Popconfirm } from 'antd';
+import { Button, Tag, message, Drawer, Tooltip, Space, Modal, Input, Popconfirm, Switch } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
@@ -51,6 +51,9 @@ export default function PublishContainerLinux() {
   const [logTitle, setLogTitle] = useState('');
   const [logText, setLogText] = useState('');
   const [logLoading, setLogLoading] = useState(false);
+  const [logFollow, setLogFollow] = useState(false);
+  const logSinceRef = useRef<number>(0);
+  const logHostRef = useRef<{ host: LinuxMachine; container: DockerContainer } | null>(null);
 
   const loadContainers = async (host: LinuxMachine) => {
     setContainersLoading(true);
@@ -70,6 +73,44 @@ export default function PublishContainerLinux() {
     setDrawerOpen(true);
     await loadContainers(row);
   };
+
+  // 打开/刷新/跟随都走它：首次 tail 500，之后按 since 只取增量
+  const loadContainerLogs = async (
+    host: LinuxMachine,
+    container: DockerContainer,
+    mode: 'init' | 'refresh' | 'follow'
+  ) => {
+    setLogLoading(mode !== 'follow');
+    try {
+      const res = await api.fetchContainerLogs(host.id, container.id, {
+        tail: 500,
+        since: mode === 'follow' ? logSinceRef.current : 0,
+      });
+      const content = (res as any)?.content || '';
+      if (mode === 'follow') {
+        if (content.trim()) setLogText((prev) => (prev ? `${prev}
+${content}` : content));
+      } else {
+        setLogText(content);
+      }
+      logSinceRef.current = (res as any)?.since || Math.floor(Date.now() / 1000);
+    } catch (e: any) {
+      if (mode !== 'follow') setLogText(`读取失败：${e?.message || '未知错误'}`);
+    } finally {
+      if (mode !== 'follow') setLogLoading(false);
+    }
+  };
+
+  // 跟随最新：只拉 since 之后的增量，避免每 2 秒重传整段日志
+  useEffect(() => {
+    if (!logOpen || !logFollow) return;
+    const timer = setInterval(() => {
+      const ctx = logHostRef.current;
+      if (ctx) void loadContainerLogs(ctx.host, ctx.container, 'follow');
+    }, 2000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [logOpen, logFollow]);
 
   const handleTestConnection = async (row: LinuxMachine) => {
     setTestingId(row.id);
@@ -218,15 +259,10 @@ export default function PublishContainerLinux() {
               if (!drawerHost) return;
               setLogTitle(`${drawerHost.name} / ${row.names?.join(',') || row.id}`);
               setLogOpen(true);
-              setLogLoading(true);
-              try {
-                const res = await api.fetchContainerLogs(drawerHost.id, row.id, 500);
-                setLogText((res as any)?.content || '');
-              } catch (e: any) {
-                setLogText(`读取失败：${e?.message || '未知错误'}`);
-              } finally {
-                setLogLoading(false);
-              }
+              setLogFollow(false);
+              logSinceRef.current = 0;
+              logHostRef.current = { host: drawerHost, container: row };
+              void loadContainerLogs(drawerHost, row, 'init');
             }}
           />
         </Tooltip>
@@ -401,6 +437,25 @@ export default function PublishContainerLinux() {
         footer={null}
         width={980}
       >
+        <Space style={{ marginBottom: 8 }}>
+          <Button
+            size="small"
+            icon={<ReloadOutlined />}
+            loading={logLoading}
+            onClick={() => {
+              const ctx = logHostRef.current;
+              if (ctx) void loadContainerLogs(ctx.host, ctx.container, 'refresh');
+            }}
+          >
+            刷新
+          </Button>
+          <Switch
+            size="small"
+            checked={logFollow}
+            onChange={(v) => setLogFollow(v)}
+          />
+          <span style={{ color: 'var(--zb-text-2)' }}>跟随最新（每 2 秒）</span>
+        </Space>
         <LogViewerBox text={logText} loading={logLoading} height={520} />
       </Modal>
     </>
