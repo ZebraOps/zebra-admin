@@ -47,3 +47,9 @@ export interface SyncFunctionResult {
 
 export const syncFunctions = (items: SyncFunctionItem[]) =>
   http.post<SyncFunctionResult>('/rbac/functions/sync', items);
+
+// ZebraCICD 的运行时路由清单（同步功能用，避免手写清单失真）
+export const fetchCicdRoutes = () =>
+  http.get<Array<{ func_name: string; uri: string; method_type: string; group_name: string }>>(
+    '/cicd/api/meta/routes'
+  );

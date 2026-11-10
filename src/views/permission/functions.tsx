@@ -35,12 +35,29 @@ export default function PermissionFunctions() {
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
 
   const handleSync = async () => {
-    const items: SyncFunctionItem[] = staticFunctions.map(f => ({
+    // 先问 ZebraCICD 要运行时路由清单（唯一真相），拿不到再退回手写的 staticFunctions。
+    // 这样新增接口不用改前端、也不怕忘了改——漏掉的新接口对普通用户是默认拒绝的，会「凭空坏掉」。
+    let items: SyncFunctionItem[] = [];
+    try {
+      const live = await api.fetchCicdRoutes();
+      if (Array.isArray(live) && live.length) items = live;
+    } catch {
+      // 静默回退
+    }
+    if (!items.length) {
+      items = staticFunctions.map(f => ({
+        func_name: f.func_name,
+        uri: f.uri,
+        method_type: f.method_type,
+        group_name: f.group_name,
+      }));
+    }
+    items = [...items, ...staticFunctions.map(f => ({
       func_name: f.func_name,
       uri: f.uri,
       method_type: f.method_type,
       group_name: f.group_name,
-    }));
+    }))];
     setSyncLoading(true);
     try {
       const res = await api.syncFunctions(items);
