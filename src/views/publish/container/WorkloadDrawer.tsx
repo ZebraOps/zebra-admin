@@ -14,6 +14,7 @@ import LogViewerBox from '@/components/LogViewerBox';
 import { appendLogDedup } from '@/utils/logAppend';
 import { useXiaomaStore } from '@/store/xiaoma';
 import useCapabilities from '@/hooks/useCapabilities';
+import { usePermission } from '@/hooks/usePermission';
 import { isHandledError } from '@/service/request';
 
 const STATUS_COLOR: Record<string, string> = { Healthy: 'success', Degraded: 'warning', Down: 'error' };
@@ -49,6 +50,7 @@ function PodsPanel({
   onDiagnose: (pod: WorkloadPod) => void;
 }) {
   const can = useCapabilities();
+  const { hasComp } = usePermission();
   const [pods, setPods] = useState<WorkloadPod[]>([]);
   const [loading, setLoading] = useState(false);
   const [keyword, setKeyword] = useState('');
@@ -133,18 +135,22 @@ function PodsPanel({
       fixed: 'right',
       render: (_, row) => (
         <Space size={0}>
-          <Tooltip title="查看日志">
-            <Button type="link" size="small" icon={<FileTextOutlined />} onClick={() => onLogs(row)} />
-          </Tooltip>
-          <Tooltip title="查看事件">
-            <Button type="link" size="small" icon={<BellOutlined />} onClick={() => onEvents(row)} />
-          </Tooltip>
-          {can['pod.terminal'] && (
+          {hasComp('infra_k8s_pod_logs') && (
+            <Tooltip title="查看日志">
+              <Button type="link" size="small" icon={<FileTextOutlined />} onClick={() => onLogs(row)} />
+            </Tooltip>
+          )}
+          {hasComp('infra_k8s_pod_events') && (
+            <Tooltip title="查看事件">
+              <Button type="link" size="small" icon={<BellOutlined />} onClick={() => onEvents(row)} />
+            </Tooltip>
+          )}
+          {hasComp('infra_k8s_pod_terminal') && can['pod.terminal'] && (
             <Tooltip title="进入容器终端">
               <Button type="link" size="small" icon={<CodeOutlined />} onClick={() => onTerminal(row)} />
             </Tooltip>
           )}
-          {can['pod.diagnostics'] && (
+          {hasComp('infra_k8s_pod_diagnose') && can['pod.diagnostics'] && (
             <Tooltip title="让小马诊断这个 Pod">
               <Button type="link" size="small" icon={<RobotOutlined />} onClick={() => onDiagnose(row)} />
             </Tooltip>
@@ -202,6 +208,7 @@ interface Props {
 
 export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
   const can = useCapabilities();
+  const { hasComp } = usePermission();
   const [namespace, setNamespace] = useState('default');
   const [namespaces, setNamespaces] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -379,7 +386,7 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
       title: '操作', key: 'actions', width: 110, fixed: 'right',
       render: (_, row) => (
         <Space size={0}>
-          {can['workload.restart'] && (
+          {hasComp('infra_k8s_workload_restart') && can['workload.restart'] && (
           <Tooltip title="滚动重启（会重建 Pod，滚动进行不断服）">
             <Button
               type="link" size="small" icon={<PoweroffOutlined />}
@@ -402,7 +409,8 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
             />
           </Tooltip>
           )}
-          <Tooltip title="让小马诊断这个服务">
+          {hasComp('infra_k8s_pod_diagnose') && (
+            <Tooltip title="让小马诊断这个服务">
             <Button
               type="link" size="small" icon={<RobotOutlined />}
               onClick={() =>
@@ -417,6 +425,7 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
               }
             />
           </Tooltip>
+          )}
         </Space>
       ),
     },

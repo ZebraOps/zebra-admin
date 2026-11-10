@@ -93,6 +93,16 @@ export const staticComponents: StaticComponent[] = [
   { component_name: 'infra_language_edit', comp_desc: '基础设施-编辑开发语言', group_name: '基础设施' },
   { component_name: 'infra_language_delete', comp_desc: '基础设施-删除开发语言', group_name: '基础设施' },
 
+  // 基础设施-集群工作负载（WorkloadDrawer 里的按钮）
+  { component_name: 'infra_k8s_pod_logs', comp_desc: '集群-查看 Pod 日志', group_name: '基础设施' },
+  { component_name: 'infra_k8s_pod_events', comp_desc: '集群-查看 Pod 事件', group_name: '基础设施' },
+  { component_name: 'infra_k8s_pod_terminal', comp_desc: '集群-进入 Pod 终端', group_name: '基础设施' },
+  { component_name: 'infra_k8s_pod_diagnose', comp_desc: '集群-小马诊断', group_name: '基础设施' },
+  { component_name: 'infra_k8s_workload_restart', comp_desc: '集群-重启工作负载', group_name: '基础设施' },
+  { component_name: 'infra_k8s_workload_view', comp_desc: '集群-查看工作负载', group_name: '基础设施' },
+  { component_name: 'infra_k8s_node_view', comp_desc: '集群-查看节点', group_name: '基础设施' },
+  { component_name: 'infra_k8s_event_view', comp_desc: '集群-查看集群事件', group_name: '基础设施' },
+
   // 发布管理（示例）
   { component_name: 'publish_app_add', comp_desc: '发布-新增应用', group_name: '发布管理' },
   { component_name: 'publish_app_edit', comp_desc: '发布-编辑应用', group_name: '发布管理' },
