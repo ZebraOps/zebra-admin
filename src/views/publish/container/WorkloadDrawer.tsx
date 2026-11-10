@@ -13,6 +13,7 @@ import PodTerminal from './PodTerminal';
 import LogViewerBox from '@/components/LogViewerBox';
 import { appendLogDedup } from '@/utils/logAppend';
 import { useXiaomaStore } from '@/store/xiaoma';
+import useCapabilities from '@/hooks/useCapabilities';
 import { isHandledError } from '@/service/request';
 
 const STATUS_COLOR: Record<string, string> = { Healthy: 'success', Degraded: 'warning', Down: 'error' };
@@ -47,6 +48,7 @@ function PodsPanel({
   onTerminal: (pod: WorkloadPod) => void;
   onDiagnose: (pod: WorkloadPod) => void;
 }) {
+  const can = useCapabilities();
   const [pods, setPods] = useState<WorkloadPod[]>([]);
   const [loading, setLoading] = useState(false);
   const [keyword, setKeyword] = useState('');
@@ -137,12 +139,16 @@ function PodsPanel({
           <Tooltip title="查看事件">
             <Button type="link" size="small" icon={<BellOutlined />} onClick={() => onEvents(row)} />
           </Tooltip>
-          <Tooltip title="进入容器终端">
-            <Button type="link" size="small" icon={<CodeOutlined />} onClick={() => onTerminal(row)} />
-          </Tooltip>
-          <Tooltip title="让小马诊断这个 Pod">
-            <Button type="link" size="small" icon={<RobotOutlined />} onClick={() => onDiagnose(row)} />
-          </Tooltip>
+          {can['pod.terminal'] && (
+            <Tooltip title="进入容器终端">
+              <Button type="link" size="small" icon={<CodeOutlined />} onClick={() => onTerminal(row)} />
+            </Tooltip>
+          )}
+          {can['pod.diagnostics'] && (
+            <Tooltip title="让小马诊断这个 Pod">
+              <Button type="link" size="small" icon={<RobotOutlined />} onClick={() => onDiagnose(row)} />
+            </Tooltip>
+          )}
         </Space>
       ),
     },
@@ -195,6 +201,7 @@ interface Props {
 }
 
 export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
+  const can = useCapabilities();
   const [namespace, setNamespace] = useState('default');
   const [namespaces, setNamespaces] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -372,6 +379,7 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
       title: '操作', key: 'actions', width: 110, fixed: 'right',
       render: (_, row) => (
         <Space size={0}>
+          {can['workload.restart'] && (
           <Tooltip title="滚动重启（会重建 Pod，滚动进行不断服）">
             <Button
               type="link" size="small" icon={<PoweroffOutlined />}
@@ -393,6 +401,7 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
               }}
             />
           </Tooltip>
+          )}
           <Tooltip title="让小马诊断这个服务">
             <Button
               type="link" size="small" icon={<RobotOutlined />}

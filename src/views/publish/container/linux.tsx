@@ -16,6 +16,7 @@ import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 import ProTableTitle from '../../../components/ProTableTitle';
 import NodeTerminal from './NodeTerminal';
 import { HostMetricsDrawer, BatchCommandModal } from './HostInfra';
+import useCapabilities from '@/hooks/useCapabilities';
 import LogViewerBox from '@/components/LogViewerBox';
 import { appendLogDedup } from '@/utils/logAppend';
 
@@ -30,6 +31,7 @@ export default function PublishContainerLinux() {
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
 
   // 容器抽屉状态
+  const can = useCapabilities();
   const [metricsOpen, setMetricsOpen] = useState(false);
   const [metricsMachine, setMetricsMachine] = useState<LinuxMachine | null>(null);
   const [batchOpen, setBatchOpen] = useState(false);
@@ -189,6 +191,7 @@ export default function PublishContainerLinux() {
             onClick={() => { setMetricsMachine(row); setMetricsOpen(true); }}
           >监控</Button>
         </Tooltip>,
+        can['node.terminal'] ? (
         <Tooltip title="SSH 交互终端">
           <Button
             key="terminal" type="link" size="small" icon={<CodeOutlined />}
@@ -200,7 +203,8 @@ export default function PublishContainerLinux() {
               setTermOpen(true);
             }}
           />
-        </Tooltip>,
+        </Tooltip>
+        ) : null,
         <Button
           key="edit" type="link" size="small" icon={<EditOutlined />}
           onClick={() => { setEditRecord(row); setAuthType(row.auth_type || 'password'); setModalOpen(true); }}
@@ -240,7 +244,9 @@ export default function PublishContainerLinux() {
     {
       title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 260,
       render: (_, row) => [
-        <ContainerActionButtons host={drawerHost} container={row} onDone={() => { if (drawerHost) void loadContainers(drawerHost); }} />,
+        can['container.action']
+          ? <ContainerActionButtons host={drawerHost} container={row} onDone={() => { if (drawerHost) void loadContainers(drawerHost); }} />
+          : null,
         <Button
           key="exec" type="link" size="small" icon={<CodeOutlined />}
           onClick={() => {
@@ -251,7 +257,8 @@ export default function PublishContainerLinux() {
             }
           }}
         >执行</Button>,
-        <Tooltip title="进入容器终端">
+        can['container.terminal'] ? (
+<Tooltip title="进入容器终端">
           <Button
             key="cterm" type="link" size="small" icon={<DesktopOutlined />}
             onClick={() => {
@@ -263,7 +270,8 @@ export default function PublishContainerLinux() {
               setTermOpen(true);
             }}
           />
-        </Tooltip>,
+        </Tooltip>
+) : null,
         <Tooltip title="查看容器日志">
           <Button
             key="clog" type="link" size="small" icon={<FileTextOutlined />}
@@ -317,7 +325,9 @@ export default function PublishContainerLinux() {
         }}
         headerTitle={<ProTableTitle en="Linux Hosts">{t('route.publish_container_linux', { defaultValue: '节点管理' })}</ProTableTitle>}
         toolBarRender={() => [
-          <Button key="batch" icon={<ThunderboltOutlined />} onClick={() => setBatchOpen(true)}>批量执行</Button>,
+          can['batch.command'] ? (
+            <Button key="batch" icon={<ThunderboltOutlined />} onClick={() => setBatchOpen(true)}>批量执行</Button>
+          ) : null,
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setAuthType('password'); setModalOpen(true); }}>
             {t('common.add', { defaultValue: '新增' })}
           </Button>
