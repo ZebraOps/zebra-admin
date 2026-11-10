@@ -6,6 +6,7 @@ import { useAppStore } from '@/store/app';
 import { useRouteStore } from '@/store/route';
 import type { MenuNode } from '@/store/route';
 import { staticMenus } from '@/router/menus';
+import { useAuthStore } from '@/store/auth';
 
 type MenuItem = Required<MenuProps>['items'][number];
 
@@ -42,11 +43,13 @@ export default function GlobalSider() {
   const collapsed = !isMobile && siderCollapsed;
   const { menus: dynamicMenus } = useRouteStore();
 
-  // 后端菜单表目前只有 4 条扁平记录（用户/角色/权限管理，无子级、无图标），
-  // 直接用它会把导航退化成 4 个没有图标也没路由的条目。
-  // 判定标准：动态菜单必须至少有一个分组带子级，否则用本地静态菜单树。
+  // 静态菜单只给「超级管理员」兜底：后端菜单表目前只有 4 条扁平记录，
+  // 直接用它会把导航退化成 4 个没图标没路由的条目。
+  // 但普通用户绝不能走这个兜底 —— 之前就是这里无条件 fallback，
+  // 导致没有任何角色的新用户也能看到全部菜单，点进去才 403。
+  const menusAll = useAuthStore((s) => s.userInfo?.menus?.all) ?? false;
   const dynamicHasTree = dynamicMenus.some((m) => (m.children?.length ?? 0) > 0);
-  const menus = dynamicHasTree ? dynamicMenus : staticMenus;
+  const menus = menusAll || dynamicHasTree ? (menusAll ? staticMenus : dynamicMenus) : dynamicMenus;
   // 选中项/跳转地址都从菜单树里按 path 反查。
   // 原来用 pathToMenuKey 把 /infra/git 拼成 'infra_git'，而菜单 key 是 publish_config_git，
   // 对不上 → 菜单不高亮；点击时再反拼成 /publish/config/git，靠重定向兜底。
