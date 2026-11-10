@@ -15,6 +15,7 @@ import type { LinuxMachine, DockerContainer } from '@/service/api/publish/linux-
 import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 import ProTableTitle from '../../../components/ProTableTitle';
 import NodeTerminal from './NodeTerminal';
+import LogViewerBox from '@/components/LogViewerBox';
 
 export default function PublishContainerLinux() {
   const [pageSize] = usePageSize();
@@ -400,14 +401,7 @@ export default function PublishContainerLinux() {
         footer={null}
         width={980}
       >
-        <pre
-          style={{
-            background: 'var(--zb-surface2)', padding: 12, borderRadius: 4,
-            maxHeight: 520, overflow: 'auto', fontSize: 12, lineHeight: 1.6, margin: 0,
-          }}
-        >
-          {logLoading ? '加载中…' : logText || '（空）'}
-        </pre>
+        <LogViewerBox text={logText} loading={logLoading} height={520} />
       </Modal>
     </>
   );

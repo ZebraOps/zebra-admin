@@ -15,6 +15,7 @@ import type { ColumnsType } from 'antd/es/table';
 import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, WorkloadPod, WorkloadSummary } from '@/service/api/publish/k8s-cluster';
 import PodTerminal from './PodTerminal';
+import LogViewerBox from '@/components/LogViewerBox';
 import { useXiaomaStore } from '@/store/xiaoma';
 import { isHandledError } from '@/service/request';
 
@@ -460,20 +461,11 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
             刷新
           </Button>
         </Space>
-        <pre
-          style={{
-            background: 'var(--zb-surface2)',
-            padding: 12,
-            borderRadius: 4,
-            maxHeight: logFull ? 'calc(100vh - 240px)' : 520,
-            overflow: 'auto',
-            fontSize: 12,
-            lineHeight: 1.6,
-            margin: 0,
-          }}
-        >
-          {logLoading ? '加载中…' : logText || '（空）'}
-        </pre>
+        <LogViewerBox
+          text={logText}
+          loading={logLoading}
+          height={logFull ? 'calc(100vh - 250px)' : 520}
+        />
       </Modal>
 
       <PodTerminal
