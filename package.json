@@ -9,7 +9,9 @@
     "build:test": "vite build --mode test",
     "preview": "vite preview --port 9725",
     "lint": "eslint . --fix",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check:comp": "python scripts/check-components.py",
+    "check:comp:strict": "python scripts/check-components.py --strict"
   },
   "dependencies": {
     "@ant-design/icons": "^5.6.1",

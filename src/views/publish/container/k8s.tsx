@@ -104,15 +104,15 @@ export default function PublishContainerK8s() {
             onClick={() => handleTestConnection(row)}
           >测试</Button>
         </Tooltip>,
-        <Button
+        hasComp('infra_k8s_workload_view') && <Button
           key="workloads" type="link" size="small" icon={<ContainerOutlined />}
           onClick={() => { setWorkloadCluster(row); setWorkloadOpen(true); }}
         >工作负载</Button>,
-        <Button
+        hasComp('infra_k8s_node_view') && <Button
           key="nodes" type="link" size="small" icon={<ClusterOutlined />}
           onClick={() => { setWorkloadCluster(row); setNodesOpen(true); }}
         >节点</Button>,
-        <Button
+        hasComp('infra_k8s_event_view') && <Button
           key="events" type="link" size="small" icon={<WarningOutlined />}
           onClick={() => { setWorkloadCluster(row); setEventsOpen(true); }}
         >事件</Button>,
