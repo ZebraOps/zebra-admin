@@ -10,6 +10,7 @@ import { PlusOutlined, EditOutlined, DeleteOutlined, ApiOutlined, SyncOutlined }
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import * as api from '@/service/api/publish/git-server';
+import { SUPPORTED_GIT_PLATFORMS } from '@/service/api/publish/git-server';
 import type { GitServer } from '@/service/api/publish/git-server';
 import { fmtTime } from '@/utils/time';
 import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
@@ -165,8 +166,10 @@ export default function PublishConfigGitServer() {
         <Button
           key="sync" type="link" size="small" icon={<SyncOutlined />}
           loading={syncingId === row.id}
-          disabled={row.platform !== 'gitlab'}
-          title={row.platform === 'gitlab' ? '把这个站点下的项目同步到项目列表' : '仅 GitLab 支持同步'}
+          disabled={!SUPPORTED_GIT_PLATFORMS.includes(row.platform)}
+          title={SUPPORTED_GIT_PLATFORMS.includes(row.platform)
+            ? '把这个站点下的项目同步到项目列表'
+            : '该平台暂不支持同步（支持 GitLab / GitHub / Gitee / Gitea）'}
           onClick={() => {
             // 同步会往「项目管理 → 项目列表」写数据（新建/更新），属于有副作用的操作，
             // 加一次确认，并说清楚它不会删任何东西

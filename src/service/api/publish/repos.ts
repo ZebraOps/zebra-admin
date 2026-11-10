@@ -14,6 +14,14 @@ export interface Repo {
   repo_deploy_type?: string;
   repo_build_path?: string;
   platform?: string;
+  /** 来源 Git 站点 id；0 = 手工新增（无来源） */
+  git_server_id?: number;
+  /** 来源站点显示名（列表接口补的，不在表里） */
+  git_server_name?: string;
+  /** 来源站点平台（gitlab/github/gitee/gitea），列表接口补的 */
+  git_server_platform?: string;
+  external_path?: string;
+  default_branch?: string;
   created_at?: string;
   updated_at?: string;
 }

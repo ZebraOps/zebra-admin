@@ -31,7 +31,7 @@ export default function GitProjectImport({ open, onClose, onImported }: Props) {
 
   // 列后端支持的站点（GitLab/GitHub/Gitee/Gitea）；早期这里只放了 GitLab，
   // 结果配好 GitHub 站点后，导入弹窗里根本选不到它
-  const SUPPORTED = ['gitlab', 'github', 'gitee', 'gitea'];
+  const SUPPORTED = api.SUPPORTED_GIT_PLATFORMS;
   useEffect(() => {
     if (!open) return;
     void api

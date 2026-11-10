@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ProTable, ModalForm, ProFormText, ProFormSelect, ProFormTreeSelect, ProFormDependency, ProForm,
   type ActionType, type ProColumns
@@ -31,6 +31,8 @@ export default function PublishRepos() {
   // 新增仓库：先选代码仓库 → 选项目 → 自动带出地址等字段（别再让人手敲）
   const formRef = useRef<any>(undefined);
   const [gitServers, setGitServers] = useState<import('@/service/api/publish/git-server').GitServer[]>([]);
+  // 「仓库来源」筛选用：要包含没配令牌的站点（例如公司内网 GitLab），否则历史项目筛不出来
+  const [allGitServers, setAllGitServers] = useState<import('@/service/api/publish/git-server').GitServer[]>([]);
   const [projectServerId, setProjectServerId] = useState<number | undefined>(undefined);
   const [projectOptions, setProjectOptions] = useState<{ label: string; value: string }[]>([]);
   const [projectLoading, setProjectLoading] = useState(false);
@@ -38,11 +40,25 @@ export default function PublishRepos() {
   useEffect(() => {
     void import('@/service/api/publish/git-server').then((m) =>
       m.fetchGitServers({}).then((res) => {
-        const list = (res?.records ?? []).filter((x) => x.has_token);
-        setGitServers(list);
-      }).catch(() => setGitServers([])),
+        const all = res?.records ?? [];
+        setAllGitServers(all);
+        // 新增表单只列有令牌的站点（没令牌挑不出项目）
+        setGitServers(all.filter((x) => x.has_token));
+      }).catch(() => { setAllGitServers([]); setGitServers([]); }),
     );
   }, []);
+
+  // 「仓库来源」下拉：全部站点 + 手工新增（git_server_id=0）
+  const sourceEnum = useMemo(() => {
+    const e: Record<string, { text: string }> = {};
+    allGitServers.forEach((g) => { if (g.id) e[String(g.id)] = { text: g.name }; });
+    e['0'] = { text: '手工新增' };
+    return e;
+  }, [allGitServers]);
+
+  const SERVER_PLATFORM_COLOR: Record<string, string> = {
+    gitlab: '#fc6d26', github: '#57606a', gitee: '#c71d23', gitea: '#609926',
+  };
 
   const loadProjects = (serverId?: number, search = '') => {
     if (!serverId) {
@@ -189,6 +205,19 @@ export default function PublishRepos() {
   const columns: ProColumns<Repo>[] = [
     { title: '中文名称', dataIndex: 'c_name', width: 150 },
     { title: '英文名称', dataIndex: 'e_name', width: 150 },
+    {
+      // 仓库来源：从哪个 Git 站点同步进来的（0 = 手工新增）
+      title: '仓库来源', dataIndex: 'git_server_id', width: 170,
+      valueType: 'select', valueEnum: sourceEnum,
+      render: (_, row) => {
+        if (!row.git_server_id) return <Tag>手工新增</Tag>;
+        const name = row.git_server_name
+          || allGitServers.find((g) => g.id === row.git_server_id)?.name
+          || `站点 #${row.git_server_id}`;
+        const color = SERVER_PLATFORM_COLOR[String(row.git_server_platform ?? '')];
+        return <Tag color={color} title={row.external_path || undefined}>{name}</Tag>;
+      },
+    },
     { title: '仓库地址', dataIndex: 'repo_url', ellipsis: true, search: false },
     {
       title: '部署平台', dataIndex: 'platform', width: 90, search: false,
@@ -307,6 +336,10 @@ export default function PublishRepos() {
             if (params.repo_language) query.language = params.repo_language;
             if (params.repo_manager) query.repo_manager = params.repo_manager;
             if (params.repo_department) query.repo_department = params.repo_department;
+            // git_server_id=0 是「手工新增」，是有效筛选值，不能当空值丢掉
+            if (params.git_server_id !== undefined && params.git_server_id !== null && params.git_server_id !== '') {
+              query.git_server_id = params.git_server_id;
+            }
             const res = await api.fetchRepos(query);
             return { data: (res as any)?.records ?? [], success: true, total: (res as any)?.total ?? 0 };
           } catch { return { data: [], success: false, total: 0 }; }

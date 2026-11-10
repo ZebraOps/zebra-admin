@@ -3,6 +3,10 @@ import http from '../../request';
 export type GitDeployType = 'local' | 'cloud';
 export type GitPlatform = 'gitlab' | 'github' | 'gitee' | 'gitea' | 'other';
 
+/** 后端 provider 真正实现了接口的四个平台：浏览项目 / 列分支 / 导入 / 整站同步都走同一套。
+ *  前端凡是按平台过滤或置灰的地方都用这个常量，别各自硬编码 'gitlab'。 */
+export const SUPPORTED_GIT_PLATFORMS: GitPlatform[] = ['gitlab', 'github', 'gitee', 'gitea'];
+
 export interface GitServer {
   id?: number;
   name: string;
