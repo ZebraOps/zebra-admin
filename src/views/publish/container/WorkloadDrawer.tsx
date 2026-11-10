@@ -436,6 +436,14 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
         <Space style={{ marginBottom: 12 }}>
           <Switch size="small" checked={logPrevious} onChange={(v) => logPod && openLogs(logPod, v)} />
           <span style={{ color: 'var(--zb-text-2)' }}>看上一次容器的日志（崩溃前那次）</span>
+          <Button
+            size="small"
+            icon={<ReloadOutlined />}
+            loading={logLoading}
+            onClick={() => logPod && openLogs(logPod, logPrevious)}
+          >
+            刷新
+          </Button>
         </Space>
         <pre
           style={{
