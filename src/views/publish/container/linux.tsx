@@ -456,7 +456,7 @@ ${content}` : content));
           />
           <span style={{ color: 'var(--zb-text-2)' }}>跟随最新（每 2 秒）</span>
         </Space>
-        <LogViewerBox text={logText} loading={logLoading} height={520} />
+        <LogViewerBox text={logText} loading={logLoading} height={520} autoScroll={logFollow} />
       </Modal>
     </>
   );

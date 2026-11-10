@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Drawer, Table, Tag, Button, Input, Space, Tooltip, Empty, message, Modal, Switch, Alert, Popconfirm } from 'antd';
 import {
   ArrowLeftOutlined,
@@ -66,6 +66,8 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
   const [logPrevious, setLogPrevious] = useState(false);
   const [logLoading, setLogLoading] = useState(false);
   const [logFull, setLogFull] = useState(false);
+  const [logFollow, setLogFollow] = useState(false);
+  const logSinceRef = useRef<number>(0);
 
   // 事件弹窗
   const [eventsOpen, setEventsOpen] = useState(false);
@@ -116,27 +118,48 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
   );
 
   const openLogs = useCallback(
-    async (pod: WorkloadPod, previous = false) => {
+    async (pod: WorkloadPod, previous = false, mode: 'init' | 'follow' = 'init') => {
       if (!cluster) return;
-      setLogPod(pod);
-      setLogOpen(true);
-      setLogPrevious(previous);
-      setLogLoading(true);
+      if (mode === 'init') {
+        setLogPod(pod);
+        setLogOpen(true);
+        setLogPrevious(previous);
+        logSinceRef.current = 0;
+      }
+      if (mode === 'init') setLogLoading(true);
       try {
         const res = await api.getPodLogs(cluster.id, pod.namespace, pod.name, {
           container: pod.containers?.[0]?.name,
           tail: 500,
           previous,
+          since: mode === 'follow' ? logSinceRef.current : 0,
         });
-        setLogText(res?.content || '');
+        const content = res?.content || '';
+        if (mode === 'follow') {
+          if (content.trim()) setLogText((prev) => (prev ? `${prev}
+${content}` : content));
+        } else {
+          setLogText(content);
+        }
+        logSinceRef.current = res?.since || Math.floor(Date.now() / 1000);
       } catch (e: any) {
-        setLogText(`读取日志失败：${e?.message || '未知错误'}`);
+        if (mode === 'init') setLogText(`读取日志失败：${e?.message || '未知错误'}`);
       } finally {
-        setLogLoading(false);
+        if (mode === 'init') setLogLoading(false);
       }
     },
     [cluster]
   );
+
+  // K8s Pod 日志跟随：每 2 秒按 since 拉增量
+  useEffect(() => {
+    if (!logOpen || !logFollow || !logPod) return;
+    const timer = setInterval(() => {
+      void openLogs(logPod, logPrevious, 'follow');
+    }, 2000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [logOpen, logFollow, logPod, logPrevious]);
 
   const openEvents = useCallback(
     async (pod: WorkloadPod) => {
@@ -460,11 +483,14 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
           >
             刷新
           </Button>
+          <Switch size="small" checked={logFollow} onChange={setLogFollow} />
+          <span style={{ color: 'var(--zb-text-2)' }}>跟随最新（每 2 秒）</span>
         </Space>
         <LogViewerBox
           text={logText}
           loading={logLoading}
           height={logFull ? 'calc(100vh - 250px)' : 520}
+          autoScroll={logFollow}
         />
       </Modal>
 

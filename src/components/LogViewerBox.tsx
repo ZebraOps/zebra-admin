@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { LogViewer, LogViewerSearch } from '@patternfly/react-log-viewer';
 import '@patternfly/react-log-viewer/dist/css/log-viewer.css';
 
@@ -7,6 +7,8 @@ interface Props {
   text: string;
   height?: number | string;
   loading?: boolean;
+  /** 跟随模式下自动滚到底部 */
+  autoScroll?: boolean;
 }
 
 /**
@@ -38,11 +40,24 @@ const OVERRIDE_CSS = `
 .zb-log-viewer input { background: #141414 !important; color: #d7d7d7 !important; border-color: #333 !important; }
 `;
 
-export default function LogViewerBox({ text, height = 460, loading }: Props) {
+export default function LogViewerBox({ text, height = 460, loading, autoScroll }: Props) {
+  const boxRef = useRef<HTMLDivElement>(null);
   const data = useMemo(() => (loading ? '加载中…' : text || '（空）'), [text, loading]);
+
+  // PatternFly 的 LogViewer 没有暴露 scrollToBottom，这里找它内部的滚动容器直接设 scrollTop。
+  useEffect(() => {
+    if (!autoScroll) return;
+    const root = boxRef.current;
+    if (!root) return;
+    const scroller = Array.from(root.querySelectorAll('div')).find(
+      (d) => d.scrollHeight > d.clientHeight + 4
+    );
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+  }, [data, autoScroll]);
 
   return (
     <div
+      ref={boxRef}
       className="zb-log-viewer"
       style={{
         height,

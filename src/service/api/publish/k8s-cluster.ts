@@ -126,14 +126,18 @@ export const getPodLogs = (
   clusterId: number,
   namespace: string,
   pod: string,
-  opts?: { container?: string; tail?: number; previous?: boolean }
+  opts?: { container?: string; tail?: number; previous?: boolean; since?: number }
 ) =>
-  http.get<{ content: string; previous: boolean }>(`/cicd/api/k8s/clusters/${clusterId}/pods/${pod}/logs`, {
-    namespace,
-    container: opts?.container,
-    tail: opts?.tail ?? 500,
-    previous: opts?.previous ? 'true' : undefined
-  });
+  http.get<{ content: string; previous: boolean; since: number }>(
+    `/cicd/api/k8s/clusters/${clusterId}/pods/${pod}/logs`,
+    {
+      namespace,
+      container: opts?.container,
+      tail: opts?.tail ?? 500,
+      previous: opts?.previous ? 'true' : undefined,
+      since: opts?.since ?? 0
+    }
+  );
 
 /** 诊断上下文包：服务端组装现场，前端只传定位 */
 export const fetchDiagnosisContext = (
