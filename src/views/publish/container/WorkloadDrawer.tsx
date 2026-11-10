@@ -8,6 +8,8 @@ import {
   BellOutlined,
   CodeOutlined,
   PoweroffOutlined,
+  ExpandOutlined,
+  CompressOutlined,
 } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import * as api from '@/service/api/publish/k8s-cluster';
@@ -62,6 +64,7 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
   const [logText, setLogText] = useState('');
   const [logPrevious, setLogPrevious] = useState(false);
   const [logLoading, setLogLoading] = useState(false);
+  const [logFull, setLogFull] = useState(false);
 
   // 事件弹窗
   const [eventsOpen, setEventsOpen] = useState(false);
@@ -427,11 +430,23 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
       </Drawer>
 
       <Modal
-        title={`日志 · ${logPod?.name ?? ''}`}
+        title={
+          <Space size={8}>
+            <span>{`日志 · ${logPod?.name ?? ''}`}</span>
+            <Button
+              type="text"
+              size="small"
+              icon={logFull ? <CompressOutlined /> : <ExpandOutlined />}
+              onClick={() => setLogFull((v) => !v)}
+              title={logFull ? '退出全屏' : '全屏展开'}
+            />
+          </Space>
+        }
         open={logOpen}
-        onCancel={() => setLogOpen(false)}
+        onCancel={() => { setLogFull(false); setLogOpen(false); }}
         footer={null}
-        width={980}
+        width={logFull ? '98%' : 980}
+        style={logFull ? { top: 8, maxWidth: '98vw' } : undefined}
       >
         <Space style={{ marginBottom: 12 }}>
           <Switch size="small" checked={logPrevious} onChange={(v) => logPod && openLogs(logPod, v)} />
@@ -450,7 +465,7 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
             background: 'var(--zb-surface2)',
             padding: 12,
             borderRadius: 4,
-            maxHeight: 520,
+            maxHeight: logFull ? 'calc(100vh - 240px)' : 520,
             overflow: 'auto',
             fontSize: 12,
             lineHeight: 1.6,
