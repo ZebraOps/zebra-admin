@@ -172,3 +172,34 @@ export const restartWorkload = (clusterId: number, namespace: string, kind: stri
   http.post<{ message: string }>(
     `/cicd/api/k8s/clusters/${clusterId}/workloads/${kind}/${name}/restart?namespace=${encodeURIComponent(namespace)}`
   );
+
+/** 容器内文件下载地址（浏览器直接打开，tar 流） */
+export const podDownloadUrl = (
+  clusterId: number,
+  namespace: string,
+  pod: string,
+  path: string,
+  container?: string
+) => {
+  const qs = new URLSearchParams({ namespace, path });
+  if (container) qs.set('container', container);
+  return `/cicd/api/k8s/clusters/${clusterId}/pods/${pod}/download?${qs.toString()}`;
+};
+
+/** 上传文件到容器（服务端打成 tar 再解开） */
+export const uploadToPod = (
+  clusterId: number,
+  namespace: string,
+  pod: string,
+  file: File,
+  opts?: { container?: string; dir?: string }
+) => {
+  const fd = new FormData();
+  fd.append('file', file);
+  const qs = new URLSearchParams({ namespace, dir: opts?.dir || '/tmp' });
+  if (opts?.container) qs.set('container', opts.container);
+  return http.post<{ message: string; filename: string; size: number }>(
+    `/cicd/api/k8s/clusters/${clusterId}/pods/${pod}/upload?${qs.toString()}`,
+    fd
+  );
+};

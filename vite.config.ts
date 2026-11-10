@@ -34,7 +34,10 @@ export default defineConfig(({ mode }) => {
         },
         '/cicd': {
           target: env.VITE_BASE_URL,
-          changeOrigin: true
+          changeOrigin: true,
+          // 容器终端走 WebSocket，dev server 不设 ws:true 会把升级请求当普通 HTTP，
+          // 表现就是「本地终端连不上、线上却好的」
+          ws: true
         },
         // 小马（平台内置助手）—— 独立进程 4126
         '/assistant': {

@@ -12,6 +12,7 @@ import {
 import type { ColumnsType } from 'antd/es/table';
 import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, WorkloadPod, WorkloadSummary } from '@/service/api/publish/k8s-cluster';
+import PodTerminal from './PodTerminal';
 import { useXiaomaStore } from '@/store/xiaoma';
 import { isHandledError } from '@/service/request';
 
@@ -67,12 +68,9 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
   const [events, setEvents] = useState<api.PodEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(false);
 
-  // 终端（非交互 exec：一次一条命令）
+  // 交互式终端（xterm + TTY）
   const [termOpen, setTermOpen] = useState(false);
   const [termPod, setTermPod] = useState<WorkloadPod | null>(null);
-  const [termCmd, setTermCmd] = useState('ls -la /');
-  const [termOut, setTermOut] = useState('');
-  const [termLoading, setTermLoading] = useState(false);
 
   const xiaoma = useXiaomaStore();
 
@@ -153,27 +151,6 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
     },
     [cluster]
   );
-
-  const runCommand = useCallback(async () => {
-    if (!cluster || !termPod || !termCmd.trim()) return;
-    setTermLoading(true);
-    try {
-      const res = await api.execPodCommand(cluster.id, termPod.namespace, termPod.name, {
-        container: termPod.containers?.[0]?.name,
-        command: termCmd,
-      });
-      setTermOut((prev) => `${prev}$ ${termCmd}
-${res?.output || '(无输出)'}
-[退出码 ${res?.exit_code} · ${res?.duration}]
-`);
-    } catch (e: any) {
-      setTermOut((prev) => `${prev}$ ${termCmd}
-[执行失败] ${e?.message || '未知错误'}
-`);
-    } finally {
-      setTermLoading(false);
-    }
-  }, [cluster, termPod, termCmd]);
 
   useEffect(() => {
     if (!open || !cluster) return;
@@ -348,8 +325,6 @@ ${res?.output || '(无输出)'}
               icon={<CodeOutlined />}
               onClick={() => {
                 setTermPod(row);
-                setTermOut('');
-                setTermCmd('ls -la /');
                 setTermOpen(true);
               }}
             />
@@ -478,45 +453,14 @@ ${res?.output || '(无输出)'}
         </pre>
       </Modal>
 
-      <Modal
-        title={`终端 · ${termPod?.name ?? ''}（非交互，一次一条命令）`}
+      <PodTerminal
         open={termOpen}
-        onCancel={() => setTermOpen(false)}
-        footer={null}
-        width={900}
-      >
-        <Space.Compact style={{ width: '100%', marginBottom: 10 }}>
-          <Input
-            value={termCmd}
-            onChange={(e) => setTermCmd(e.target.value)}
-            onPressEnter={runCommand}
-            placeholder="例如：ps aux | head、cat /etc/os-release"
-          />
-          <Button type="primary" loading={termLoading} onClick={runCommand}>
-            执行
-          </Button>
-        </Space.Compact>
-        <pre
-          style={{
-            background: '#111',
-            color: '#d7d7d7',
-            padding: 12,
-            borderRadius: 4,
-            minHeight: 260,
-            maxHeight: 460,
-            overflow: 'auto',
-            fontSize: 12,
-            lineHeight: 1.55,
-            margin: 0,
-            whiteSpace: 'pre-wrap',
-          }}
-        >
-          {termOut || '（等待命令）'}
-        </pre>
-        <div style={{ marginTop: 8, color: 'var(--zb-text-3)', fontSize: 12 }}>
-          只是单命令执行，不是 TTY 终端；交互式操作（vim/top）请用 kubectl exec -it。
-        </div>
-      </Modal>
+        clusterId={cluster?.id}
+        namespace={termPod?.namespace}
+        pod={termPod?.name}
+        container={termPod?.containers?.[0]?.name}
+        onClose={() => setTermOpen(false)}
+      />
 
       <Modal title="Pod 事件" open={eventsOpen} onCancel={() => setEventsOpen(false)} footer={null} width={880}>
         {events.length === 0 && !eventsLoading ? (
