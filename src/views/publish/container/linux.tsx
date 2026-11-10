@@ -7,12 +7,14 @@ import { isHandledError } from '@/service/request';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined,
   ApiOutlined, ContainerOutlined, ReloadOutlined, CodeOutlined,
+  DesktopOutlined, FileTextOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/linux-machine';
 import type { LinuxMachine, DockerContainer } from '@/service/api/publish/linux-machine';
 import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 import ProTableTitle from '../../../components/ProTableTitle';
+import NodeTerminal from './NodeTerminal';
 
 export default function PublishContainerLinux() {
   const [pageSize] = usePageSize();
@@ -35,6 +37,17 @@ export default function PublishContainerLinux() {
   const [execCommand, setExecCommand] = useState<string>('');
   const [execOutput, setExecOutput] = useState<string>('');
   const [execLoading, setExecLoading] = useState(false);
+
+  // 终端（节点 SSH / 容器 docker exec）
+  const [termOpen, setTermOpen] = useState(false);
+  const [termPath, setTermPath] = useState<string | undefined>();
+  const [termTitle, setTermTitle] = useState('');
+
+  // 容器日志
+  const [logOpen, setLogOpen] = useState(false);
+  const [logTitle, setLogTitle] = useState('');
+  const [logText, setLogText] = useState('');
+  const [logLoading, setLogLoading] = useState(false);
 
   const loadContainers = async (host: LinuxMachine) => {
     setContainersLoading(true);
@@ -121,6 +134,16 @@ export default function PublishContainerLinux() {
           key="containers" type="link" size="small" icon={<ContainerOutlined />}
           onClick={() => handleViewContainers(row)}
         >容器</Button>,
+        <Tooltip title="SSH 交互终端">
+          <Button
+            key="terminal" type="link" size="small" icon={<CodeOutlined />}
+            onClick={() => {
+              setTermPath(`/cicd/api/linux-machines/${row.id}/terminal`);
+              setTermTitle(`${row.name}（${row.username}@${row.host}）`);
+              setTermOpen(true);
+            }}
+          />
+        </Tooltip>,
         <Button
           key="edit" type="link" size="small" icon={<EditOutlined />}
           onClick={() => { setEditRecord(row); setAuthType(row.auth_type || 'password'); setModalOpen(true); }}
@@ -169,7 +192,37 @@ export default function PublishContainerLinux() {
               setExecOutput('');
             }
           }}
-        >执行</Button>
+        >执行</Button>,
+        <Tooltip title="进入容器终端">
+          <Button
+            key="cterm" type="link" size="small" icon={<DesktopOutlined />}
+            onClick={() => {
+              if (!drawerHost) return;
+              setTermPath(`/cicd/api/linux-machines/${drawerHost.id}/containers/${row.id}/terminal`);
+              setTermTitle(`${drawerHost.name} / ${row.names?.join(',') || row.id}`);
+              setTermOpen(true);
+            }}
+          />
+        </Tooltip>,
+        <Tooltip title="查看容器日志">
+          <Button
+            key="clog" type="link" size="small" icon={<FileTextOutlined />}
+            onClick={async () => {
+              if (!drawerHost) return;
+              setLogTitle(`${drawerHost.name} / ${row.names?.join(',') || row.id}`);
+              setLogOpen(true);
+              setLogLoading(true);
+              try {
+                const res = await api.fetchContainerLogs(drawerHost.id, row.id, 500);
+                setLogText((res as any)?.content || '');
+              } catch (e: any) {
+                setLogText(`读取失败：${e?.message || '未知错误'}`);
+              } finally {
+                setLogLoading(false);
+              }
+            }}
+          />
+        </Tooltip>
       ]
     }
   ];
@@ -324,6 +377,29 @@ export default function PublishContainerLinux() {
             }}
           >{execOutput || '（暂无输出）'}</pre>
         </Space>
+      </Modal>
+      <NodeTerminal
+        open={termOpen}
+        path={termPath}
+        title={termTitle}
+        onClose={() => setTermOpen(false)}
+      />
+
+      <Modal
+        title={`日志 · ${logTitle}`}
+        open={logOpen}
+        onCancel={() => setLogOpen(false)}
+        footer={null}
+        width={980}
+      >
+        <pre
+          style={{
+            background: 'var(--zb-surface2)', padding: 12, borderRadius: 4,
+            maxHeight: 520, overflow: 'auto', fontSize: 12, lineHeight: 1.6, margin: 0,
+          }}
+        >
+          {logLoading ? '加载中…' : logText || '（空）'}
+        </pre>
       </Modal>
     </>
   );

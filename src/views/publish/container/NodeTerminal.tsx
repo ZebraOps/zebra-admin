@@ -1,0 +1,153 @@
+import { useEffect, useRef, useState } from 'react';
+import { Modal, Space, Button } from 'antd';
+import { ExpandOutlined, CompressOutlined } from '@ant-design/icons';
+import { Terminal } from '@xterm/xterm';
+import { FitAddon } from '@xterm/addon-fit';
+import '@xterm/xterm/css/xterm.css';
+import { localStg } from '@/utils/storage';
+
+/** 把 http(s) 换成 ws(s)，路径沿用 /cicd（nginx 已透传 Upgrade） */
+function wsUrl(path: string) {
+  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${window.location.host}${path}`;
+}
+
+interface ViewProps {
+  path: string; // 例如 /cicd/api/linux-machines/1/terminal
+  title: string;
+  fullscreen?: boolean;
+}
+
+function TerminalView({ path, title, fullscreen }: ViewProps) {
+  const boxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!boxRef.current) return;
+    const term = new Terminal({
+      fontSize: 12.5,
+      fontFamily: 'var(--zb-font-mono), Menlo, Consolas, monospace',
+      cursorBlink: true,
+      scrollback: 2000,
+      theme: {
+        background: '#0d0d0d',
+        foreground: '#d7d7d7',
+        cursor: '#14b8a6',
+        selectionBackground: '#264f4a',
+        black: '#1a1a1a',
+        red: '#f07178',
+        green: '#7ec699',
+        yellow: '#e6c07b',
+        blue: '#6cb6ff',
+        magenta: '#c792ea',
+        cyan: '#14b8a6',
+        white: '#d7d7d7',
+        brightBlack: '#5c6370',
+        brightRed: '#ff8b92',
+        brightGreen: '#a5e8b8',
+        brightYellow: '#ffd68a',
+        brightBlue: '#9ccdff',
+        brightMagenta: '#e2b3ff',
+        brightCyan: '#3ddbc8',
+        brightWhite: '#ffffff',
+      },
+    });
+    const fit = new FitAddon();
+    term.loadAddon(fit);
+    term.open(boxRef.current);
+    try {
+      fit.fit();
+    } catch {
+      /* 尺寸为 0 时忽略 */
+    }
+
+    const tk = localStg.get<string>('token');
+    const qs = tk ? `?token=${encodeURIComponent(tk)}` : '';
+    const ws = new WebSocket(wsUrl(`${path}${qs}`));
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = () => {
+      term.writeln(`\x1b[32m已连接 ${title}\x1b[0m`);
+      const sizeMsg = (c: number, r: number) => `\u0000resize:${c}:${r}`;
+      ws.send(sizeMsg(term.cols, term.rows));
+      term.onResize((s) => ws.send(sizeMsg(s.cols, s.rows)));
+    };
+    ws.onmessage = (ev) => {
+      if (typeof ev.data === 'string') term.write(ev.data);
+      else term.write(new Uint8Array(ev.data as ArrayBuffer));
+    };
+    ws.onerror = () => term.writeln('\x1b[31m连接出错（鉴权失败或网络不可达）\x1b[0m');
+    ws.onclose = () => term.writeln('\x1b[33m\r\n[连接已关闭]\x1b[0m');
+
+    const sub = term.onData((d) => {
+      if (ws.readyState === WebSocket.OPEN) ws.send(d);
+    });
+    const refit = () => {
+      try {
+        fit.fit();
+      } catch {
+        /* ignore */
+      }
+    };
+    window.addEventListener('resize', refit);
+    const ro = new ResizeObserver(refit);
+    if (boxRef.current) ro.observe(boxRef.current);
+
+    return () => {
+      sub.dispose();
+      ro.disconnect();
+      window.removeEventListener('resize', refit);
+      ws.close();
+      term.dispose();
+    };
+  }, [path, title]);
+
+  return (
+    <div
+      ref={boxRef}
+      style={{ background: '#0d0d0d', padding: 8, borderRadius: 4, height: fullscreen ? 'calc(100vh - 220px)' : 440 }}
+    />
+  );
+}
+
+interface Props {
+  open: boolean;
+  path?: string;
+  title: string;
+  onClose: () => void;
+}
+
+/** 节点 / 容器终端弹窗（SSH 通道） */
+export default function NodeTerminal({ open, path, title, onClose }: Props) {
+  const [full, setFull] = useState(false);
+
+  return (
+    <Modal
+      title={
+        <Space size={8}>
+          <span>终端 · {title}</span>
+          <Button
+            type="text"
+            size="small"
+            icon={full ? <CompressOutlined /> : <ExpandOutlined />}
+            onClick={() => setFull((v) => !v)}
+            title={full ? '退出全屏' : '全屏展开'}
+          />
+        </Space>
+      }
+      open={open}
+      onCancel={() => {
+        setFull(false);
+        onClose();
+      }}
+      footer={null}
+      width={full ? '98%' : 1000}
+      style={full ? { top: 8, maxWidth: '98vw' } : undefined}
+      destroyOnClose
+      styles={{ body: { paddingTop: 8 } }}
+    >
+      {open && path ? <TerminalView path={path} title={title} fullscreen={full} /> : null}
+      <div style={{ marginTop: 6, color: 'var(--zb-text-3)', fontSize: 12 }}>
+        交互式 SSH 会话（10 分钟自动断开）；容器终端走 docker exec -it。
+      </div>
+    </Modal>
+  );
+}

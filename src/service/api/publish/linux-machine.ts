@@ -57,3 +57,10 @@ export const execContainerCommand = (serverId: number, containerId: string, comm
     `/cicd/api/servers/${serverId}/containers/${containerId}/exec`,
     { command }
   );
+
+/** 容器日志（docker logs --tail） */
+export const fetchContainerLogs = (machineId: number, containerId: string, tail = 500) =>
+  http.get<{ content: string }>(
+    `/cicd/api/linux-machines/${machineId}/containers/${containerId}/logs`,
+    { tail }
+  );
