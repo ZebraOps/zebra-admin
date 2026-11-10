@@ -42,6 +42,8 @@ export default function PublishContainerLinux() {
   const [termOpen, setTermOpen] = useState(false);
   const [termPath, setTermPath] = useState<string | undefined>();
   const [termTitle, setTermTitle] = useState('');
+  const [termMachineId, setTermMachineId] = useState<number | undefined>();
+  const [termContainer, setTermContainer] = useState<string | undefined>();
 
   // 容器日志
   const [logOpen, setLogOpen] = useState(false);
@@ -140,6 +142,8 @@ export default function PublishContainerLinux() {
             onClick={() => {
               setTermPath(`/cicd/api/linux-machines/${row.id}/terminal`);
               setTermTitle(`${row.name}（${row.username}@${row.host}）`);
+              setTermMachineId(row.id);
+              setTermContainer(undefined);
               setTermOpen(true);
             }}
           />
@@ -200,6 +204,8 @@ export default function PublishContainerLinux() {
               if (!drawerHost) return;
               setTermPath(`/cicd/api/linux-machines/${drawerHost.id}/containers/${row.id}/terminal`);
               setTermTitle(`${drawerHost.name} / ${row.names?.join(',') || row.id}`);
+              setTermMachineId(drawerHost.id);
+              setTermContainer(row.id);
               setTermOpen(true);
             }}
           />
@@ -382,6 +388,8 @@ export default function PublishContainerLinux() {
         open={termOpen}
         path={termPath}
         title={termTitle}
+        machineId={termMachineId}
+        container={termContainer}
         onClose={() => setTermOpen(false)}
       />
 

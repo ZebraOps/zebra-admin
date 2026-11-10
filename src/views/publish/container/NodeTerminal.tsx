@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Space, Button } from 'antd';
-import { ExpandOutlined, CompressOutlined } from '@ant-design/icons';
+import { Modal, Space, Button, Input, Upload, message, Tooltip } from 'antd';
+import { ExpandOutlined, CompressOutlined, DownloadOutlined, UploadOutlined } from '@ant-design/icons';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
@@ -112,12 +112,48 @@ interface Props {
   open: boolean;
   path?: string;
   title: string;
+  machineId?: number;
+  container?: string;
   onClose: () => void;
 }
 
 /** 节点 / 容器终端弹窗（SSH 通道） */
-export default function NodeTerminal({ open, path, title, onClose }: Props) {
+export default function NodeTerminal({ open, path, title, machineId, container, onClose }: Props) {
   const [full, setFull] = useState(false);
+  const [filePath, setFilePath] = useState('/etc/hostname');
+
+  const tokenQs = () => {
+    const tk = localStg.get<string>('token') || '';
+    return `token=${encodeURIComponent(tk)}`;
+  };
+
+  const handleDownload = () => {
+    if (!machineId) return;
+    const q = new URLSearchParams({ path: filePath });
+    if (container) q.set('container', container);
+    window.open(`/cicd/api/linux-machines/${machineId}/download?${q.toString()}&${tokenQs()}`, '_blank');
+  };
+
+  const handleUpload = async (file: File) => {
+    if (!machineId) return false;
+    const q = new URLSearchParams({ dir: filePath.endsWith('/') ? filePath : '/tmp' });
+    if (container) q.set('container', container);
+    q.set('token', localStg.get<string>('token') || '');
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      const r = await fetch(`/cicd/api/linux-machines/${machineId}/upload?${q.toString()}`, {
+        method: 'POST',
+        body: fd
+      });
+      const body = await r.json();
+      if (body?.code !== 200) throw new Error(body?.message || `HTTP ${r.status}`);
+      message.success(body?.data?.message || '上传完成');
+    } catch (e: any) {
+      message.error(e?.message || '上传失败');
+    }
+    return false;
+  };
 
   return (
     <Modal
@@ -144,6 +180,23 @@ export default function NodeTerminal({ open, path, title, onClose }: Props) {
       destroyOnClose
       styles={{ body: { paddingTop: 8 } }}
     >
+      <Space style={{ marginBottom: 8 }} wrap>
+        <Input
+          value={filePath}
+          onChange={(e) => setFilePath(e.target.value)}
+          style={{ width: 300 }}
+          placeholder={container ? '容器内路径，如 /etc/hostname' : '节点路径，如 /var/log'}
+        />
+        <Tooltip title="下载（目录会打包成 tar）">
+          <Button icon={<DownloadOutlined />} onClick={handleDownload}>下载</Button>
+        </Tooltip>
+        <Upload beforeUpload={handleUpload} showUploadList={false}>
+          <Tooltip title="上传到上面填的目录（不是目录则落 /tmp）">
+            <Button icon={<UploadOutlined />}>上传</Button>
+          </Tooltip>
+        </Upload>
+      </Space>
+
       {open && path ? <TerminalView path={path} title={title} fullscreen={full} /> : null}
       <div style={{ marginTop: 6, color: 'var(--zb-text-3)', fontSize: 12 }}>
         交互式 SSH 会话（10 分钟自动断开）；容器终端走 docker exec -it。
