@@ -16,6 +16,7 @@ import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 import ProTableTitle from '../../../components/ProTableTitle';
 import NodeTerminal from './NodeTerminal';
 import LogViewerBox from '@/components/LogViewerBox';
+import { appendLogDedup } from '@/utils/logAppend';
 
 export default function PublishContainerLinux() {
   const [pageSize] = usePageSize();
@@ -88,8 +89,7 @@ export default function PublishContainerLinux() {
       });
       const content = (res as any)?.content || '';
       if (mode === 'follow') {
-        if (content.trim()) setLogText((prev) => (prev ? `${prev}
-${content}` : content));
+        if (content.trim()) setLogText((prev) => appendLogDedup(prev, content));
       } else {
         setLogText(content);
       }

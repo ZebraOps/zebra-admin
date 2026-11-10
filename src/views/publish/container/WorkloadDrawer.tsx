@@ -16,6 +16,7 @@ import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, WorkloadPod, WorkloadSummary } from '@/service/api/publish/k8s-cluster';
 import PodTerminal from './PodTerminal';
 import LogViewerBox from '@/components/LogViewerBox';
+import { appendLogDedup } from '@/utils/logAppend';
 import { useXiaomaStore } from '@/store/xiaoma';
 import { isHandledError } from '@/service/request';
 
@@ -136,8 +137,7 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
         });
         const content = res?.content || '';
         if (mode === 'follow') {
-          if (content.trim()) setLogText((prev) => (prev ? `${prev}
-${content}` : content));
+          if (content.trim()) setLogText((prev) => appendLogDedup(prev, content));
         } else {
           setLogText(content);
         }
