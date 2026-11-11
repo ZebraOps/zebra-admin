@@ -377,3 +377,47 @@ export const updateSecret = (
     remove,
     dry_run: dryRun,
   });
+
+/* ── 伸缩 ─────────────────────────────────────────────────── */
+
+export interface HPAItem {
+  name: string;
+  namespace: string;
+  target_kind: string;
+  target_name: string;
+  min_replicas: number;
+  max_replicas: number;
+  current_replicas: number;
+  desired_replicas: number;
+  metrics: string[];
+  conditions: string[];
+  age: string;
+}
+
+export interface ScaleResult {
+  kind: string;
+  name: string;
+  namespace: string;
+  previous: number;
+  desired: number;
+  applied: boolean;
+  dry_run: boolean;
+  hpa_warning: string;
+  message: string;
+}
+
+export const listHPAs = (clusterId: number, namespace?: string) =>
+  http.get<HPAItem[]>(`/cicd/api/k8s/clusters/${clusterId}/hpas`, { namespace });
+
+export const scaleWorkload = (
+  clusterId: number,
+  kind: string,
+  name: string,
+  namespace: string,
+  replicas: number,
+  dryRun = false
+) =>
+  http.post<ScaleResult>(
+    `/cicd/api/k8s/clusters/${clusterId}/workloads/${kind}/${name}/scale?namespace=${encodeURIComponent(namespace)}`,
+    { replicas, dry_run: dryRun }
+  );

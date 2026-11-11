@@ -98,12 +98,14 @@ export const staticComponents: StaticComponent[] = [
   { component_name: 'infra_k8s_pod_terminal', comp_desc: '集群-进入 Pod 终端', group_name: '基础设施' },
   { component_name: 'infra_k8s_pod_diagnose', comp_desc: '集群-小马诊断', group_name: '基础设施' },
   { component_name: 'infra_k8s_workload_restart', comp_desc: '集群-重启工作负载', group_name: '基础设施' },
+  { component_name: 'infra_k8s_workload_scale', comp_desc: '工作负载-调整副本数', group_name: '基础设施' },
   { component_name: 'infra_k8s_workload_view', comp_desc: '集群-查看工作负载', group_name: '基础设施' },
   { component_name: 'infra_k8s_node_view', comp_desc: '集群-查看节点', group_name: '基础设施' },
   { component_name: 'infra_k8s_event_view', comp_desc: '集群-查看集群事件', group_name: '基础设施' },
   { component_name: 'infra_k8s_config_view', comp_desc: '集群-查看配置与存储', group_name: '基础设施' },
   { component_name: 'infra_k8s_config_edit', comp_desc: '集群-修改配置与密钥', group_name: '基础设施' },
   { component_name: 'infra_k8s_cronjob_view', comp_desc: '集群-查看定时任务', group_name: '基础设施' },
+  { component_name: 'infra_k8s_hpa_view', comp_desc: '集群-查看自动伸缩', group_name: '基础设施' },
 
   // 发布管理（示例）
   { component_name: 'publish_app_add', comp_desc: '发布-新增应用', group_name: '发布管理' },

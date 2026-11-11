@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Drawer, Table, Tag, Button, Space, Tooltip, Empty, message, Modal, Switch, Alert, Select, Input,
+  Drawer, Table, Tag, Button, Space, Tooltip, Empty, message, Modal, Switch, Alert, Select, Input, InputNumber,
 } from 'antd';
 import {
   ReloadOutlined, RobotOutlined, FileTextOutlined, BellOutlined, CodeOutlined,
@@ -334,6 +334,39 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, cluster?.id]);
 
+  // 扩容：目标工作负载 + 输入副本数 + 校验结果
+  const [scaleRow, setScaleRow] = useState<WorkloadSummary | null>(null);
+  const [scaleValue, setScaleValue] = useState<number>(1);
+  const [scaleResult, setScaleResult] = useState<api.ScaleResult | null>(null);
+  const [scaleBusy, setScaleBusy] = useState(false);
+
+  const openScale = (row: WorkloadSummary) => {
+    setScaleRow(row);
+    setScaleValue(row.desired);
+    setScaleResult(null);
+  };
+
+  const doScale = async (dryRun: boolean) => {
+    if (!scaleRow || !cluster?.id) return;
+    setScaleBusy(true);
+    try {
+      const r = await api.scaleWorkload(cluster.id, scaleRow.kind, scaleRow.name, scaleRow.namespace || namespace, scaleValue, dryRun);
+      if (dryRun) {
+        setScaleResult(r);
+        message.info(r.message);
+      } else {
+        message.success(r.message);
+        if (r.hpa_warning) message.warning(r.hpa_warning);
+        setScaleRow(null);
+        void loadWorkloads(namespace);
+      }
+    } catch (e: any) {
+      if (!isHandledError(e)) message.error(e?.message || '调整副本数失败');
+    } finally {
+      setScaleBusy(false);
+    }
+  };
+
   const workloadColumns: ColumnsType<WorkloadSummary> = [
     {
       title: '名称',
@@ -408,6 +441,14 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
               }}
             />
           </Tooltip>
+          )}
+          {hasComp('infra_k8s_workload_scale') && can['workload.scale'] && (
+            <Tooltip title="调整副本数（扩容 / 缩容）">
+              <Button
+                type="link" size="small" icon={<ExpandOutlined />}
+                onClick={() => openScale(row)}
+              />
+            </Tooltip>
           )}
           {hasComp('infra_k8s_pod_diagnose') && (
             <Tooltip title="让小马诊断这个服务">
@@ -579,6 +620,49 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
             scroll={{ y: 460 }}
           />
         )}
+      </Modal>
+
+      <Modal
+        title={scaleRow ? `调整副本数 · ${scaleRow.kind} ${scaleRow.name}` : ''}
+        open={!!scaleRow}
+        onCancel={() => setScaleRow(null)}
+        width={520}
+        footer={
+          <Space>
+            <Button onClick={() => setScaleRow(null)}>取消</Button>
+            <Button loading={scaleBusy} onClick={() => doScale(true)}>先校验</Button>
+            <Button type="primary" loading={scaleBusy} onClick={() => doScale(false)}>确认调整</Button>
+          </Space>
+        }
+      >
+        <Space direction="vertical" size={10} style={{ width: '100%' }}>
+          <div style={{ fontSize: 12, color: 'var(--zb-text-2)' }}>
+            当前期望副本：<b>{scaleRow?.desired ?? '-'}</b>
+            {'  '}就绪：{scaleRow?.ready ?? '-'}
+            {'  '}命名空间：{scaleRow?.namespace}
+          </div>
+          <Space>
+            <span style={{ fontSize: 12 }}>调整为</span>
+            <InputNumber min={0} max={500} value={scaleValue} onChange={(v) => setScaleValue(Number(v ?? 0))} style={{ width: 120 }} />
+            <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>个副本</span>
+          </Space>
+          {scaleValue === 0 && (
+            <Alert
+              type="warning" showIcon
+              message="填 0 等于停止服务"
+              description="副本数 0 会让所有 Pod 退出（工作负载本身还在，随时可以扩回来）。对外提供服务的应用请不要填 0。"
+            />
+          )}
+          {scaleResult?.hpa_warning && <Alert type="warning" showIcon message={scaleResult.hpa_warning} />}
+          {scaleResult && (
+            <div style={{ padding: 10, borderRadius: 6, background: 'var(--zb-surface2)', fontSize: 12 }}>
+              校验结果：{scaleResult.message}
+            </div>
+          )}
+          <div style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>
+            调整后新 Pod 要等镜像拉取 + 就绪探针通过才算生效；缩容按 K8s 优雅退出流程处理。
+          </div>
+        </Space>
       </Modal>
     </>
   );
