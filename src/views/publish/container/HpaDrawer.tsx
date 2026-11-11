@@ -23,7 +23,8 @@ export default function HpaDrawer({
   const load = () => {
     if (!cluster?.id) return;
     setLoading(true);
-    api.listHPAs(cluster.id, namespace || undefined)
+    // 首屏 namespace 还没 set 时用集群默认值，避免先拉一次全量
+    api.listHPAs(cluster.id, namespace || cluster.namespace || 'default')
       .then((l) => setRows(Array.isArray(l) ? l : []))
       .catch((e) => {
         if (!isHandledError(e)) message.error(e?.message || '加载失败');

@@ -37,10 +37,13 @@ export default function ConfigStorageDrawer({
   const canEditCm = hasComp('infra_k8s_config_edit') && caps['configmap.update'];
   const canEditSec = hasComp('infra_k8s_config_edit') && caps['secret.update'];
 
-  const load = () => {
+  // namespace 状态要等 effect 里 set 才有值；首屏直接用它会让第一次请求落在「全部命名空间」上，
+  // 列表里混进 kube-system/kube-public 的东西，看着像串了。
+  const effectiveNs = namespace || cluster?.namespace || 'default';
+  const load = (nsArg?: string) => {
     if (!cluster?.id) return;
     setLoading(true);
-    const ns = namespace || undefined;
+    const ns = nsArg || effectiveNs;
     const req =
       tab === 'configmaps'
         ? api.listConfigMaps(cluster.id, ns).then((l) => setConfigMaps(Array.isArray(l) ? l : []))
@@ -67,7 +70,7 @@ export default function ConfigStorageDrawer({
   }, [open, embedded, cluster?.id]);
 
   useEffect(() => {
-    if (open || embedded) load();
+    if (open || embedded) load(namespace || cluster?.namespace || 'default');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, tab, namespace]);
 
@@ -199,7 +202,7 @@ export default function ConfigStorageDrawer({
       onClose={onClose}
       width={1180}
       title={`配置与存储 · ${cluster?.name || ''}`}
-      extra={<Button size="small" icon={<ReloadOutlined />} loading={loading} onClick={load}>刷新</Button>}
+      extra={<Button size="small" icon={<ReloadOutlined />} loading={loading} onClick={() => load()}>刷新</Button>}
     >
       <Space wrap style={{ marginBottom: 12 }}>
         <Select

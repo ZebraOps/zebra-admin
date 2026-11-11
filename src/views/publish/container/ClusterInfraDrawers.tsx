@@ -159,7 +159,7 @@ export function ClusterEventsDrawer({
     if (!cluster?.id) return;
     setLoading(true);
     api
-      .listClusterEvents(cluster.id, { namespace: namespace || undefined, workload: workload.trim() || undefined, type: type || undefined })
+      .listClusterEvents(cluster.id, { namespace: namespace || cluster.namespace || undefined, workload: workload.trim() || undefined, type: type || undefined })
       .then((list) => setEvents(Array.isArray(list) ? list : []))
       .catch((e) => {
         if (!isHandledError(e)) message.error(e?.message || '获取事件失败');

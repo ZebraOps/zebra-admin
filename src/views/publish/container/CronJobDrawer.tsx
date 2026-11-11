@@ -31,7 +31,8 @@ export default function CronJobDrawer({
   const load = () => {
     if (!cluster?.id) return;
     setLoading(true);
-    api.listCronJobs(cluster.id, namespace || undefined)
+    // 首屏 namespace 还没 set 时用集群默认值，避免先拉一次全量
+    api.listCronJobs(cluster.id, namespace || cluster.namespace || 'default')
       .then((l) => {
         const list = Array.isArray(l) ? l : [];
         setRows(list);
