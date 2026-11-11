@@ -56,11 +56,12 @@ function fmtMem(v?: number) {
  * 每个展开行各自持状态，互不干扰。
  */
 function PodsPanel({
-  cluster, workload, namespace, onLogs, onEvents, onTerminal, onDiagnose,
+  cluster, workload, namespace, refreshToken, onLogs, onEvents, onTerminal, onDiagnose,
 }: {
   cluster: K8sCluster;
   workload: WorkloadSummary;
   namespace: string;
+  refreshToken?: number; // 外层点「刷新」时递增，展开中的 Pod 面板跟着重拉
   onLogs: (pod: WorkloadPod) => void;
   onEvents: (pod: WorkloadPod) => void;
   onTerminal: (pod: WorkloadPod) => void;
@@ -109,7 +110,7 @@ function PodsPanel({
     return () => {
       alive = false;
     };
-  }, [cluster.id, namespace, workload.kind, workload.name, debounced, page, size, refresh]);
+  }, [cluster.id, namespace, workload.kind, workload.name, debounced, page, size, refresh, refreshToken]);
 
   const columns: ColumnsType<WorkloadPod> = [
     {
@@ -441,6 +442,8 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
   const [scaleResult, setScaleResult] = useState<api.ScaleResult | null>(null);
   const [scaleBusy, setScaleBusy] = useState(false);
   const [resRow, setResRow] = useState<WorkloadSummary | null>(null);
+  const [refreshToken, setRefreshToken] = useState(0);
+  const [refreshedAt, setRefreshedAt] = useState('');
 
   const openScale = (row: WorkloadSummary) => {
     setScaleRow(row);
@@ -609,9 +612,23 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
               }}
               options={namespaces.map((n) => ({ label: n, value: n }))}
             />
-            <Button icon={<ReloadOutlined />} onClick={() => void loadWorkloads(namespace)}>
-              刷新
-            </Button>
+            <Tooltip title={refreshedAt ? `上次刷新 ${refreshedAt}` : '重新拉取工作负载与已展开的 Pod'}>
+              <Button
+                icon={<ReloadOutlined />}
+                loading={loading}
+                onClick={async () => {
+                  await loadWorkloads(namespace);
+                  // 已展开的 Pod 面板不会因为工作负载刷新而重拉，用 token 带上它们一起刷
+                  setRefreshToken((t) => t + 1);
+                  setRefreshedAt(new Date().toLocaleTimeString('zh-CN', { hour12: false }));
+                }}
+              >
+                刷新
+              </Button>
+            </Tooltip>
+            {refreshedAt && (
+              <span style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>{refreshedAt}</span>
+            )}
           </Space>
         }
       >
@@ -637,6 +654,7 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
                     cluster={cluster}
                     workload={row}
                     namespace={namespace}
+                    refreshToken={refreshToken}
                     onLogs={(p) => void openLogs(p)}
                     onEvents={(p) => void openEvents(p)}
                     onTerminal={(p) => {
