@@ -421,3 +421,50 @@ export const scaleWorkload = (
     `/cicd/api/k8s/clusters/${clusterId}/workloads/${kind}/${name}/scale?namespace=${encodeURIComponent(namespace)}`,
     { replicas, dry_run: dryRun }
   );
+
+/* ── 资源 requests / limits ───────────────────────────────── */
+
+export interface ContainerResource {
+  name: string;
+  image: string;
+  request_cpu: string;
+  request_memory: string;
+  limit_cpu: string;
+  limit_memory: string;
+  request_missing: boolean;
+}
+
+export interface WorkloadResources {
+  kind: string;
+  name: string;
+  namespace: string;
+  init: ContainerResource[];
+  containers: ContainerResource[];
+  warnings: string[];
+}
+
+export interface ResourceEditResult {
+  applied: boolean;
+  dry_run: boolean;
+  changed: string[];
+  warnings: string[];
+  message: string;
+}
+
+export const getWorkloadResources = (clusterId: number, kind: string, name: string, namespace: string) =>
+  http.get<WorkloadResources>(
+    `/cicd/api/k8s/clusters/${clusterId}/workloads/${kind}/${name}/resources?namespace=${encodeURIComponent(namespace)}`
+  );
+
+export const updateWorkloadResources = (
+  clusterId: number,
+  kind: string,
+  name: string,
+  namespace: string,
+  containers: Array<Record<string, string>>,
+  dryRun = false
+) =>
+  http.put<ResourceEditResult>(
+    `/cicd/api/k8s/clusters/${clusterId}/workloads/${kind}/${name}/resources?namespace=${encodeURIComponent(namespace)}`,
+    { containers, dry_run: dryRun }
+  );

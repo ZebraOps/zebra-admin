@@ -4,12 +4,13 @@ import {
 } from 'antd';
 import {
   ReloadOutlined, RobotOutlined, FileTextOutlined, BellOutlined, CodeOutlined,
-  PoweroffOutlined, ExpandOutlined, CompressOutlined,
+  PoweroffOutlined, ExpandOutlined, CompressOutlined, DashboardOutlined,
 } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, WorkloadPod, WorkloadSummary } from '@/service/api/publish/k8s-cluster';
 import PodTerminal from './PodTerminal';
+import ResourcesEditor from './ResourcesEditor';
 import LogViewerBox from '@/components/LogViewerBox';
 import { appendLogDedup } from '@/utils/logAppend';
 import { useXiaomaStore } from '@/store/xiaoma';
@@ -339,6 +340,7 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
   const [scaleValue, setScaleValue] = useState<number>(1);
   const [scaleResult, setScaleResult] = useState<api.ScaleResult | null>(null);
   const [scaleBusy, setScaleBusy] = useState(false);
+  const [resRow, setResRow] = useState<WorkloadSummary | null>(null);
 
   const openScale = (row: WorkloadSummary) => {
     setScaleRow(row);
@@ -441,6 +443,14 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
               }}
             />
           </Tooltip>
+          )}
+          {hasComp('infra_k8s_workload_resources') && can['workload.resources'] && (
+            <Tooltip title="资源 requests / limits">
+              <Button
+                type="link" size="small" icon={<DashboardOutlined />}
+                onClick={() => setResRow(row)}
+              />
+            </Tooltip>
           )}
           {hasComp('infra_k8s_workload_scale') && can['workload.scale'] && (
             <Tooltip title="调整副本数（扩容 / 缩容）">
@@ -621,6 +631,16 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
           />
         )}
       </Modal>
+
+      <ResourcesEditor
+        open={!!resRow}
+        clusterId={cluster?.id}
+        kind={resRow?.kind || 'Deployment'}
+        name={resRow?.name || ''}
+        namespace={resRow?.namespace || namespace}
+        onClose={() => setResRow(null)}
+        onSaved={() => void loadWorkloads(namespace)}
+      />
 
       <Modal
         title={scaleRow ? `调整副本数 · ${scaleRow.kind} ${scaleRow.name}` : ''}
