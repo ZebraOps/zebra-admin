@@ -132,11 +132,26 @@ function PodsPanel({
     {
       title: '镜像', dataIndex: 'containers', width: 240, ellipsis: true,
       render: (v: WorkloadPod['containers']) => {
-        const imgs = Array.from(new Set((v || []).map((c) => c.image).filter(Boolean)));
-        if (!imgs.length) return <span style={{ color: 'var(--zb-text-3)' }}>—</span>;
+        // 优先显示 spec 声明的镜像（和工作负载列表、部署记录对得上）；
+        // status 里的镜像可能是同 digest 的旧 tag，两者不一致时在 tooltip 里都列出来
+        const declared = Array.from(new Set((v || []).map((c) => c.spec_image || c.image).filter(Boolean)));
+        if (!declared.length) return <span style={{ color: 'var(--zb-text-3)' }}>—</span>;
+        const running = Array.from(new Set((v || []).map((c) => c.image).filter(Boolean)));
+        const drift = running.some((r) => !declared.includes(r));
         return (
-          <Tooltip title={imgs.join(' / ')}>
-            <span style={{ fontSize: 12 }}>{imgs.map((i) => i.split('/').pop()).join(', ')}</span>
+          <Tooltip
+            title={
+              <div style={{ fontSize: 12 }}>
+                <div>声明：{declared.join(' / ')}</div>
+                {drift && <div>运行：{running.join(' / ')}</div>}
+                {drift && <div style={{ color: '#ffd666' }}>两个 tag 不同，但可能是同一 digest（重新打标签的情况）</div>}
+              </div>
+            }
+          >
+            <span style={{ fontSize: 12 }}>
+              {declared.map((i) => i.split('/').pop()).join(', ')}
+              {drift && <Tag color="orange" style={{ marginLeft: 4 }}>tag 有差异</Tag>}
+            </span>
           </Tooltip>
         );
       },

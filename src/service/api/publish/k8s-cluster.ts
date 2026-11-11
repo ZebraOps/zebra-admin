@@ -78,6 +78,7 @@ export interface WorkloadSummary {
 export interface WorkloadContainer {
   name: string;
   image: string;
+  spec_image?: string;
   ready: boolean;
   restarts: number;
   state: string;
