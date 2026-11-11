@@ -99,6 +99,8 @@ export interface DeployPreflight {
   env_name: string;
   config_id: number;
   build_source: string;
+  // 发布源为 release 时的 tag 前缀（后端据此自动取最新标签）
+  release_prefix?: string;
   build_template_id: number;
   build_template_name: string;
   jenkins_job_name: string;

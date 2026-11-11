@@ -43,6 +43,7 @@ const InfraAudit = lazy(() => import('@/views/publish/container/audit'));
 const PublishContainerK8s = lazy(() => import('@/views/publish/container/k8s'));
 const ClusterDetail = lazy(() => import('@/views/publish/container/ClusterDetail'));
 const PublishContainerLinux = lazy(() => import('@/views/publish/container/linux'));
+const PublishHostDetail = lazy(() => import('@/views/publish/container/HostDetail'));
 
 // AI 运维（agent 控制面）
 const AgentConsole = lazy(() => import('@/views/agent'));
@@ -110,6 +111,8 @@ const routeConfig: RouteObject[] = [
       { path: '/infra/k8s', element: <RouteOutlet><PublishContainerK8s /></RouteOutlet> },
       { path: '/infra/k8s/:id', element: <RouteOutlet><ClusterDetail /></RouteOutlet> },
       { path: '/infra/linux', element: <RouteOutlet><PublishContainerLinux /></RouteOutlet> },
+      // 节点详情：和集群详情一样新开页面，列表只留「详情 / 编辑 / 删除」
+      { path: '/infra/linux/:id', element: <RouteOutlet><PublishHostDetail /></RouteOutlet> },
       // 旧地址保留重定向：菜单从发布中心挪到基础设施后，书签/外链不至于 404
       { path: '/publish/config/git', element: <Navigate to="/infra/git" replace /> },
       { path: '/publish/config/registry', element: <Navigate to="/infra/registry" replace /> },

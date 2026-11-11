@@ -116,6 +116,8 @@ const enUS = {
     publish_templates_deployment: 'Deploy Templates',
     publish_params_build: 'Build Params',
     publish_params_deployment: 'Deploy Params',
+    publish_templates_params_build: 'Build Params',
+    publish_templates_params_deployment: 'Deploy Params',
     publish_applications: 'Applications',
     publish_config: 'Configuration',
     publish_config_env: 'Env List',

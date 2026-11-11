@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import {ProTable, ModalForm, ProFormText, ProFormDigit, ProFormSelect, ProFormTextArea, ProFormSwitch, type ActionType, type ProColumns, ProFormDependency, ProForm} from '@ant-design/pro-components';
+import { useNavigate } from 'react-router';
+import { ModalForm, ProFormText, ProFormDigit, ProFormSelect, ProFormTextArea, ProFormSwitch, type ActionType, type ProColumns, ProFormDependency, ProForm } from '@ant-design/pro-components';
+import ProTable from '@/components/ZProTable';
 import { Button, Tag, message, Drawer, Tooltip, Space, Modal, Input, Popconfirm, Switch } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
@@ -8,7 +10,7 @@ import { usePermission } from '@/hooks/usePermission';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined,
   ApiOutlined, ContainerOutlined, ReloadOutlined, CodeOutlined, DashboardOutlined, ThunderboltOutlined, PlayCircleOutlined, PauseCircleOutlined,
-  DesktopOutlined, FileTextOutlined, ExpandOutlined, CompressOutlined,
+  DesktopOutlined, FileTextOutlined, ExpandOutlined, CompressOutlined, ProfileOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/linux-machine';
@@ -22,6 +24,7 @@ import LogViewerBox from '@/components/LogViewerBox';
 import { appendLogDedup } from '@/utils/logAppend';
 
 export default function PublishContainerLinux() {
+  const navigate = useNavigate();
   const { hasComp } = usePermission();
   const [pageSize] = usePageSize();
   const { t } = useTranslation();
@@ -174,39 +177,13 @@ export default function PublishContainerLinux() {
     },
     {
       title: t('common.actions', { defaultValue: '操作' }),
-      key: 'actions', valueType: 'option', fixed: 'right', width: 280,
+      key: 'actions', valueType: 'option', fixed: 'right', width: 200,
+      // 列表只留三件事：详情（新页面，测试/容器/监控/终端都在里面）、编辑、删除
       render: (_, row) => [
-        hasComp('infra_linux_test') && <Tooltip key="test" title="测试 SSH 连接">
-          <Button
-            type="link" size="small" icon={<ApiOutlined />}
-            loading={testingId === row.id}
-            onClick={() => handleTestConnection(row)}
-          >测试</Button>
-        </Tooltip>,
-        <Button
-          key="containers" type="link" size="small" icon={<ContainerOutlined />}
-          onClick={() => handleViewContainers(row)}
-        >容器</Button>,
-        <Tooltip title="主机指标">
-          hasComp('infra_linux_metrics') && <Button
-            key="metrics" type="link" size="small" icon={<DashboardOutlined />}
-            onClick={() => { setMetricsMachine(row); setMetricsOpen(true); }}
-          >监控</Button>
-        </Tooltip>,
-        can['node.terminal'] ? (
-        <Tooltip title="SSH 交互终端">
-          <Button
-            key="terminal" type="link" size="small" icon={<CodeOutlined />}
-            onClick={() => {
-              setTermPath(`/cicd/api/linux-machines/${row.id}/terminal`);
-              setTermTitle(`${row.name}（${row.username}@${row.host}）`);
-              setTermMachineId(row.id);
-              setTermContainer(undefined);
-              setTermOpen(true);
-            }}
-          />
-        </Tooltip>
-        ) : null,
+        hasComp('infra_linux_detail') && <Button
+          key="detail" type="link" size="small" icon={<ProfileOutlined />}
+          onClick={() => navigate(`/infra/linux/${row.id}`)}
+        >详情</Button>,
         hasComp('infra_linux_edit') && <Button
           key="edit" type="link" size="small" icon={<EditOutlined />}
           onClick={() => { setEditRecord(row); setAuthType(row.auth_type || 'password'); setModalOpen(true); }}

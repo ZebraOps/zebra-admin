@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
-  Button, Card, Col, Descriptions, Empty, Row, Space, Table, Tag, Progress, message, Alert, Spin, Tabs,
+  Button, Card, Col, Descriptions, Empty, Row, Space, Table, Tag, Tooltip, Progress, message, Alert, Spin, Tabs,
 } from 'antd';
 import {
   ArrowLeftOutlined, ReloadOutlined, ApiOutlined, ClusterOutlined, WarningOutlined,
@@ -241,7 +241,9 @@ export default function ClusterDetail() {
           <Card
             size="small" title="资源水位"
             extra={<span style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>已分配 = requests 之和，决定能否调度</span>}
-            styles={{ body: { padding: '14px 8px' } }}
+            /* 和右侧「最近告警事件」等高：两张卡都锁 300，内容各自滚动 */
+            style={{ height: 300 }}
+            styles={{ body: { padding: '10px 8px', height: 244, overflow: 'auto' } }}
           >
             {nodes ? (
               <>
@@ -284,20 +286,29 @@ export default function ClusterDetail() {
             size="small"
             title={<Space size={6}><WarningOutlined /><span>最近告警事件</span></Space>}
             extra={<span style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>K8s 事件默认留 1 小时</span>}
-            styles={{ body: { padding: 0 } }}
+            style={{ height: 300 }}
+            styles={{ body: { padding: 0, height: 244, overflow: 'hidden' } }}
           >
             <Table
               rowKey={(r) => `${r.namespace}/${r.object}/${r.reason}/${r.last_seen}`}
               size="small"
               dataSource={ov?.recent_events || []}
               pagination={false}
-              scroll={{ y: 296 }}
+              scroll={{ y: 200, x: 'max-content' }}
               columns={[
-                { title: '时间', dataIndex: 'last_seen', width: 96 },
-                { title: '原因', dataIndex: 'reason', width: 140, render: (v: string) => <Tag color="error">{v}</Tag> },
-                { title: '对象', dataIndex: 'object', ellipsis: true },
+                // 原因列原来会被长原因撑宽、压到「对象」列上：固定宽度 + 省略 + 悬停看全文
+                { title: '时间', dataIndex: 'last_seen', width: 92, ellipsis: true },
+                {
+                  title: '原因', dataIndex: 'reason', width: 150, ellipsis: { showTitle: false },
+                  render: (v: string) => (
+                    <Tooltip title={v}>
+                      <Tag color="error" style={{ maxWidth: 132, overflow: 'hidden', textOverflow: 'ellipsis', display: 'inline-block', verticalAlign: 'bottom' }}>{v}</Tag>
+                    </Tooltip>
+                  ),
+                },
+                { title: '对象', dataIndex: 'object', width: 200, ellipsis: true },
                 { title: '次数', dataIndex: 'count', width: 56 },
-                { title: '消息', dataIndex: 'message', ellipsis: true },
+                { title: '消息', dataIndex: 'message', width: 260, ellipsis: true },
               ]}
               locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有告警事件" /> }}
             />

@@ -1,8 +1,6 @@
 import { useRef, useState } from 'react';
-import {
-  ProTable, ModalForm, ProFormText, ProFormTextArea, ProFormSelect, ProFormRadio, ProFormSwitch,
-  ProForm, type ActionType, type ProColumns,
-} from '@ant-design/pro-components';
+import { ModalForm, ProFormText, ProFormTextArea, ProFormSelect, ProFormRadio, ProFormSwitch, ProForm, type ActionType, type ProColumns } from '@ant-design/pro-components';
+import ProTable from '@/components/ZProTable';
 import { Button, message, Tag, Space, Typography, Alert, Modal } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import { isHandledError } from '@/service/request';

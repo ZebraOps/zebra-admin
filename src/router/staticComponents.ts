@@ -88,6 +88,7 @@ export const staticComponents: StaticComponent[] = [
   { component_name: 'infra_linux_test', comp_desc: '基础设施-测试节点连接', group_name: '基础设施' },
   { component_name: 'infra_linux_metrics', comp_desc: '基础设施-查看主机指标', group_name: '基础设施' },
   { component_name: 'infra_linux_batch', comp_desc: '基础设施-批量执行命令', group_name: '基础设施' },
+  { component_name: 'infra_linux_detail', comp_desc: '基础设施-节点详情', group_name: '基础设施' },
 
   { component_name: 'infra_language_add', comp_desc: '基础设施-新增开发语言', group_name: '基础设施' },
   { component_name: 'infra_language_edit', comp_desc: '基础设施-编辑开发语言', group_name: '基础设施' },

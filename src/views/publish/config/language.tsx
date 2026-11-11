@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { ProTable, ModalForm, ProFormText, ProFormDigit, ProFormSelect, type ActionType, type ProColumns } from '@ant-design/pro-components';
+import { ModalForm, ProFormText, ProFormDigit, ProFormSelect, type ActionType, type ProColumns } from '@ant-design/pro-components';
+import ProTable from '@/components/ZProTable';
 import { Button, Tag, message, Popconfirm } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import { isHandledError } from '@/service/request';

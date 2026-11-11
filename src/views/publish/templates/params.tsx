@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
-import { Button, Drawer, Form, Input, message, Select, Space, Table, Tag, Typography } from 'antd';
+import { Button, Drawer, Form, Input, message, Select, Space, Table, Tag, Tooltip, Typography } from 'antd';
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/publish/param-template';
 import type { ParamItem, ParamTemplate } from '@/service/api/publish/param-template';
@@ -121,17 +121,32 @@ export default function PublishParamTemplates() {
       ),
     },
     {
-      title: '参数', width: 380,
-      render: (_: unknown, row: ParamTemplate) => (
-        <Space size={[4, 4]} wrap>
-          {(row.items ?? []).slice(0, 8).map((it) => (
-            <Tag key={it.key}>{it.key}={it.default || '空'}</Tag>
-          ))}
-          {(row.items ?? []).length > 8 ? <Tag>+{(row.items ?? []).length - 8}</Tag> : null}
-        </Space>
-      ),
+      // 参数多起来用 Tag 换行会把「说明」列挤出去：改单行等宽文本 + 悬停看全量
+      title: '参数', width: 420, ellipsis: { showTitle: false },
+      render: (_: unknown, row: ParamTemplate) => {
+        const items = row.items ?? [];
+        if (!items.length) return <span style={{ color: 'var(--zb-text-3)' }}>无</span>;
+        const oneLine = items.map((it) => `${it.key}=${it.default || '空'}`).join('  ');
+        return (
+          <Tooltip
+            overlayStyle={{ maxWidth: 460 }}
+            title={
+              <div style={{ fontFamily: 'var(--zb-font-mono)', fontSize: 12, lineHeight: 1.7 }}>
+                {items.map((it) => <div key={it.key}>{it.key} = {it.default || '空'}</div>)}
+              </div>
+            }
+          >
+            <span style={{
+              display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+              fontFamily: 'var(--zb-font-mono)', fontSize: 12, color: 'var(--zb-text-2)',
+            }}>
+              {oneLine}
+            </span>
+          </Tooltip>
+        );
+      },
     },
-    { title: '说明', dataIndex: 'description', ellipsis: true },
+    { title: '说明', dataIndex: 'description', width: 240, ellipsis: true },
     { title: '更新人', dataIndex: 'updater', width: 110 },
     { title: '更新时间', dataIndex: 'updated_at', width: 170 },
     {

@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  ProTable, ModalForm, ProFormText, ProFormTextArea, ProFormSelect, ProFormDependency, ProForm,
-  type ActionType, type ProColumns
-} from '@ant-design/pro-components';
+import { ModalForm, ProFormText, ProFormTextArea, ProFormSelect, ProFormDependency, ProForm, type ActionType, type ProColumns } from '@ant-design/pro-components';
+import ProTable from '@/components/ZProTable';
 import { Button, message, Drawer, Tag, Popconfirm } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
 import { useAuthStore } from '@/store/auth';
 import {
-  PlusOutlined, EditOutlined, DeleteOutlined, HistoryOutlined,
+  PlusOutlined, EditOutlined, DeleteOutlined, HistoryOutlined, RollbackOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/build-template';
@@ -72,6 +70,21 @@ export default function PublishTemplatesBuild() {
       setHistoryLoading(false);
     }
   };
+  // 回退到某一版：用该版本的 Dockerfile / Pipeline 覆盖当前模板（后端会再留一条历史）
+  const rollbackTo = async (rec: TemplateHistory) => {
+    if (!historyTpl) return;
+    try {
+      await api.updateBuildTemplate(historyTpl.id, {
+        dockerfile: rec.dockerfile ?? '',
+        pipeline: rec.pipeline ?? '',
+      } as any);
+      message.success(`已回退到 #${rec.id}`);
+      await loadHistory(historyTpl);
+      actionRef.current?.reload();
+    } catch (e: any) {
+      if (!isHandledError(e)) message.error(e?.message || '回退失败');
+    }
+  };
 
   const columns: ProColumns<BuildTemplate>[] = [
     { title: '模板名称', dataIndex: 'name' },
@@ -118,6 +131,19 @@ export default function PublishTemplatesBuild() {
     {
       title: 'Pipeline', dataIndex: 'pipeline', ellipsis: true,
       render: (val) => val ? <Tag color="purple">已变更</Tag> : <Tag>无</Tag>,
+    },
+    {
+      title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 100,
+      render: (_: unknown, record: TemplateHistory) => [
+        <Popconfirm
+          key="rollback"
+          title={`回退到 #${record.id}？`}
+          description="用这版的 Dockerfile / Pipeline 覆盖当前模板，并留下一条新历史"
+          onConfirm={() => void rollbackTo(record)}
+        >
+          <Button type="link" size="small" icon={<RollbackOutlined />}>回退</Button>
+        </Popconfirm>,
+      ],
     },
   ];
 

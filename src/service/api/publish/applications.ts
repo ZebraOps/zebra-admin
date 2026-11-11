@@ -46,7 +46,9 @@ export interface ApplicationDeployment {
   application_id: number;
   environment_id: number;
   platform_credential_id?: number | null;
-  build_source?: 'tag' | 'branch';
+  // 发布源：tag 手选标签 / branch 手选分支 / release 按前缀自动取最新 tag
+  build_source?: 'tag' | 'branch' | 'release';
+  release_prefix?: string;
   description?: string;
   build_template_id?: number | null;
   deployment_template_id?: number | null;

@@ -1,5 +1,6 @@
 import { useRef, useState, useCallback } from 'react';
-import {ProTable, ModalForm, ProFormText, ProFormDigit, ProFormTreeSelect, ProFormRadio, type ActionType, type ProColumns, ProFormDependency} from '@ant-design/pro-components';
+import { ModalForm, ProFormText, ProFormDigit, ProFormTreeSelect, ProFormRadio, type ActionType, type ProColumns, ProFormDependency } from '@ant-design/pro-components';
+import ProTable from '@/components/ZProTable';
 import { Button, Popconfirm, Tag, message } from 'antd';
 import PreflightCard from '@/components/PreflightCard';
 import CountdownButton from '@/components/CountdownButton';

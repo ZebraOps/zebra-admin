@@ -53,12 +53,15 @@ export default function GlobalTab() {
 
     // 详情页这类带 id 的动态路由，不能拿完整路径当 key：
     // /infra/k8s/16 → infra_k8s_16，标签会显示成一串 key。统一收敛成静态名。
-    const DYNAMIC: Array<{ re: RegExp; key: string; fallback: string }> = [
-      { re: /^\/infra\/k8s\/\d+$/, key: 'infra_k8s_detail', fallback: '集群详情' },
+    const DYNAMIC: Array<{ re: RegExp; key: string; fallback: string; iconPath: string }> = [
+      { re: /^\/infra\/k8s\/\d+$/, key: 'infra_k8s_detail', fallback: '集群详情', iconPath: '/infra/k8s' },
+      // 项目详情：/publish/projects/2 直接落路径会变成「publish_projects_2」这种 key
+      { re: /^\/publish\/projects\/\d+$/, key: 'publish_project_detail', fallback: '项目详情', iconPath: '/publish/projects' },
+      { re: /^\/infra\/linux\/\d+$/, key: 'infra_linux_detail', fallback: '节点详情', iconPath: '/infra/linux' },
     ];
     const hit = DYNAMIC.find((d) => d.re.test(path));
     const routeKey = hit ? hit.key : path.replace(/^\//, '').replace(/\//g, '_');
-    const icon = findIcon(menus, hit ? '/infra/k8s' : path);
+    const icon = findIcon(menus, hit ? hit.iconPath : path);
 
     addTab({
       id: path,

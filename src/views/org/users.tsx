@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from 'react';
-import { ProTable, ProForm, ProFormText, ProFormSelect, ProFormTreeSelect, type ActionType, type ProColumns, ProFormDependency, type ProFormInstance } from '@ant-design/pro-components';
+import { ProForm, ProFormText, ProFormSelect, ProFormTreeSelect, type ActionType, type ProColumns, ProFormDependency, type ProFormInstance } from '@ant-design/pro-components';
+import ProTable from '@/components/ZProTable';
 import multiavatar from '@multiavatar/multiavatar';
 import { Button, Popconfirm, Tag, Space, Row, Col, message, Modal, Input } from 'antd';
 import PreflightCard from '@/components/PreflightCard';

@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ProTable, ModalForm, ProFormText, ProFormSelect, ProFormDependency, ProForm, ProFormRadio,
-  type ActionType, type ProColumns
-} from '@ant-design/pro-components';
+import { ModalForm, ProFormText, ProFormSelect, ProFormDependency, ProForm, ProFormRadio, type ActionType, type ProColumns } from '@ant-design/pro-components';
+import ProTable from '@/components/ZProTable';
 import {
   Button, Tag, message, Space, Alert, Tooltip, Drawer, Timeline, Descriptions, Table, Card,
   Select, Empty, Spin, Typography, Popconfirm, Modal, Switch, Collapse,
@@ -117,7 +115,7 @@ export default function PublishTasks() {
   // 「回滚到上一版本」需要知道上一成功版本是谁，打开详情时查一次
   const [prevSuccess, setPrevSuccess] = useState<DeployTask | null>(null);
   // Git 引用：选完应用+环境后从站点拉分支/标签；拉不到就退回手填
-  const [gitRefs, setGitRefs] = useState<{ kind: 'branch' | 'tag'; refs: api.GitRefOption[] } | null>(null);
+  const [gitRefs, setGitRefs] = useState<{ kind: 'branch' | 'tag' | 'release'; refs: api.GitRefOption[] } | null>(null);
   const [gitRefsLoading, setGitRefsLoading] = useState(false);
   const [gitRefsError, setGitRefsError] = useState('');
 
@@ -931,7 +929,7 @@ export default function PublishTasks() {
               env_id: values.env_id,
               application_ids: values.application_ids,
               on_failure: values.on_failure,
-              git_ref: values.git_ref,
+              git_ref: values.git_ref || undefined,
             });
             message.success(`批次已创建：${res.count} 条任务，从 #${res.task_ids?.[0]} 开始串行执行`);
             setBatchOpen(false);
@@ -1070,16 +1068,20 @@ export default function PublishTasks() {
         ) : gitRefs ? (
           <ProFormSelect
             name="git_ref"
-            label={`Git 引用（${gitRefs.kind === 'tag' ? '标签' : '分支'}）`}
-            rules={[{ required: true }]}
+            label={`Git 引用（${gitRefs.kind === 'tag' ? '标签' : gitRefs.kind === 'release' ? '标签，自动选最新' : '分支'}）`}
+            rules={gitRefs.kind === 'release' ? [] : [{ required: true }]}
             showSearch
+            placeholder={gitRefs.kind === 'release' ? '留空 = 按前缀自动取最新标签' : undefined}
             options={gitRefs.refs.map((r) => ({
               label: `${r.name}${r.default ? '（默认）' : ''}${r.commit ? `  ${r.commit}` : ''}`,
               value: r.name,
             }))}
             fieldProps={{ optionFilterProp: 'label', onSearch: searchGitRefs, filterOption: false }}
-            tooltip={`构建源是「${gitRefs.kind === 'tag' ? '标签' : '分支'}」，列表来自应用关联的代码仓库站点；` +
-              '分支取最新提交，标签固定到那一次提交'}
+            tooltip={gitRefs.kind === 'release'
+              ? `发布源是 release：留空就自动挑「${preflight?.release_prefix || '前缀'} 开头、版本号最大」的标签；` +
+                '也可以在这里手动指定某一次'
+              : `发布源是「${gitRefs.kind === 'tag' ? '标签' : '分支'}」，列表来自应用关联的代码仓库站点；` +
+                '分支取最新提交，标签固定到那一次提交'}
           />
         ) : (
           <ProFormText

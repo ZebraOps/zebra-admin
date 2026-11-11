@@ -65,12 +65,14 @@ export const staticMenus: MenuNode[] = [
       { key: 'publish_tasks', label: 'route.publish_tasks', icon: 'mdi:rocket-launch', path: '/publish/tasks', order: 1 },
       // 项目 = 代码仓库；应用是项目下的 1:N，进项目详情里管，不再单独占菜单
       { key: 'publish_projects', label: 'route.publish_projects', icon: 'mdi:source-repository', path: '/publish/projects', order: 2 },
+      // 环境是发布语义（dev/test/prod）：紧跟在项目下面，配项目时就手能选
+      { key: 'publish_config_env', label: 'route.publish_config_env', icon: 'mdi:environment', path: '/publish/config/env', order: 3 },
       {
         key: 'publish_templates',
         label: 'route.publish_templates',
         icon: 'ic:baseline-dashboard-customize',
         path: '/publish/templates',
-        order: 3,
+        order: 4,
         children: [
           { key: 'publish_templates_build', label: 'route.publish_templates_build', icon: 'ic:baseline-playlist-add-check', path: '/publish/templates/build' },
           { key: 'publish_templates_deployment', label: 'route.publish_templates_deployment', icon: 'carbon:deployment-policy', path: '/publish/templates/deployment' },
@@ -78,9 +80,6 @@ export const staticMenus: MenuNode[] = [
           { key: 'publish_params_deployment', label: 'route.publish_params_deployment', icon: 'mdi:tune', path: '/publish/templates/params/deployment' }
         ]
       },
-      // 环境是发布语义（dev/test/prod），留在发布中心；
-      // 它背后的集群、节点、镜像仓库等资源统一挪到「基础设施」
-      { key: 'publish_config_env', label: 'route.publish_config_env', icon: 'mdi:environment', path: '/publish/config/env', order: 4 }
     ]
   },
   {

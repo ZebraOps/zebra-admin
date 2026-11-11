@@ -483,8 +483,26 @@ export default function PublishProjectDetail() {
               )}
             </Form.List>
           </Form.Item>
-          <Form.Item name="build_source" label="构建源" initialValue="tag">
-            <Select options={[{ label: 'tag（用镜像 tag）', value: 'tag' }, { label: 'branch（源码构建）', value: 'branch' }]} />
+          <Form.Item name="build_source" label="发布源" initialValue="tag" extra="三选一：手选标签 / 手选分支 / 按前缀自动取最新标签">
+            <Select
+              options={[
+                { label: 'tag（发布时选标签）', value: 'tag' },
+                { label: 'branch（发布时选分支）', value: 'branch' },
+                { label: 'release（按前缀自动取最新 tag）', value: 'release' },
+              ]}
+            />
+          </Form.Item>
+          <Form.Item noStyle shouldUpdate={(prev, cur) => prev.build_source !== cur.build_source}>
+            {({ getFieldValue }) => getFieldValue('build_source') === 'release' ? (
+              <Form.Item
+                name="release_prefix"
+                label="tag 前缀"
+                rules={[{ required: true, message: '先填前缀，例如 v1.' }]}
+                extra="发布时会自动挑「以此前缀开头、版本号最大」的标签，不用每次手选"
+              >
+                <Input placeholder="例如 v1. 或 release-" />
+              </Form.Item>
+            ) : null}
           </Form.Item>
           <Form.Item name="health_check_all_pods" label="全量 Pod 健康检查" initialValue={false}>
             <Select options={[{ label: '否（只探一个 Pod）', value: false }, { label: '是', value: true }]} />

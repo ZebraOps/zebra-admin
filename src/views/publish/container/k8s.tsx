@@ -1,9 +1,7 @@
 import { useNavigate } from 'react-router';
 import { useRef, useState } from 'react';
-import {
-  ProTable, ModalForm, ProFormText, ProFormTextArea, ProFormSwitch, ProFormDependency, ProForm,
-  type ActionType, type ProColumns
-} from '@ant-design/pro-components';
+import { ModalForm, ProFormText, ProFormTextArea, ProFormSwitch, ProFormDependency, ProForm, type ActionType, type ProColumns } from '@ant-design/pro-components';
+import ProTable from '@/components/ZProTable';
 import { Button, Tag, message, Drawer, Input, Space, Tooltip, Popconfirm, Alert } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ProTable } from '@ant-design/pro-components';
+import ProTable from '@/components/ZProTable';
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { Tag, Space, Button, Drawer, Typography, message } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';

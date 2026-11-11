@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import {ProTable, ModalForm, ProFormText, ProFormTextArea, ProFormSelect, type ActionType, type ProColumns, ProFormDependency, ProForm} from '@ant-design/pro-components';
+import { ModalForm, ProFormText, ProFormTextArea, ProFormSelect, type ActionType, type ProColumns, ProFormDependency, ProForm } from '@ant-design/pro-components';
+import ProTable from '@/components/ZProTable';
 import { Button, Tag, message, Drawer, Modal, Space, Popconfirm, Select, Typography, Alert, Spin } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
@@ -59,6 +60,7 @@ export default function PublishTemplatesDeployment() {
   const [historyTpl, setHistoryTpl] = useState<DeployTemplate | null>(null);
   const [historyList, setHistoryList] = useState<DeployTemplateHistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [viewingHistory, setViewingHistory] = useState<DeployTemplateHistoryItem | null>(null);
 
   // 关联仓库抽屉
   const [reposOpen, setReposOpen] = useState(false);
@@ -202,7 +204,22 @@ export default function PublishTemplatesDeployment() {
     { title: 'ID', dataIndex: 'id', width: 70 },
     { title: '修改人', dataIndex: 'modifier', width: 120 },
     { title: '版本', dataIndex: 'version', width: 100 },
-    { title: '修改原因', dataIndex: 'change_reason', ellipsis: true },
+    { title: '修改原因', dataIndex: 'change_reason', width: 160, ellipsis: true },
+    {
+      // 以前只能看到「谁改的、什么时候改的」，看不到改成了什么
+      title: '内容', dataIndex: 'content', width: 110, ellipsis: true,
+      render: (_: unknown, row: DeployTemplateHistoryItem) => {
+        const text = row.content ?? '';
+        const kinds = ['Deployment', 'Service', 'HorizontalPodAutoscaler'];
+        const has = kinds.filter((k) => text.includes(`kind: ${k}`)).map((k) => k === 'HorizontalPodAutoscaler' ? 'HPA' : k);
+        return (
+          <Space size={4}>
+            <Button size="small" type="link" onClick={() => setViewingHistory(row)}>查看</Button>
+            <span style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>{has.join('/') || '空'}</span>
+          </Space>
+        );
+      },
+    },
     { title: '修改时间', dataIndex: 'created_at', valueType: 'dateTime', width: 170 },
     {
       title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 140,
@@ -397,6 +414,34 @@ export default function PublishTemplatesDeployment() {
           pagination={antdPagination(pageSize)} options={false}
         />
       </Drawer>
+
+      {/* 历史版本内容（只读） */}
+      <Modal
+        open={!!viewingHistory}
+        title={`历史内容 #${viewingHistory?.id ?? ''} — ${viewingHistory?.modifier || '未知'} · ${viewingHistory?.created_at || ''}`}
+        onCancel={() => setViewingHistory(null)}
+        footer={[
+          <Button key="close" onClick={() => setViewingHistory(null)}>关闭</Button>,
+          <Popconfirm
+            key="rb"
+            title={`回滚到 #${viewingHistory?.id ?? ''}？`}
+            description="会用这一版覆盖当前模板，并留下一条新历史"
+            onConfirm={() => { const row = viewingHistory; setViewingHistory(null); if (row) void rollbackTo(row); }}
+          >
+            <Button type="primary" icon={<HistoryOutlined />}>回滚到这一版</Button>
+          </Popconfirm>,
+        ]}
+        width={860}
+        destroyOnClose
+      >
+        <pre style={{
+          background: 'var(--zb-surface2)', border: '1px solid var(--zb-border)', borderRadius: 4,
+          padding: 12, maxHeight: '58vh', overflow: 'auto', fontSize: 12, lineHeight: 1.6,
+          fontFamily: 'var(--zb-font-mono)', margin: 0, whiteSpace: 'pre-wrap',
+        }}>
+          {viewingHistory?.content || '(这一版没有内容快照)'}
+        </pre>
+      </Modal>
 
       {/* 关联仓库抽屉 */}
       <Drawer
