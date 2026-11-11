@@ -24,10 +24,15 @@ const STATUS_COLORS: Record<string, string> = { active: 'success', inactive: 'de
 interface DeployTemplateHistoryItem {
   id: number;
   template_id?: number;
+  deployment_template_id?: number;
   modifier?: string;
   change_reason?: string;
   version?: string;
   created_at?: string;
+  // 历史里存了整份内容，回滚就是把它写回去
+  content?: string;
+  display_name?: string;
+  description?: string;
 }
 
 export default function PublishTemplatesDeployment() {
@@ -174,12 +179,44 @@ export default function PublishTemplatesDeployment() {
     }
   ];
 
+  // 回滚：把这一版的内容重新写回模板（会产生一条新的历史，不丢任何一版）
+  const rollbackTo = async (row: DeployTemplateHistoryItem) => {
+    if (!historyTpl?.id) return;
+    try {
+      await api.updateDeployTemplate(historyTpl.id, {
+        content: row.content ?? '',
+        display_name: row.display_name ?? historyTpl.display_name,
+        description: row.description ?? historyTpl.description,
+        version: row.version ?? historyTpl.version,
+        change_reason: `回滚到历史版本 #${row.id}`,
+      } as any);
+      message.success('已回滚到该版本');
+      setHistoryOpen(false);
+      actionRef.current?.reload();
+    } catch (e: any) {
+      if (!isHandledError(e)) message.error(e?.message || '回滚失败');
+    }
+  };
+
   const historyColumns: ProColumns<DeployTemplateHistoryItem>[] = [
     { title: 'ID', dataIndex: 'id', width: 70 },
     { title: '修改人', dataIndex: 'modifier', width: 120 },
     { title: '版本', dataIndex: 'version', width: 100 },
     { title: '修改原因', dataIndex: 'change_reason', ellipsis: true },
     { title: '修改时间', dataIndex: 'created_at', valueType: 'dateTime', width: 170 },
+    {
+      title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 140,
+      render: (_, row) => [
+        <Popconfirm
+          key="rollback"
+          title={`回滚到 #${row.id}？`}
+          description="会用这一版的内容覆盖当前模板，并留下一条新的历史记录"
+          onConfirm={() => void rollbackTo(row)}
+        >
+          <Button type="link" size="small" icon={<HistoryOutlined />}>回滚</Button>
+        </Popconfirm>,
+      ],
+    },
   ];
 
   const linkedRepoColumns: ProColumns<DeployTemplateRepo>[] = [
