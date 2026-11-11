@@ -22,6 +22,8 @@ export default function CronJobDrawer({
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState<CronJobItem[]>([]);
   const [expanded, setExpanded] = useState<Record<string, JobItem[] | 'loading'>>({});
+  const [openKeys, setOpenKeys] = useState<string[]>([]);
+  const [refreshedAt, setRefreshedAt] = useState('');
 
   const nsOf = (r: CronJobItem) => r.namespace;
 
@@ -29,12 +31,25 @@ export default function CronJobDrawer({
     if (!cluster?.id) return;
     setLoading(true);
     api.listCronJobs(cluster.id, namespace || undefined)
-      .then((l) => setRows(Array.isArray(l) ? l : []))
+      .then((l) => {
+        const list = Array.isArray(l) ? l : [];
+        setRows(list);
+        // 已展开的行跟着重拉运行记录：否则用户看着 Job 列表点刷新，看到的还是旧结果
+        const byKey = new Map(list.map((r) => [`${r.namespace}/${r.name}`, r]));
+        openKeys.forEach((k) => {
+          const row = byKey.get(k);
+          if (row) loadJobs(row);
+          else setExpanded((s) => ({ ...s, [k]: [] }));
+        });
+      })
       .catch((e) => {
         if (!isHandledError(e)) message.error(e?.message || '加载失败');
         setRows([]);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setLoading(false);
+        setRefreshedAt(new Date().toLocaleTimeString('zh-CN', { hour12: false }));
+      });
   };
 
   useEffect(() => {
@@ -42,6 +57,7 @@ export default function CronJobDrawer({
     api.listNamespaces(cluster.id).then((l) => setNamespaces(Array.isArray(l) ? l : [])).catch(() => setNamespaces([]));
     setNamespace(cluster.namespace || 'default');
     setExpanded({});
+    setOpenKeys([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, cluster?.id]);
 
@@ -68,7 +84,12 @@ export default function CronJobDrawer({
       onClose={onClose}
       width={1120}
       title={`定时任务 · ${cluster?.name || ''}`}
-      extra={<Button size="small" icon={<ReloadOutlined />} loading={loading} onClick={load}>刷新</Button>}
+      extra={
+        <Space size={6}>
+          {refreshedAt && <span style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>{refreshedAt}</span>}
+          <Button size="small" icon={<ReloadOutlined />} loading={loading} onClick={load}>刷新</Button>
+        </Space>
+      }
     >
       <Space wrap style={{ marginBottom: 12 }}>
         <Select
@@ -90,7 +111,9 @@ export default function CronJobDrawer({
         scroll={{ x: 1000 }}
         expandable={{
           onExpand: (willExpand, row) => {
-            if (willExpand && !expanded[`${row.namespace}/${row.name}`]) loadJobs(row);
+            const key = `${row.namespace}/${row.name}`;
+            setOpenKeys((ks) => (willExpand ? Array.from(new Set([...ks, key])) : ks.filter((k) => k !== key)));
+            if (willExpand) loadJobs(row);
           },
           expandedRowRender: (row) => {
             const key = `${row.namespace}/${row.name}`;
