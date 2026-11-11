@@ -485,3 +485,32 @@ export interface PodDeleteResult {
 
 export const deletePod = (clusterId: number, namespace: string, pod: string) =>
   http.delete<PodDeleteResult>(`/cicd/api/k8s/clusters/${clusterId}/pods/${namespace}/${pod}`);
+
+/* ── 集群概览（详情页仪表盘） ─────────────────────────────── */
+
+export interface ClusterOverview {
+  cluster_id: number;
+  name: string;
+  version: string;
+  status: string;
+  namespaces: number;
+  nodes: {
+    total: number; ready: number; unschedulable: number;
+    cpu_capacity_milli: number; cpu_requested_milli: number; cpu_percent: number;
+    mem_capacity_bytes: number; mem_requested_bytes: number; mem_percent: number;
+  };
+  pods: { total: number; running: number; pending: number; failed: number; succeeded: number };
+  load: {
+    available: boolean; cpu_used_milli: number; cpu_percent: number;
+    mem_used_bytes: number; mem_percent: number; measured_at: string; unavailable_reason: string;
+  };
+  workloads: { total: number; healthy: number; degraded: number; down: number };
+  hpas: number;
+  cronjobs: number;
+  pvcs: number;
+  recent_events: Array<{ type: string; reason: string; object: string; namespace: string; message: string; count: number; last_seen: string }>;
+  collected_at: string;
+}
+
+export const getClusterOverview = (clusterId: number) =>
+  http.get<ClusterOverview>(`/cicd/api/k8s/clusters/${clusterId}/overview`);

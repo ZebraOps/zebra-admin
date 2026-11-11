@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router';
 import { useRef, useState } from 'react';
 import {
   ProTable, ModalForm, ProFormText, ProFormTextArea, ProFormSwitch, ProFormDependency, ProForm,
@@ -10,20 +11,16 @@ import { isHandledError } from '@/service/request';
 import { usePermission } from '@/hooks/usePermission';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined, ContainerOutlined,
-  ApiOutlined, ReloadOutlined, ClusterOutlined, WarningOutlined, SettingOutlined, ScheduleOutlined, RiseOutlined,
+  ApiOutlined, ProfileOutlined, ReloadOutlined, ClusterOutlined, WarningOutlined, SettingOutlined, ScheduleOutlined, RiseOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, PodInfo } from '@/service/api/publish/k8s-cluster';
 import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 import ProTableTitle from '../../../components/ProTableTitle';
-import WorkloadDrawer from './WorkloadDrawer';
-import { ClusterNodesDrawer, ClusterEventsDrawer } from './ClusterInfraDrawers';
-import ConfigStorageDrawer from './ConfigStorageDrawer';
-import CronJobDrawer from './CronJobDrawer';
-import HpaDrawer from './HpaDrawer';
 
 export default function PublishContainerK8s() {
+  const navigate = useNavigate();
   const { hasComp } = usePermission();
   const [pageSize] = usePageSize();
   const { t } = useTranslation();
@@ -36,13 +33,6 @@ export default function PublishContainerK8s() {
   // Pod 抽屉状态
   const [podDrawerOpen, setPodDrawerOpen] = useState(false);
   // 工作负载工作台（P0）：第一屏看「服务」而不是 Pod
-  const [workloadOpen, setWorkloadOpen] = useState(false);
-  const [nodesOpen, setNodesOpen] = useState(false);
-  const [eventsOpen, setEventsOpen] = useState(false);
-  const [configOpen, setConfigOpen] = useState(false);
-  const [cronOpen, setCronOpen] = useState(false);
-  const [hpaOpen, setHpaOpen] = useState(false);
-  const [workloadCluster, setWorkloadCluster] = useState<K8sCluster | null>(null);
   const [podCluster, setPodCluster] = useState<K8sCluster | null>(null);
   const [pods, setPods] = useState<PodInfo[]>([]);
   const [podsLoading, setPodsLoading] = useState(false);
@@ -101,7 +91,7 @@ export default function PublishContainerK8s() {
     { title: '描述', dataIndex: 'description', ellipsis: true, search: false },
     {
       title: t('common.actions', { defaultValue: '操作' }),
-      key: 'actions', valueType: 'option', fixed: 'right', width: 260,
+      key: 'actions', valueType: 'option', fixed: 'right', width: 300,
       render: (_, row) => [
         hasComp('infra_k8s_test') && <Tooltip key="test" title="测试连接">
           <Button
@@ -110,30 +100,12 @@ export default function PublishContainerK8s() {
             onClick={() => handleTestConnection(row)}
           >测试</Button>
         </Tooltip>,
-        hasComp('infra_k8s_workload_view') && <Button
-          key="workloads" type="link" size="small" icon={<ContainerOutlined />}
-          onClick={() => { setWorkloadCluster(row); setWorkloadOpen(true); }}
-        >工作负载</Button>,
-        hasComp('infra_k8s_node_view') && <Button
-          key="nodes" type="link" size="small" icon={<ClusterOutlined />}
-          onClick={() => { setWorkloadCluster(row); setNodesOpen(true); }}
-        >节点</Button>,
-        hasComp('infra_k8s_hpa_view') && <Button
-          key="hpa" type="link" size="small" icon={<RiseOutlined />}
-          onClick={() => { setWorkloadCluster(row); setHpaOpen(true); }}
-        >伸缩</Button>,
-        hasComp('infra_k8s_cronjob_view') && <Button
-          key="cron" type="link" size="small" icon={<ScheduleOutlined />}
-          onClick={() => { setWorkloadCluster(row); setCronOpen(true); }}
-        >任务</Button>,
-        hasComp('infra_k8s_config_view') && <Button
-          key="config" type="link" size="small" icon={<SettingOutlined />}
-          onClick={() => { setWorkloadCluster(row); setConfigOpen(true); }}
-        >配置</Button>,
-        hasComp('infra_k8s_event_view') && <Button
-          key="events" type="link" size="small" icon={<WarningOutlined />}
-          onClick={() => { setWorkloadCluster(row); setEventsOpen(true); }}
-        >事件</Button>,
+        // 详情页承载原来的一堆入口（工作负载/节点/事件/任务/配置/伸缩 + 仪表盘），
+        // 列表行只留高频动作，避免一列塞八个按钮
+        hasComp('infra_k8s_detail') && <Button
+          key="detail" type="link" size="small" icon={<ProfileOutlined />}
+          onClick={() => navigate(`/infra/k8s/${row.id}`)}
+        >详情</Button>,
         hasComp('infra_k8s_edit') && <Button
           key="edit" type="link" size="small" icon={<EditOutlined />}
           onClick={() => { setEditRecord(row); setModalOpen(true); }}
@@ -301,41 +273,6 @@ export default function PublishContainerK8s() {
         />
       </Drawer>
 
-      <WorkloadDrawer
-        open={workloadOpen}
-        cluster={workloadCluster}
-        onClose={() => setWorkloadOpen(false)}
-      />
-
-      <ClusterNodesDrawer
-        open={nodesOpen}
-        cluster={workloadCluster}
-        onClose={() => setNodesOpen(false)}
-      />
-
-      <ClusterEventsDrawer
-        open={eventsOpen}
-        cluster={workloadCluster}
-        onClose={() => setEventsOpen(false)}
-      />
-
-      <ConfigStorageDrawer
-        open={configOpen}
-        cluster={workloadCluster}
-        onClose={() => setConfigOpen(false)}
-      />
-
-      <CronJobDrawer
-        open={cronOpen}
-        cluster={workloadCluster}
-        onClose={() => setCronOpen(false)}
-      />
-
-      <HpaDrawer
-        open={hpaOpen}
-        cluster={workloadCluster}
-        onClose={() => setHpaOpen(false)}
-      />
-    </>
+</>
   );
 }

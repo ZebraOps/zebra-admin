@@ -80,6 +80,7 @@ export const staticComponents: StaticComponent[] = [
   { component_name: 'infra_k8s_edit', comp_desc: '基础设施-编辑集群', group_name: '基础设施' },
   { component_name: 'infra_k8s_delete', comp_desc: '基础设施-删除集群', group_name: '基础设施' },
   { component_name: 'infra_k8s_test', comp_desc: '基础设施-测试集群连接', group_name: '基础设施' },
+  { component_name: 'infra_k8s_detail', comp_desc: '集群-查看详情', group_name: '基础设施' },
 
   { component_name: 'infra_linux_add', comp_desc: '基础设施-新增节点', group_name: '基础设施' },
   { component_name: 'infra_linux_edit', comp_desc: '基础设施-编辑节点', group_name: '基础设施' },

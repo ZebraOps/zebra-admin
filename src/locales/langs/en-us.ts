@@ -103,6 +103,7 @@ const enUS = {
     infra_registry: 'Image Registries',
     infra_vendor: 'Cloud Providers',
     infra_k8s: 'Clusters',
+    infra_k8s_detail: 'Cluster Detail',
     infra_linux: 'Nodes',
     infra_language: 'Languages',
     publish_project: 'Projects',

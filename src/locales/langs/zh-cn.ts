@@ -103,6 +103,7 @@ const zhCN = {
     infra_registry: '镜像仓库',
     infra_vendor: '云服务商',
     infra_k8s: '集群管理',
+    infra_k8s_detail: '集群详情',
     infra_linux: '节点管理',
     infra_language: '开发语言',
     publish_project: '项目管理',

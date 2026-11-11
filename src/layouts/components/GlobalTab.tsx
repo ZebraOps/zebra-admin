@@ -51,12 +51,18 @@ export default function GlobalTab() {
     const path = location.pathname;
     if (['/login', '/403', '/404', '/500'].includes(path)) return;
 
-    const routeKey = path.replace(/^\//, '').replace(/\//g, '_');
-    const icon = findIcon(menus, path);
+    // 详情页这类带 id 的动态路由，不能拿完整路径当 key：
+    // /infra/k8s/16 → infra_k8s_16，标签会显示成一串 key。统一收敛成静态名。
+    const DYNAMIC: Array<{ re: RegExp; key: string; fallback: string }> = [
+      { re: /^\/infra\/k8s\/\d+$/, key: 'infra_k8s_detail', fallback: '集群详情' },
+    ];
+    const hit = DYNAMIC.find((d) => d.re.test(path));
+    const routeKey = hit ? hit.key : path.replace(/^\//, '').replace(/\//g, '_');
+    const icon = findIcon(menus, hit ? '/infra/k8s' : path);
 
     addTab({
       id: path,
-      label: t(`route.${routeKey}`, { defaultValue: routeKey }),
+      label: t(`route.${routeKey}`, { defaultValue: hit ? hit.fallback : routeKey }),
       routeKey,
       fullPath: path,
       icon,
