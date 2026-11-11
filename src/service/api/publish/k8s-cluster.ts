@@ -99,6 +99,7 @@ export interface WorkloadPod {
   cpu_milli?: number;
   mem_bytes?: number;
   age_seconds: number;
+  created_at?: string;
 }
 
 export const listWorkloads = (clusterId: number, namespace?: string) =>
@@ -468,3 +469,14 @@ export const updateWorkloadResources = (
     `/cicd/api/k8s/clusters/${clusterId}/workloads/${kind}/${name}/resources?namespace=${encodeURIComponent(namespace)}`,
     { containers, dry_run: dryRun }
   );
+
+export interface PodDeleteResult {
+  name: string;
+  namespace: string;
+  owner: string;
+  will_recreate: boolean;
+  message: string;
+}
+
+export const deletePod = (clusterId: number, namespace: string, pod: string) =>
+  http.delete<PodDeleteResult>(`/cicd/api/k8s/clusters/${clusterId}/pods/${namespace}/${pod}`);

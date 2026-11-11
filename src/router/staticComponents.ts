@@ -97,6 +97,7 @@ export const staticComponents: StaticComponent[] = [
   { component_name: 'infra_k8s_pod_events', comp_desc: '集群-查看 Pod 事件', group_name: '基础设施' },
   { component_name: 'infra_k8s_pod_terminal', comp_desc: '集群-进入 Pod 终端', group_name: '基础设施' },
   { component_name: 'infra_k8s_pod_diagnose', comp_desc: '集群-小马诊断', group_name: '基础设施' },
+  { component_name: 'infra_k8s_pod_delete', comp_desc: 'Pod-删除', group_name: '基础设施' },
   { component_name: 'infra_k8s_workload_restart', comp_desc: '集群-重启工作负载', group_name: '基础设施' },
   { component_name: 'infra_k8s_workload_scale', comp_desc: '工作负载-调整副本数', group_name: '基础设施' },
   { component_name: 'infra_k8s_workload_resources', comp_desc: '工作负载-资源限制', group_name: '基础设施' },

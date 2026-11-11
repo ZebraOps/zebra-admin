@@ -4,7 +4,7 @@ import {
 } from 'antd';
 import {
   ReloadOutlined, RobotOutlined, FileTextOutlined, BellOutlined, CodeOutlined,
-  PoweroffOutlined, ExpandOutlined, CompressOutlined, DashboardOutlined,
+  PoweroffOutlined, ExpandOutlined, CompressOutlined, DashboardOutlined, DeleteOutlined,
 } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import * as api from '@/service/api/publish/k8s-cluster';
@@ -25,6 +25,14 @@ function fmtCPU(v?: number) {
   if (v === undefined || v === null) return <span style={{ color: 'var(--zb-text-3)' }}>未采集</span>;
   if (v === 0) return '<1m';
   return `${v}m`;
+}
+
+function fmtAge(sec?: number) {
+  if (!sec && sec !== 0) return '-';
+  if (sec < 60) return `${sec} 秒`;
+  if (sec < 3600) return `${Math.floor(sec / 60)} 分钟`;
+  if (sec < 86400) return `${Math.floor(sec / 3600)} 小时`;
+  return `${Math.floor(sec / 86400)} 天`;
 }
 
 function fmtMem(v?: number) {
@@ -59,6 +67,7 @@ function PodsPanel({
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(10);
   const [total, setTotal] = useState(0);
+  const [refresh, setRefresh] = useState(0);
 
   // 输入防抖：真实环境 Pod 可能上百个，每敲一个字都打接口没意义
   useEffect(() => {
@@ -92,7 +101,7 @@ function PodsPanel({
     return () => {
       alive = false;
     };
-  }, [cluster.id, namespace, workload.kind, workload.name, debounced, page, size]);
+  }, [cluster.id, namespace, workload.kind, workload.name, debounced, page, size, refresh]);
 
   const columns: ColumnsType<WorkloadPod> = [
     {
@@ -112,6 +121,26 @@ function PodsPanel({
     },
     { title: 'CPU', dataIndex: 'cpu_milli', width: 80, render: (v: number) => fmtCPU(v) },
     { title: '内存', dataIndex: 'mem_bytes', width: 100, render: (v: number) => fmtMem(v) },
+    {
+      title: '创建时间', dataIndex: 'created_at', width: 170,
+      render: (v: string, row: WorkloadPod) => (
+        <Tooltip title={row.age_seconds ? `已存在 ${fmtAge(row.age_seconds)}` : ''}>
+          <span style={{ fontSize: 12 }}>{v || '—'}</span>
+        </Tooltip>
+      ),
+    },
+    {
+      title: '镜像', dataIndex: 'containers', width: 240, ellipsis: true,
+      render: (v: WorkloadPod['containers']) => {
+        const imgs = Array.from(new Set((v || []).map((c) => c.image).filter(Boolean)));
+        if (!imgs.length) return <span style={{ color: 'var(--zb-text-3)' }}>—</span>;
+        return (
+          <Tooltip title={imgs.join(' / ')}>
+            <span style={{ fontSize: 12 }}>{imgs.map((i) => i.split('/').pop()).join(', ')}</span>
+          </Tooltip>
+        );
+      },
+    },
     { title: 'IP', dataIndex: 'pod_ip', width: 130 },
     { title: '节点', dataIndex: 'node_name', width: 150, ellipsis: true },
     {
@@ -149,6 +178,42 @@ function PodsPanel({
           {hasComp('infra_k8s_pod_terminal') && can['pod.terminal'] && (
             <Tooltip title="进入容器终端">
               <Button type="link" size="small" icon={<CodeOutlined />} onClick={() => onTerminal(row)} />
+            </Tooltip>
+          )}
+          {hasComp('infra_k8s_pod_delete') && can['pod.delete'] && (
+            <Tooltip title="删除这个 Pod（控制器会自动重建）">
+              <Button
+                type="link" size="small" danger icon={<DeleteOutlined />}
+                onClick={() => {
+                  Modal.confirm({
+                    title: `删除 Pod ${row.name}？`,
+                    width: 560,
+                    content: (
+                      <div style={{ fontSize: 13 }}>
+                        <p style={{ marginBottom: 6 }}>
+                          这个 Pod 由控制器管理，删掉之后<b>会立刻自动创建一个新的</b>——效果相当于重启这一个副本，
+                          副本总数不会减少。
+                        </p>
+                        <p style={{ marginBottom: 0, color: 'var(--zb-text-3)', fontSize: 12 }}>
+                          如果 Pod 处于 ContainerCreating / Terminating 卡住状态，删掉它是标准处理方式。
+                          想减少副本请用「调整副本数」。
+                        </p>
+                      </div>
+                    ),
+                    okText: '确认删除',
+                    okButtonProps: { danger: true },
+                    onOk: async () => {
+                      try {
+                        const r = await api.deletePod(cluster!.id, row.namespace, row.name);
+                        message.success(r?.message || '已删除');
+                        setRefresh((k) => k + 1);
+                      } catch (e: any) {
+                        if (!isHandledError(e)) message.error(e?.message || '删除失败');
+                      }
+                    },
+                  });
+                }}
+              />
             </Tooltip>
           )}
           {hasComp('infra_k8s_pod_diagnose') && can['pod.diagnostics'] && (
