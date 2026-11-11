@@ -104,6 +104,7 @@ export interface WorkloadPod {
   age_seconds: number;
   created_at?: string;
   image_tag?: string;
+  image_digest?: string;
 }
 
 export const listWorkloads = (clusterId: number, namespace?: string) =>

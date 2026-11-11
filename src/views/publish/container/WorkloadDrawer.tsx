@@ -148,10 +148,14 @@ function PodsPanel({
         const running = Array.from(new Set((v || []).map((c) => c.image).filter(Boolean)));
         // 按 digest 部署时，声明值是 repo@sha256:xxx、运行时是 imageID（同 digest），
         // 只要 digest 对得上就不算漂移——用 tag 字符串比较会把正常情况误报成差异
-        const digests = (v || []).map((c) => {
-          const m = /sha256:[0-9a-f]{64}/.exec(c.spec_image || '');
-          return m ? m[0] : '';
-        }).filter(Boolean);
+        // 期望 digest 优先用注解（部署时写入的权威 digest），没有再看 spec 里是否写成 @sha256
+        const declaredDigest = /sha256:[0-9a-f]{64}/.exec(row.image_digest || '');
+        const digests = declaredDigest
+          ? [declaredDigest[0]]
+          : (v || []).map((c) => {
+              const m = /sha256:[0-9a-f]{64}/.exec(c.spec_image || '');
+              return m ? m[0] : '';
+            }).filter(Boolean);
         const idDigests = (v || []).map((c) => {
           const m = /sha256:[0-9a-f]{64}/.exec(c.image_id || '');
           return m ? m[0] : '';
@@ -518,7 +522,11 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
     },
     {
       title: '镜像', dataIndex: 'images',
-      render: (v: string[]) => <span style={{ fontSize: 12 }}>{v?.join(', ')}</span>,
+      render: (v: string[]) => (
+        <Tooltip title={(v || []).join(' / ')}>
+          <span style={{ fontSize: 12 }}>{(v || []).map(shortImage).join(', ')}</span>
+        </Tooltip>
+      ),
     },
     {
       title: '操作', key: 'actions', width: 110, fixed: 'right',
