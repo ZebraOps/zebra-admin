@@ -57,6 +57,8 @@ export interface ApplicationDeployment {
   /** 部署目标集群 / 命名空间（跟着「应用 × 环境」走） */
   k8s_cluster_id?: number | null;
   k8s_namespace?: string;
+  /** 环境级参数覆盖（JSON 字符串，只写要改的键） */
+  params_override?: string;
   created_at?: string;
   updated_at?: string;
 }

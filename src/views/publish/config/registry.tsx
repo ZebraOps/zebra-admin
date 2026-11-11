@@ -91,6 +91,11 @@ export default function PublishConfigRegistry() {
         <ProFormText name="url" label="仓库地址" rules={[{ required: true }]} placeholder="请输入仓库地址"
           tooltip="不带协议头也可以，例如 harbor.example.com/library" />
         <ProFormText
+          name="push_url" label="构建推送地址"
+          tooltip="Jenkins 里 docker push 用的地址（本地常用 localhost:5000）；留空则与仓库地址相同"
+          placeholder="例如 localhost:5000"
+        />
+        <ProFormText
           name="pull_url" label="集群拉取地址"
           tooltip="集群里 Pod 拉镜像用的地址。推送地址常是宿主机 IP/网关域名，Pod 可能解析不了；留空则与仓库地址相同"
           placeholder="例如 zebra-registry:5000"

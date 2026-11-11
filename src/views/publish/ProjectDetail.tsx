@@ -156,7 +156,13 @@ export default function PublishProjectDetail() {
   };
 
   const submitCfg = async () => {
-    const values = await cfgForm.validateFields();
+    const raw = await cfgForm.validateFields();
+    // 键值对 → params_override JSON（后端只存字符串，空对象存空串）
+    const pairs = (raw.overridePairs ?? []).filter((p: any) => p?.key && String(p.key).trim() !== '');
+    const overrideObj: Record<string, string> = {};
+    pairs.forEach((p: any) => { overrideObj[String(p.key).trim().toUpperCase()] = String(p.value ?? ''); });
+    const values = { ...raw, params_override: Object.keys(overrideObj).length ? JSON.stringify(overrideObj) : '' };
+    delete (values as any).overridePairs;
     try {
       if (cfgModal.record) {
         await appApi.updateApplicationDeployment(cfgModal.record.id, values);
@@ -283,7 +289,15 @@ export default function PublishProjectDetail() {
       title: '操作', key: 'actions', width: 160, fixed: 'right' as const,
       render: (_: unknown, row: ApplicationDeployment) => (
         <Space size={0}>
-          <Button type="link" size="small" onClick={() => { setCfgModal({ open: true, record: row }); cfgForm.setFieldsValue(row as any); }}>
+          <Button type="link" size="small" onClick={() => {
+            setCfgModal({ open: true, record: row });
+            let pairs: { key: string; value: string }[] = [];
+            try {
+              pairs = Object.entries(JSON.parse(row.params_override || '{}'))
+                .map(([key, value]) => ({ key, value: String(value) }));
+            } catch { pairs = []; }
+            cfgForm.setFieldsValue({ ...row, overridePairs: pairs } as any);
+          }}>
             编辑
           </Button>
           <Popconfirm title="删除这条环境配置？" onConfirm={() => void removeCfg(row)}>
@@ -402,7 +416,7 @@ export default function PublishProjectDetail() {
             onClick={() => {
               setCfgModal({ open: true });
               cfgForm.resetFields();
-              cfgForm.setFieldsValue({ build_source: 'tag', k8s_namespace: 'default' } as any);
+              cfgForm.setFieldsValue({ build_source: 'tag', k8s_namespace: 'default', overridePairs: [] } as any);
             }}
           >
             新增环境配置
@@ -449,22 +463,25 @@ export default function PublishProjectDetail() {
           <Form.Item name="deployment_template_id" label="部署模板" tooltip="留空则用项目默认模板">
             <Select allowClear options={deployTplOpts} placeholder="项目默认" />
           </Form.Item>
-          <Form.Item
-            name="params_override" label="环境级参数覆盖"
-            tooltip='只写要改的键，JSON 对象，例如 {"REPLICAS":"3","CPU_LIMIT":"2000m"}；留空表示完全用参数档'
-            rules={[{
-              validator: async (_r, v) => {
-                if (!v) return;
-                try {
-                  const obj = JSON.parse(v);
-                  if (typeof obj !== 'object' || Array.isArray(obj)) throw new Error('必须是对象');
-                } catch {
-                  throw new Error('不是合法 JSON，例如 {"REPLICAS":"3"}');
-                }
-              },
-            }]}
-          >
-            <AntInput.TextArea rows={2} placeholder='{"REPLICAS":"3"}' />
+          <Form.Item label="环境级参数覆盖" tooltip="只写要改的键；留空表示完全用参数档">
+            <Form.List name="overridePairs">
+              {(fields, { add, remove }) => (
+                <>
+                  {fields.map((field) => (
+                    <Space key={field.key} align="baseline" style={{ marginBottom: 8 }}>
+                      <Form.Item name={[field.name, 'key']} noStyle>
+                        <AntInput placeholder="REPLICAS" style={{ width: 220 }} />
+                      </Form.Item>
+                      <Form.Item name={[field.name, 'value']} noStyle>
+                        <AntInput placeholder="3" style={{ width: 180 }} />
+                      </Form.Item>
+                      <Button type="link" danger size="small" onClick={() => remove(field.name)}>删除</Button>
+                    </Space>
+                  ))}
+                  <Button type="dashed" block onClick={() => add({ key: '', value: '' })}>添加一个覆盖项</Button>
+                </>
+              )}
+            </Form.List>
           </Form.Item>
           <Form.Item name="build_source" label="构建源" initialValue="tag">
             <Select options={[{ label: 'tag（用镜像 tag）', value: 'tag' }, { label: 'branch（源码构建）', value: 'branch' }]} />
