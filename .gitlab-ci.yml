@@ -31,3 +31,11 @@ design-rules:
   script:
     # 硬规则：antd 组件上不许用 Tailwind 的 mb-*/mt-*（会静默失效），见 DESIGN.md 第 9 章
     - python scripts/check-antd-spacing.py --strict
+
+components:
+  stage: verify
+  image: python:3.11
+  script:
+    # 硬规则：代码里写了 hasComp('x') 就必须在 staticComponents.ts 登记，
+    # 否则这个按钮对普通用户永远不显示，而组件管理里又查不到这条权限。
+    - python scripts/check-components.py
