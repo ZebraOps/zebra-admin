@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
   Button, Card, Descriptions, Drawer, Empty, Form, Input, InputNumber, message,
-  Modal, Popconfirm, Select, Space, Table, Tag, Tooltip, Typography,
+  Modal, Popconfirm, Select, Space, Table, Tag, Tooltip, Typography, Input as AntInput,
 } from 'antd';
 import {
   ArrowLeftOutlined, DeleteOutlined, EditOutlined, PlusOutlined, SettingOutlined,
@@ -15,6 +15,7 @@ import { fetchEnvironments } from '@/service/api/publish/environment';
 import { fetchBuildTemplates } from '@/service/api/publish/build-template';
 import { fetchDeployTemplates } from '@/service/api/publish/deploy-template';
 import { fetchK8sClusters } from '@/service/api/publish/k8s-cluster';
+import { fetchParamTemplates } from '@/service/api/publish/param-template';
 import { usePermission } from '@/hooks/usePermission';
 import { isHandledError } from '@/service/request';
 import ProTableTitle from '../../components/ProTableTitle';
@@ -36,6 +37,7 @@ export default function PublishProjectDetail() {
   const [clusterOpts, setClusterOpts] = useState<Option[]>([]);
   const [buildTplOpts, setBuildTplOpts] = useState<Option[]>([]);
   const [deployTplOpts, setDeployTplOpts] = useState<Option[]>([]);
+  const [paramTplOpts, setParamTplOpts] = useState<Option[]>([]);
 
   // 应用新增/编辑
   const [appModal, setAppModal] = useState<{ open: boolean; record?: Application }>({ open: false });
@@ -84,6 +86,10 @@ export default function PublishProjectDetail() {
       const rows = res?.records ?? [];
       setDeployTplOpts(rows.map((r: any) => ({ label: r.display_name || r.name, value: r.id })));
     }).catch(() => setDeployTplOpts([]));
+    void fetchParamTemplates({ kind: 'deployment' }).then((res: any) => {
+      const rows = res?.records ?? [];
+      setParamTplOpts(rows.map((r: any) => ({ label: r.name, value: r.id })));
+    }).catch(() => setParamTplOpts([]));
   }, []);
 
   const envName = useCallback((envId?: number | null) => {
@@ -374,6 +380,9 @@ export default function PublishProjectDetail() {
           <Form.Item name="health_check_url" label="健康检查地址">
             <Input placeholder="/health" />
           </Form.Item>
+          <Form.Item name="deployment_param_template_id" label="部署参数档" tooltip="留空则用项目的默认参数档">
+            <Select allowClear options={paramTplOpts} placeholder="项目默认" />
+          </Form.Item>
           <Form.Item name="health_check_type" label="健康检查类型" initialValue="http">
             <Select options={[{ label: 'HTTP', value: 'http' }, { label: 'TCP', value: 'tcp' }]} />
           </Form.Item>
@@ -439,6 +448,23 @@ export default function PublishProjectDetail() {
           </Form.Item>
           <Form.Item name="deployment_template_id" label="部署模板" tooltip="留空则用项目默认模板">
             <Select allowClear options={deployTplOpts} placeholder="项目默认" />
+          </Form.Item>
+          <Form.Item
+            name="params_override" label="环境级参数覆盖"
+            tooltip='只写要改的键，JSON 对象，例如 {"REPLICAS":"3","CPU_LIMIT":"2000m"}；留空表示完全用参数档'
+            rules={[{
+              validator: async (_r, v) => {
+                if (!v) return;
+                try {
+                  const obj = JSON.parse(v);
+                  if (typeof obj !== 'object' || Array.isArray(obj)) throw new Error('必须是对象');
+                } catch {
+                  throw new Error('不是合法 JSON，例如 {"REPLICAS":"3"}');
+                }
+              },
+            }]}
+          >
+            <AntInput.TextArea rows={2} placeholder='{"REPLICAS":"3"}' />
           </Form.Item>
           <Form.Item name="build_source" label="构建源" initialValue="tag">
             <Select options={[{ label: 'tag（用镜像 tag）', value: 'tag' }, { label: 'branch（源码构建）', value: 'branch' }]} />
