@@ -1051,7 +1051,7 @@ export default function PublishTasks() {
         <ProForm.Group>
           <ProFormSelect name="project_id" label="应用" rules={[{ required: true }]} options={appOptions}
             showSearch width="md" fieldProps={{ optionFilterProp: 'label' }}
-            tooltip="用这个应用在「应用管理」里配置的发布参数" />
+            tooltip="用这个应用在「项目详情 → 部署配置」里设置的发布参数" />
           <ProFormSelect name="env_id" label="环境" rules={[{ required: true }]} options={envOptions}
             showSearch width="md" fieldProps={{ optionFilterProp: 'label' }}
             tooltip="同一应用在不同环境可以配不同的模板与镜像" />
@@ -1111,10 +1111,10 @@ export default function PublishTasks() {
             {preflight.blockers?.length ? (
               <Alert
                 type="error" showIcon style={{ marginTop: 12 }}
-                message="发布配置不完整，先去「应用管理」补齐"
+                message="发布配置不完整，先去「项目列表 → 详情 → 部署配置」补齐"
                 action={
                   <Space size={4}>
-                    <Button size="small" type="link" onClick={() => window.open('/publish/applications', '_blank')}>去应用管理</Button>
+                    <Button size="small" type="link" onClick={() => window.open('/publish/projects', '_blank')}>去项目列表</Button>
                     <Button size="small" type="link" onClick={() => window.open('/publish/templates/build', '_blank')}>去模板配置</Button>
                   </Space>
                 }
