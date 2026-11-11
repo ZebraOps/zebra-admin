@@ -264,3 +264,53 @@ export const listClusterEvents = (
     type: opts?.type,
     limit: opts?.limit ?? 200,
   });
+
+/* ── 配置 / 密钥 / 存储 ───────────────────────────────────── */
+
+export interface ConfigMapItem {
+  name: string;
+  namespace: string;
+  keys: string[];
+  data_bytes: number;
+  age: string;
+}
+
+export interface SecretItem {
+  name: string;
+  namespace: string;
+  type: string;
+  keys: string[];
+  age: string;
+}
+
+export interface PVCItem {
+  name: string;
+  namespace: string;
+  status: string;
+  capacity: string;
+  storage_class: string;
+  access_modes: string[];
+  volume_name: string;
+  age: string;
+}
+
+export const listConfigMaps = (clusterId: number, namespace?: string) =>
+  http.get<ConfigMapItem[]>(`/cicd/api/k8s/clusters/${clusterId}/configmaps`, { namespace });
+
+export const getConfigMap = (clusterId: number, name: string, namespace?: string) =>
+  http.get<{ name: string; namespace: string; data: Record<string, string>; binary_keys: string[]; age: string }>(
+    `/cicd/api/k8s/clusters/${clusterId}/configmaps/${name}`,
+    { namespace }
+  );
+
+export const listSecrets = (clusterId: number, namespace?: string) =>
+  http.get<SecretItem[]>(`/cicd/api/k8s/clusters/${clusterId}/secrets`, { namespace });
+
+export const getSecret = (clusterId: number, name: string, namespace?: string) =>
+  http.get<{ name: string; namespace: string; type: string; keys: string[]; key_bytes: Record<string, number>; age: string }>(
+    `/cicd/api/k8s/clusters/${clusterId}/secrets/${name}`,
+    { namespace }
+  );
+
+export const listPVCs = (clusterId: number, namespace?: string) =>
+  http.get<PVCItem[]>(`/cicd/api/k8s/clusters/${clusterId}/pvcs`, { namespace });

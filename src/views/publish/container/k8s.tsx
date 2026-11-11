@@ -10,7 +10,7 @@ import { isHandledError } from '@/service/request';
 import { usePermission } from '@/hooks/usePermission';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined, ContainerOutlined,
-  ApiOutlined, ReloadOutlined, ClusterOutlined, WarningOutlined,
+  ApiOutlined, ReloadOutlined, ClusterOutlined, WarningOutlined, SettingOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/k8s-cluster';
@@ -19,6 +19,7 @@ import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 import ProTableTitle from '../../../components/ProTableTitle';
 import WorkloadDrawer from './WorkloadDrawer';
 import { ClusterNodesDrawer, ClusterEventsDrawer } from './ClusterInfraDrawers';
+import ConfigStorageDrawer from './ConfigStorageDrawer';
 
 export default function PublishContainerK8s() {
   const { hasComp } = usePermission();
@@ -36,6 +37,7 @@ export default function PublishContainerK8s() {
   const [workloadOpen, setWorkloadOpen] = useState(false);
   const [nodesOpen, setNodesOpen] = useState(false);
   const [eventsOpen, setEventsOpen] = useState(false);
+  const [configOpen, setConfigOpen] = useState(false);
   const [workloadCluster, setWorkloadCluster] = useState<K8sCluster | null>(null);
   const [podCluster, setPodCluster] = useState<K8sCluster | null>(null);
   const [pods, setPods] = useState<PodInfo[]>([]);
@@ -112,6 +114,10 @@ export default function PublishContainerK8s() {
           key="nodes" type="link" size="small" icon={<ClusterOutlined />}
           onClick={() => { setWorkloadCluster(row); setNodesOpen(true); }}
         >节点</Button>,
+        hasComp('infra_k8s_config_view') && <Button
+          key="config" type="link" size="small" icon={<SettingOutlined />}
+          onClick={() => { setWorkloadCluster(row); setConfigOpen(true); }}
+        >配置</Button>,
         hasComp('infra_k8s_event_view') && <Button
           key="events" type="link" size="small" icon={<WarningOutlined />}
           onClick={() => { setWorkloadCluster(row); setEventsOpen(true); }}
@@ -299,6 +305,12 @@ export default function PublishContainerK8s() {
         open={eventsOpen}
         cluster={workloadCluster}
         onClose={() => setEventsOpen(false)}
+      />
+
+      <ConfigStorageDrawer
+        open={configOpen}
+        cluster={workloadCluster}
+        onClose={() => setConfigOpen(false)}
       />
     </>
   );
