@@ -4,7 +4,7 @@ import {
   ProFormDependency, ProForm, ProFormSwitch,
   type ActionType, type ProColumns
 } from '@ant-design/pro-components';
-import { Button, message, Drawer, Tag, Space, Popconfirm, Modal, Input, Typography, Empty, Timeline } from 'antd';
+import { Button, message, Drawer, Tag, Space, Popconfirm, Modal, Input, Typography, Empty, Timeline, Tooltip } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
 import RadioCards from '@/components/RadioCards';
@@ -122,6 +122,19 @@ export default function PublishApplications() {
     },
     { title: '监听端口', dataIndex: 'listen_port', width: 90, search: false },
     { title: '健康检查类型', dataIndex: 'health_check_type', width: 120, search: false },
+    {
+      title: '可发布', dataIndex: 'publish_blockers', width: 100, search: false,
+      // 直接告诉用户「为什么发不出去」，不要等点了发布才报错
+      render: (_, record) => {
+        const blockers = record.publish_blockers ?? [];
+        if (blockers.length === 0) return <Tag color="success">可发布</Tag>;
+        return (
+          <Tooltip title={<div>{blockers.map((b) => <div key={b}>· {b}</div>)}</div>}>
+            <Tag color="error">有阻断 {blockers.length}</Tag>
+          </Tooltip>
+        );
+      },
+    },
     { title: '部署配置数', dataIndex: 'deployment_count', width: 110, search: false, render: (val) => <Tag color={Number(val) > 0 ? 'processing' : 'default'}>{Number(val ?? 0)}</Tag> },
     { title: '描述', dataIndex: 'description', ellipsis: true, search: false },
     { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', width: 160, search: false },
