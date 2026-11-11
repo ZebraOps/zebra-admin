@@ -90,6 +90,11 @@ export default function PublishConfigRegistry() {
         <ProFormText name="name" label="名称" rules={[{ required: true }]} placeholder="请输入仓库名称" />
         <ProFormText name="url" label="仓库地址" rules={[{ required: true }]} placeholder="请输入仓库地址"
           tooltip="不带协议头也可以，例如 harbor.example.com/library" />
+        <ProFormText
+          name="pull_url" label="集群拉取地址"
+          tooltip="集群里 Pod 拉镜像用的地址。推送地址常是宿主机 IP/网关域名，Pod 可能解析不了；留空则与仓库地址相同"
+          placeholder="例如 zebra-registry:5000"
+        />
         <ProFormText name="username" label="用户名" placeholder="请输入用户名" />
         <ProFormText.Password name="password" label="密码" tooltip="仅存储、不回显；留空表示不修改" placeholder="留空表示不修改" />
         <ProFormText name="description" label="描述" placeholder="请输入描述" />
