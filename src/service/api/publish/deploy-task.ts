@@ -145,6 +145,10 @@ export interface DeployPreview {
   changes: DeployPreviewChange[];
   warnings: string[];
   preview_tag: string;
+  /** 渲染后的最终 YAML（改模板前先看这个） */
+  manifest?: string;
+  /** 模板里写了但变量表没有的占位符 */
+  unresolved?: string[];
 }
 
 /** 发布前预览：服务端渲染模板 + 对 Deployment 做 dry-run，不改集群 */

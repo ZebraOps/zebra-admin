@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {ProTable, ModalForm, ProFormText, ProFormTextArea, ProFormSelect, type ActionType, type ProColumns, ProFormDependency, ProForm} from '@ant-design/pro-components';
-import { Button, Tag, message, Drawer, Modal, Space, Popconfirm } from 'antd';
+import { Button, Tag, message, Drawer, Modal, Space, Popconfirm, Select, Typography, Alert, Spin } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
@@ -13,6 +13,9 @@ import * as api from '@/service/api/publish/deploy-template';
 import type { DeployTemplate, DeployTemplateRepo } from '@/service/api/publish/deploy-template';
 import { fetchRepos } from '@/service/api/publish/repos';
 import { fetchLanguages } from '@/service/api/publish/language';
+import { fetchApplications } from '@/service/api/publish/applications';
+import { fetchEnvironments } from '@/service/api/publish/environment';
+import { previewDeploy } from '@/service/api/publish/deploy-task';
 import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 import ProTableTitle from '../../../components/ProTableTitle';
 
@@ -32,6 +35,14 @@ export default function PublishTemplatesDeployment() {
 
   const [pageSize] = usePageSize();
   const { t } = useTranslation();
+  // 渲染预览：看模板在真实参数下渲染成什么（改模板前必看）
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewAppId, setPreviewAppId] = useState<number | undefined>();
+  const [previewEnvId, setPreviewEnvId] = useState<number | undefined>();
+  const [previewAppOpts, setPreviewAppOpts] = useState<{ label: string; value: number }[]>([]);
+  const [previewEnvOpts, setPreviewEnvOpts] = useState<{ label: string; value: number }[]>([]);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewData, setPreviewData] = useState<{ manifest?: string; unresolved?: string[]; warnings?: string[] } | null>(null);
   const actionRef = useRef<ActionType>(null);
   const [editRecord, setEditRecord] = useState<DeployTemplate | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -239,6 +250,22 @@ export default function PublishTemplatesDeployment() {
         }}
         headerTitle={<ProTableTitle en="Deployment Templates">{t('route.publish_templates_deployment', { defaultValue: '部署模板' })}</ProTableTitle>}
         toolBarRender={() => [
+          <Button
+            key="preview" icon={<LinkOutlined />}
+            onClick={async () => {
+              setPreviewOpen(true);
+              if (previewAppOpts.length === 0) {
+                const res: any = await fetchApplications({ size: 200 }).catch(() => null);
+                setPreviewAppOpts((res?.records ?? []).map((a: any) => ({ label: `${a.c_name}（${a.e_name}）`, value: a.id })));
+              }
+              if (previewEnvOpts.length === 0) {
+                const res: any = await fetchEnvironments({ size: 100 }).catch(() => null);
+                setPreviewEnvOpts((res?.records ?? []).map((e: any) => ({ label: e.name, value: e.id })));
+              }
+            }}
+          >
+            渲染预览
+          </Button>,
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>
             {t('common.add', { defaultValue: '新增' })}
           </Button>
@@ -374,6 +401,68 @@ export default function PublishTemplatesDeployment() {
           }}
         />
       </Modal>
+      {/* 渲染预览：选应用 + 环境，看这套模板的真实渲染结果 */}
+      <Modal
+        title="渲染预览（不碰集群）"
+        open={previewOpen}
+        width={900}
+        onCancel={() => setPreviewOpen(false)}
+        footer={<Button onClick={() => setPreviewOpen(false)}>关闭</Button>}
+        destroyOnClose
+      >
+        <Space style={{ marginBottom: 12 }} wrap>
+          <Select
+            style={{ width: 260 }} placeholder="选择应用" showSearch optionFilterProp="label"
+            value={previewAppId} options={previewAppOpts}
+            onChange={(v) => setPreviewAppId(v)}
+          />
+          <Select
+            style={{ width: 180 }} placeholder="选择环境"
+            value={previewEnvId} options={previewEnvOpts}
+            onChange={(v) => setPreviewEnvId(v)}
+          />
+          <Button
+            type="primary" loading={previewLoading}
+            disabled={!previewAppId || !previewEnvId}
+            onClick={async () => {
+              setPreviewLoading(true);
+              try {
+                const res: any = await previewDeploy({ project_id: previewAppId as number, env_id: previewEnvId as number });
+                setPreviewData(res?.data ?? res);
+              } catch (e: any) {
+                if (!isHandledError(e)) message.error(e?.message || '预览失败');
+              } finally {
+                setPreviewLoading(false);
+              }
+            }}
+          >
+            生成预览
+          </Button>
+        </Space>
+
+        <Spin spinning={previewLoading}>
+          {previewData?.unresolved?.length ? (
+            <Alert
+              type="error" showIcon style={{ marginBottom: 8 }}
+              message={`有 ${previewData.unresolved.length} 个占位符没有值：${previewData.unresolved.join(', ')}`}
+              description="发布会原样留下 {{X}}，K8s 会拒绝。请检查项目/应用的参数模板，或环境级覆盖。"
+            />
+          ) : null}
+          {previewData?.warnings?.length ? (
+            <Alert type="warning" showIcon style={{ marginBottom: 8 }} message={previewData.warnings.join('；')} />
+          ) : null}
+          {previewData?.manifest ? (
+            <Typography.Paragraph>
+              <pre style={{ maxHeight: 480, overflow: 'auto', background: '#0b1021', color: '#d6e2ff', padding: 12, borderRadius: 6, fontSize: 12 }}>
+                {previewData.manifest}
+              </pre>
+            </Typography.Paragraph>
+          ) : (
+            <Typography.Text type="secondary">选好应用和环境后点「生成预览」</Typography.Text>
+          )}
+        </Spin>
+      </Modal>
+
     </>
   );
 }

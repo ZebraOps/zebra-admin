@@ -73,7 +73,9 @@ export const staticMenus: MenuNode[] = [
         order: 3,
         children: [
           { key: 'publish_templates_build', label: 'route.publish_templates_build', icon: 'ic:baseline-playlist-add-check', path: '/publish/templates/build' },
-          { key: 'publish_templates_deployment', label: 'route.publish_templates_deployment', icon: 'carbon:deployment-policy', path: '/publish/templates/deployment' }
+          { key: 'publish_templates_deployment', label: 'route.publish_templates_deployment', icon: 'carbon:deployment-policy', path: '/publish/templates/deployment' },
+          { key: 'publish_params_build', label: 'route.publish_params_build', icon: 'mdi:tune-variant', path: '/publish/templates/params/build' },
+          { key: 'publish_params_deployment', label: 'route.publish_params_deployment', icon: 'mdi:tune', path: '/publish/templates/params/deployment' }
         ]
       },
       // 环境是发布语义（dev/test/prod），留在发布中心；

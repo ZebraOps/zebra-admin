@@ -33,6 +33,7 @@ const PublishProjectDetail = lazy(() => import('@/views/publish/ProjectDetail'))
 const PublishTasks = lazy(() => import('@/views/publish/tasks'));
 const PublishTemplatesBuild = lazy(() => import('@/views/publish/templates/build'));
 const PublishTemplatesDeployment = lazy(() => import('@/views/publish/templates/deployment'));
+const PublishTemplatesParams = lazy(() => import('@/views/publish/templates/params'));
 const PublishConfigEnv = lazy(() => import('@/views/publish/config/env'));
 const PublishConfigRegistry = lazy(() => import('@/views/publish/config/registry'));
 const PublishConfigVendor = lazy(() => import('@/views/publish/config/vendor'));
@@ -98,6 +99,8 @@ const routeConfig: RouteObject[] = [
       { path: '/publish/tasks', element: <RouteOutlet><PublishTasks /></RouteOutlet> },
       { path: '/publish/templates/build', element: <RouteOutlet><PublishTemplatesBuild /></RouteOutlet> },
       { path: '/publish/templates/deployment', element: <RouteOutlet><PublishTemplatesDeployment /></RouteOutlet> },
+      // 参数模板：部署模板/构建模板里 {{KEY}} 的取值来源（按 kind 区分）
+      { path: '/publish/templates/params/:kind', element: <RouteOutlet><PublishTemplatesParams /></RouteOutlet> },
       { path: '/publish/config/env', element: <RouteOutlet><PublishConfigEnv /></RouteOutlet> },
       { path: '/infra/registry', element: <RouteOutlet><PublishConfigRegistry /></RouteOutlet> },
       { path: '/infra/vendor', element: <RouteOutlet><PublishConfigVendor /></RouteOutlet> },

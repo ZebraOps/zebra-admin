@@ -114,6 +114,8 @@ const zhCN = {
     publish_templates: '模板配置',
     publish_templates_build: '构建模板',
     publish_templates_deployment: '部署模板',
+    publish_params_build: '构建参数',
+    publish_params_deployment: '部署参数',
     publish_applications: '应用管理',
     publish_config: '配置管理',
     publish_config_env: '环境列表',
