@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
-  Button, Card, Col, Descriptions, Empty, Row, Space, Table, Tag, Tooltip, Progress, message, Alert, Spin,
+  Button, Card, Col, Descriptions, Empty, Row, Space, Table, Tag, Progress, message, Alert, Spin, Tabs,
 } from 'antd';
 import {
-  ArrowLeftOutlined, ReloadOutlined, ApiOutlined, ClusterOutlined, ContainerOutlined,
-  WarningOutlined, ClockCircleOutlined, SettingOutlined, RiseOutlined, DashboardOutlined,
+  ArrowLeftOutlined, ReloadOutlined, ApiOutlined, ClusterOutlined, WarningOutlined,
 } from '@ant-design/icons';
 import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, ClusterOverview } from '@/service/api/publish/k8s-cluster';
@@ -22,21 +21,36 @@ const fmtMem = (bytes: number) => (bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).t
 
 const STATUS_COLOR: Record<string, string> = { Healthy: 'success', Degraded: 'warning', Unreachable: 'error' };
 
-/** 一行两列的「已分配 vs 容量」进度，颜色按水位走 */
-function UsageBar({ label, used, total, percent, usedText, totalText }: {
-  label: string; used: number; total: number; percent: number; usedText: string; totalText: string;
+/** 仪表盘（环形刻度）：中间百分比，下面「已用 / 总量」；采集不到时显示「未采集」，不显示 0% */
+function Gauge({ title, percent, usedText, totalText, unavailable }: {
+  title: string; percent: number; usedText: string; totalText: string; unavailable?: string;
 }) {
+  if (unavailable) {
+    return (
+      <div style={{ textAlign: 'center', width: 156 }}>
+        <Progress type="dashboard" percent={0} size={116} strokeColor="#d9d9d9" format={() => '—'} />
+        <div style={{ fontSize: 12, color: 'var(--zb-text-2)', marginTop: 2 }}>{title}</div>
+        <div style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>未采集</div>
+      </div>
+    );
+  }
   const color = percent >= 85 ? '#d4380d' : percent >= 70 ? '#faad14' : '#14b8a6';
   return (
-    <div style={{ marginBottom: 12 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-        <span style={{ color: 'var(--zb-text-2)' }}>{label}</span>
-        <span>
-          {usedText} / {totalText}
-          <span style={{ color: 'var(--zb-text-3)', marginLeft: 6 }}>{percent}%</span>
-        </span>
-      </div>
-      <Progress percent={Math.min(percent, 100)} showInfo={false} strokeColor={color} size={['100%', 8]} />
+    <div style={{ textAlign: 'center', width: 156 }}>
+      <Progress
+        type="dashboard"
+        percent={Math.min(percent, 100)}
+        size={116}
+        strokeColor={color}
+        format={(p) => (
+          <span style={{ fontSize: 18, fontWeight: 600 }}>
+            {p}
+            <span style={{ fontSize: 12 }}>%</span>
+          </span>
+        )}
+      />
+      <div style={{ fontSize: 12, color: 'var(--zb-text-2)', marginTop: 2 }}>{title}</div>
+      <div style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>{usedText} / {totalText}</div>
     </div>
   );
 }
@@ -44,9 +58,11 @@ function UsageBar({ label, used, total, percent, usedText, totalText }: {
 /**
  * 集群详情页（/infra/k8s/:id）
  *
- * 列表页只留「测试 / 详情 / 编辑 / 删除」，其余入口都收进这里：
- * 上面是仪表盘（能不能用、还剩多少、有没有告警），下面按分区进入各自的抽屉。
- * 分区顺序按排障习惯排：先看服务（工作负载），再看载体（节点），最后看配置与任务。
+ * 列表页只留「测试 / 详情 / 编辑 / 删除」，其余入口都收进这里。
+ * 布局：顶部结论 → 中部「资源水位仪表盘 + 最近告警」→ 底部 Tab 承载各运维视图。
+ *
+ * Tab 内容用 embedded 形态内嵌原有组件：不用侧边抽屉挡住仪表盘，
+ * 也不用「关掉一个再看下一个」。
  */
 export default function ClusterDetail() {
   const { id } = useParams<{ id: string }>();
@@ -58,13 +74,7 @@ export default function ClusterDetail() {
   const [ov, setOv] = useState<ClusterOverview | null>(null);
   const [loading, setLoading] = useState(false);
   const [testing, setTesting] = useState(false);
-
-  const [workloadOpen, setWorkloadOpen] = useState(false);
-  const [nodesOpen, setNodesOpen] = useState(false);
-  const [eventsOpen, setEventsOpen] = useState(false);
-  const [cronOpen, setCronOpen] = useState(false);
-  const [configOpen, setConfigOpen] = useState(false);
-  const [hpaOpen, setHpaOpen] = useState(false);
+  const [tab, setTab] = useState('workload');
 
   const load = useCallback(async () => {
     if (!clusterId) return;
@@ -115,14 +125,42 @@ export default function ClusterDetail() {
   const nodes = ov?.nodes;
   const pods = ov?.pods;
   const wl = ov?.workloads;
+  const loadUnavailable = ov && !ov.load.available ? (ov.load.unavailable_reason || '未安装 metrics-server') : undefined;
+
+  const tabs = [
+    hasComp('infra_k8s_workload_view') && {
+      key: 'workload', label: '工作负载',
+      children: <WorkloadDrawer open embedded cluster={cluster} onClose={() => {}} />,
+    },
+    hasComp('infra_k8s_node_view') && {
+      key: 'nodes', label: '节点',
+      children: <ClusterNodesDrawer open embedded cluster={cluster} onClose={() => {}} />,
+    },
+    hasComp('infra_k8s_event_view') && {
+      key: 'events', label: '事件',
+      children: <ClusterEventsDrawer open embedded cluster={cluster} onClose={() => {}} />,
+    },
+    hasComp('infra_k8s_cronjob_view') && {
+      key: 'cron', label: '定时任务',
+      children: <CronJobDrawer open embedded cluster={cluster} onClose={() => {}} />,
+    },
+    hasComp('infra_k8s_config_view') && {
+      key: 'config', label: '配置与存储',
+      children: <ConfigStorageDrawer open embedded cluster={cluster} onClose={() => {}} />,
+    },
+    hasComp('infra_k8s_hpa_view') && {
+      key: 'hpa', label: '自动伸缩',
+      children: <HpaDrawer open embedded cluster={cluster} onClose={() => {}} />,
+    },
+  ].filter(Boolean) as { key: string; label: string; children: React.ReactNode }[];
+
+  // 默认 Tab 可能因权限被过滤掉，兜底到第一个可见的
+  const activeTab = tabs.some((t) => t.key === tab) ? tab : tabs[0]?.key;
 
   return (
     <div>
-      {/* 头部 */}
-      <Card
-        styles={{ body: { padding: 16 } }}
-        style={{ marginBottom: 12 }}
-      >
+      {/* 头部：一眼看能不能用 */}
+      <Card styles={{ body: { padding: 16 } }} style={{ marginBottom: 12 }}>
         <Space style={{ width: '100%', justifyContent: 'space-between', flexWrap: 'wrap' }} size={12}>
           <Space size={10} wrap>
             <Button icon={<ArrowLeftOutlined />} size="small" onClick={() => navigate('/infra/k8s')}>返回</Button>
@@ -197,123 +235,93 @@ export default function ClusterDetail() {
         </Col>
       </Row>
 
-      <Row gutter={12}>
-        {/* 资源分配与实际用量 */}
-        <Col xs={24} lg={12}>
-          <Card size="small" title="资源水位" styles={{ body: { padding: 14 } }} style={{ marginBottom: 12 }}>
+      <Row gutter={12} style={{ marginBottom: 12 }}>
+        {/* 左：资源水位仪表盘 */}
+        <Col xs={24} xl={14}>
+          <Card
+            size="small" title="资源水位"
+            extra={<span style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>已分配 = requests 之和，决定能否调度</span>}
+            styles={{ body: { padding: '14px 8px' } }}
+          >
             {nodes ? (
               <>
-                <UsageBar
-                  label="CPU 已分配（requests 之和）"
-                  used={nodes.cpu_requested_milli} total={nodes.cpu_capacity_milli} percent={nodes.cpu_percent}
-                  usedText={fmtCPU(nodes.cpu_requested_milli)} totalText={fmtCPU(nodes.cpu_capacity_milli)}
-                />
-                <UsageBar
-                  label="内存已分配"
-                  used={nodes.mem_requested_bytes} total={nodes.mem_capacity_bytes} percent={nodes.mem_percent}
-                  usedText={fmtMem(nodes.mem_requested_bytes)} totalText={fmtMem(nodes.mem_capacity_bytes)}
-                />
-                <div style={{ borderTop: '1px dashed var(--zb-border, #f0f0f0)', margin: '10px 0' }} />
-                {ov?.load.available ? (
-                  <>
-                    <UsageBar
-                      label="CPU 实际使用（metrics-server）"
-                      used={ov.load.cpu_used_milli} total={nodes.cpu_capacity_milli} percent={ov.load.cpu_percent}
-                      usedText={fmtCPU(ov.load.cpu_used_milli)} totalText={fmtCPU(nodes.cpu_capacity_milli)}
-                    />
-                    <UsageBar
-                      label="内存实际使用"
-                      used={ov.load.mem_used_bytes} total={nodes.mem_capacity_bytes} percent={ov.load.mem_percent}
-                      usedText={fmtMem(ov.load.mem_used_bytes)} totalText={fmtMem(nodes.mem_capacity_bytes)}
-                    />
-                    <div style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>实测于 {ov.load.measured_at}</div>
-                  </>
-                ) : (
-                  <Alert
-                    type="warning" showIcon
-                    message="实际用量未采集"
-                    description={ov?.load.unavailable_reason || '集群未安装 metrics-server'}
+                <Space size={[4, 12]} wrap style={{ width: '100%', justifyContent: 'space-around' }}>
+                  <Gauge
+                    title="CPU 已分配" percent={nodes.cpu_percent}
+                    usedText={fmtCPU(nodes.cpu_requested_milli)} totalText={fmtCPU(nodes.cpu_capacity_milli)}
                   />
-                )}
+                  <Gauge
+                    title="内存已分配" percent={nodes.mem_percent}
+                    usedText={fmtMem(nodes.mem_requested_bytes)} totalText={fmtMem(nodes.mem_capacity_bytes)}
+                  />
+                  <Gauge
+                    title="CPU 实际使用"
+                    percent={ov?.load.available ? ov.load.cpu_percent : 0}
+                    usedText={ov?.load.available ? fmtCPU(ov.load.cpu_used_milli) : '-'}
+                    totalText={fmtCPU(nodes.cpu_capacity_milli)}
+                    unavailable={loadUnavailable}
+                  />
+                  <Gauge
+                    title="内存实际使用"
+                    percent={ov?.load.available ? ov.load.mem_percent : 0}
+                    usedText={ov?.load.available ? fmtMem(ov.load.mem_used_bytes) : '-'}
+                    totalText={fmtMem(nodes.mem_capacity_bytes)}
+                    unavailable={loadUnavailable}
+                  />
+                </Space>
+                <div style={{ fontSize: 11, color: 'var(--zb-text-3)', marginTop: 10, paddingLeft: 8 }}>
+                  已分配远大于实际使用 → requests 给大了（节点被虚占）；实际接近甚至超过已分配 → 容易 OOMKilled。
+                  {ov?.load.available ? ` 实际用量实测于 ${ov.load.measured_at}。` : ''}
+                </div>
               </>
             ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有节点数据" />}
-            <div style={{ fontSize: 11, color: 'var(--zb-text-3)', marginTop: 8 }}>
-              「已分配」是 Pod requests 之和，决定调度能不能排下去；「实际使用」是真实负载。
-              两者差很多说明 requests 给大了（资源浪费）或给太小（容易 OOM）。
-            </div>
           </Card>
         </Col>
 
-        {/* 功能入口 */}
-        <Col xs={24} lg={12}>
-          <Card size="small" title="运维入口" styles={{ body: { padding: 14 } }} style={{ marginBottom: 12 }}>
-            <Space wrap size={[8, 8]}>
-              {hasComp('infra_k8s_workload_view') && (
-                <Button icon={<ContainerOutlined />} onClick={() => setWorkloadOpen(true)}>工作负载</Button>
-              )}
-              {hasComp('infra_k8s_node_view') && (
-                <Button icon={<ClusterOutlined />} onClick={() => setNodesOpen(true)}>节点</Button>
-              )}
-              {hasComp('infra_k8s_event_view') && (
-                <Button icon={<WarningOutlined />} onClick={() => setEventsOpen(true)}>事件</Button>
-              )}
-              {hasComp('infra_k8s_cronjob_view') && (
-                <Button icon={<ClockCircleOutlined />} onClick={() => setCronOpen(true)}>定时任务</Button>
-              )}
-              {hasComp('infra_k8s_config_view') && (
-                <Button icon={<SettingOutlined />} onClick={() => setConfigOpen(true)}>配置与存储</Button>
-              )}
-              {hasComp('infra_k8s_hpa_view') && (
-                <Button icon={<RiseOutlined />} onClick={() => setHpaOpen(true)}>自动伸缩</Button>
-              )}
-            </Space>
-
-            <div style={{ marginTop: 14 }}>
-              <Descriptions size="small" column={1} colon={false}
-                items={[
-                  { key: 'api', label: <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>API Server</span>, children: <span style={{ fontSize: 12 }}>{cluster?.api_server || '-'}</span> },
-                  { key: 'ns', label: <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>默认命名空间</span>, children: <span style={{ fontSize: 12 }}>{cluster?.namespace || 'default'}</span> },
-                  { key: 'desc', label: <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>描述</span>, children: <span style={{ fontSize: 12 }}>{cluster?.description || '-'}</span> },
-                ]}
-              />
-            </div>
+        {/* 右：最近告警事件 */}
+        <Col xs={24} xl={10}>
+          <Card
+            size="small"
+            title={<Space size={6}><WarningOutlined /><span>最近告警事件</span></Space>}
+            extra={<span style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>K8s 事件默认留 1 小时</span>}
+            styles={{ body: { padding: 0 } }}
+          >
+            <Table
+              rowKey={(r) => `${r.namespace}/${r.object}/${r.reason}/${r.last_seen}`}
+              size="small"
+              dataSource={ov?.recent_events || []}
+              pagination={false}
+              scroll={{ y: 296 }}
+              columns={[
+                { title: '时间', dataIndex: 'last_seen', width: 96 },
+                { title: '原因', dataIndex: 'reason', width: 140, render: (v: string) => <Tag color="error">{v}</Tag> },
+                { title: '对象', dataIndex: 'object', ellipsis: true },
+                { title: '次数', dataIndex: 'count', width: 56 },
+                { title: '消息', dataIndex: 'message', ellipsis: true },
+              ]}
+              locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有告警事件" /> }}
+            />
           </Card>
         </Col>
       </Row>
 
-      {/* 最近告警 */}
-      <Card
-        size="small"
-        title={<Space size={6}><WarningOutlined /><span>最近告警事件</span></Space>}
-        extra={hasComp('infra_k8s_event_view') && (
-          <Button type="link" size="small" onClick={() => setEventsOpen(true)}>查看全部</Button>
-        )}
-        styles={{ body: { padding: 0 } }}
-      >
-        <Table
-          rowKey={(r) => `${r.namespace}/${r.object}/${r.reason}/${r.last_seen}`}
-          size="small"
-          dataSource={ov?.recent_events || []}
-          pagination={false}
-          columns={[
-            { title: '时间', dataIndex: 'last_seen', width: 110 },
-            { title: '原因', dataIndex: 'reason', width: 170, render: (v: string) => <Tag color="error">{v}</Tag> },
-            { title: '对象', dataIndex: 'object', width: 240, ellipsis: true },
-            { title: '命名空间', dataIndex: 'namespace', width: 130 },
-            { title: '次数', dataIndex: 'count', width: 70 },
-            { title: '消息', dataIndex: 'message', ellipsis: true },
-          ]}
-          locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有告警事件" /> }}
+      {/* 底部：运维视图 Tab 直接切换，默认工作负载 */}
+      <Card size="small" styles={{ body: { padding: 12 } }}>
+        <Tabs
+          activeKey={activeTab}
+          onChange={setTab}
+          items={tabs.map((t) => ({ key: t.key, label: t.label, children: t.children }))}
         />
       </Card>
 
-      {/* 抽屉们 */}
-      <WorkloadDrawer open={workloadOpen} cluster={cluster} onClose={() => setWorkloadOpen(false)} />
-      <ClusterNodesDrawer open={nodesOpen} cluster={cluster} onClose={() => setNodesOpen(false)} />
-      <ClusterEventsDrawer open={eventsOpen} cluster={cluster} onClose={() => setEventsOpen(false)} />
-      <CronJobDrawer open={cronOpen} cluster={cluster} onClose={() => setCronOpen(false)} />
-      <ConfigStorageDrawer open={configOpen} cluster={cluster} onClose={() => setConfigOpen(false)} />
-      <HpaDrawer open={hpaOpen} cluster={cluster} onClose={() => setHpaOpen(false)} />
+      <Descriptions
+        size="small" column={3} style={{ marginTop: 12, padding: '0 4px' }}
+        items={[
+          { key: 'api', label: 'API Server', children: <span style={{ fontSize: 12 }}>{cluster?.api_server || '-'}</span> },
+          { key: 'ns', label: '默认命名空间', children: <span style={{ fontSize: 12 }}>{cluster?.namespace || 'default'}</span> },
+          { key: 'desc', label: '描述', children: <span style={{ fontSize: 12 }}>{cluster?.description || '-'}</span> },
+        ]}
+      />
     </div>
   );
 }

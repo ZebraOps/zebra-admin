@@ -7,6 +7,7 @@ import { isHandledError } from '@/service/request';
 import { ConfigMapEditor, SecretEditor } from './ConfigEditors';
 import useCapabilities from '@/hooks/useCapabilities';
 import { usePermission } from '@/hooks/usePermission';
+import EmbeddableDrawer from './EmbeddableDrawer';
 
 type Tab = 'configmaps' | 'secrets' | 'pvcs';
 
@@ -19,8 +20,8 @@ const fmtBytes = (n: number) => (n >= 1024 ? `${(n / 1024).toFixed(1)} KiB` : `$
  * 等于把集群凭据暴露给任何一个能开这个页面的人。
  */
 export default function ConfigStorageDrawer({
-  open, cluster, onClose,
-}: { open: boolean; cluster?: K8sCluster | null; onClose: () => void }) {
+  open, embedded, cluster, onClose,
+}: { open: boolean; embedded?: boolean; cluster?: K8sCluster | null; onClose: () => void }) {
   const [tab, setTab] = useState<Tab>('configmaps');
   const [namespace, setNamespace] = useState<string>('');
   const [namespaces, setNamespaces] = useState<string[]>([]);
@@ -57,16 +58,16 @@ export default function ConfigStorageDrawer({
   };
 
   useEffect(() => {
-    if (!open || !cluster?.id) return;
+    if (!(open || embedded) || !cluster?.id) return;
     api.listNamespaces(cluster.id)
       .then((l) => setNamespaces(Array.isArray(l) ? l : []))
       .catch(() => setNamespaces([]));
     setNamespace(cluster.namespace || 'default');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, cluster?.id]);
+  }, [open, embedded, cluster?.id]);
 
   useEffect(() => {
-    if (open) load();
+    if (open || embedded) load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, tab, namespace]);
 
@@ -192,7 +193,8 @@ export default function ConfigStorageDrawer({
   const data = tab === 'configmaps' ? filteredCm : tab === 'secrets' ? filteredSec : filteredPvc;
 
   return (
-    <Drawer
+    <EmbeddableDrawer
+      embedded={embedded}
       open={open}
       onClose={onClose}
       width={1180}
@@ -255,6 +257,6 @@ export default function ConfigStorageDrawer({
           只展示键名与长度；Secret 内容不经过前端（避免任何能打开本页的人都拿到集群凭据）。
         </div>
       )}
-    </Drawer>
+    </EmbeddableDrawer>
   );
 }

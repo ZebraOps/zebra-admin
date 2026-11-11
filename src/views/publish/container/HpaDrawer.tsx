@@ -4,6 +4,7 @@ import { ReloadOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, HPAItem } from '@/service/api/publish/k8s-cluster';
 import { isHandledError } from '@/service/request';
+import EmbeddableDrawer from './EmbeddableDrawer';
 
 /**
  * 自动伸缩：谁被 HPA 管着、现在几个副本、指标到没到阈值。
@@ -12,8 +13,8 @@ import { isHandledError } from '@/service/request';
  * 和条件（ScalingActive/ AbleToScale 不为 True 时带原因）。
  */
 export default function HpaDrawer({
-  open, cluster, onClose,
-}: { open: boolean; cluster?: K8sCluster | null; onClose: () => void }) {
+  open, embedded, cluster, onClose,
+}: { open: boolean; embedded?: boolean; cluster?: K8sCluster | null; onClose: () => void }) {
   const [namespace, setNamespace] = useState('');
   const [namespaces, setNamespaces] = useState<string[]>([]);
   const [rows, setRows] = useState<HPAItem[]>([]);
@@ -32,16 +33,17 @@ export default function HpaDrawer({
   };
 
   useEffect(() => {
-    if (!open || !cluster?.id) return;
+    if (!(open || embedded) || !cluster?.id) return;
     api.listNamespaces(cluster.id).then((l) => setNamespaces(Array.isArray(l) ? l : [])).catch(() => setNamespaces([]));
     setNamespace(cluster.namespace || 'default');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, cluster?.id]);
+  }, [open, embedded, cluster?.id]);
 
-  useEffect(() => { if (open) load(); /* eslint-disable-next-line */ }, [open, namespace]);
+  useEffect(() => { if (open || embedded) load(); /* eslint-disable-next-line */ }, [open, namespace]);
 
   return (
-    <Drawer
+    <EmbeddableDrawer
+      embedded={embedded}
       open={open}
       onClose={onClose}
       width={1120}
@@ -116,6 +118,6 @@ export default function HpaDrawer({
         ]}
         locale={{ emptyText: <Empty description="没有自动伸缩配置" /> }}
       />
-    </Drawer>
+    </EmbeddableDrawer>
   );
 }

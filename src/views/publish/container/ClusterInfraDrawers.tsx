@@ -4,6 +4,7 @@ import { ReloadOutlined, WarningOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/publish/k8s-cluster';
 import { isHandledError } from '@/service/request';
 import type { K8sCluster, ClusterNode, ClusterEvent } from '@/service/api/publish/k8s-cluster';
+import EmbeddableDrawer from './EmbeddableDrawer';
 
 const pct = (used?: number | null, total?: number) =>
   !used || !total ? undefined : Math.round((used / total) * 1000) / 10;
@@ -16,8 +17,8 @@ const humanMem = (b?: number) => {
 
 /** 集群节点视图：状态 / 容量 / 已分配 / 实际使用 / Pod 数 */
 export function ClusterNodesDrawer({
-  open, cluster, onClose,
-}: { open: boolean; cluster?: K8sCluster | null; onClose: () => void }) {
+  open, embedded, cluster, onClose,
+}: { open: boolean; embedded?: boolean; cluster?: K8sCluster | null; onClose: () => void }) {
   const [nodes, setNodes] = useState<ClusterNode[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -35,9 +36,9 @@ export function ClusterNodesDrawer({
   };
 
   useEffect(() => {
-    if (open) load();
+    if (open || embedded) load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, cluster?.id]);
+  }, [open, embedded, cluster?.id]);
 
   const columns = [
     {
@@ -114,7 +115,8 @@ export function ClusterNodesDrawer({
   const notReady = nodes.filter((n) => n.status !== 'Ready').length;
 
   return (
-    <Drawer
+    <EmbeddableDrawer
+      embedded={embedded}
       open={open}
       onClose={onClose}
       width={1180}
@@ -139,14 +141,14 @@ export function ClusterNodesDrawer({
       <div style={{ marginTop: 8, fontSize: 12, color: 'var(--zb-text-3)' }}>
         使用率来自 metrics.k8s.io，采集不到显示「未采集」；已分配 = 该节点上所有 Pod 的 requests 之和。
       </div>
-    </Drawer>
+    </EmbeddableDrawer>
   );
 }
 
 /** 集群事件中心：可按命名空间、类型、工作负载过滤 */
 export function ClusterEventsDrawer({
-  open, cluster, onClose,
-}: { open: boolean; cluster?: K8sCluster | null; onClose: () => void }) {
+  open, embedded, cluster, onClose,
+}: { open: boolean; embedded?: boolean; cluster?: K8sCluster | null; onClose: () => void }) {
   const [events, setEvents] = useState<ClusterEvent[]>([]);
   const [loading, setLoading] = useState(false);
   const [type, setType] = useState<'' | 'Warning' | 'Normal'>('');
@@ -167,7 +169,7 @@ export function ClusterEventsDrawer({
   };
 
   useEffect(() => {
-    if (open) load();
+    if (open || embedded) load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, cluster?.id, type, namespace]);
 
@@ -190,7 +192,8 @@ export function ClusterEventsDrawer({
   ];
 
   return (
-    <Drawer
+    <EmbeddableDrawer
+      embedded={embedded}
       open={open}
       onClose={onClose}
       width={1180}
@@ -236,7 +239,7 @@ export function ClusterEventsDrawer({
         locale={{ emptyText: <Empty description="没有事件" /> }}
         rowClassName={(r) => (r.type === 'Warning' ? 'zb-row-warning' : '')}
       />
-    </Drawer>
+    </EmbeddableDrawer>
   );
 }
 

@@ -4,6 +4,7 @@ import { ReloadOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, CronJobItem, JobItem } from '@/service/api/publish/k8s-cluster';
 import { isHandledError } from '@/service/request';
+import EmbeddableDrawer from './EmbeddableDrawer';
 
 /**
  * 定时任务：CronJob 列表 + 每个 CronJob 最近的 Job 运行记录。
@@ -14,8 +15,8 @@ import { isHandledError } from '@/service/request';
  *   ③ 最近几次 Job 是 Succeeded 还是 Failed
  */
 export default function CronJobDrawer({
-  open, cluster, onClose,
-}: { open: boolean; cluster?: K8sCluster | null; onClose: () => void }) {
+  open, embedded, cluster, onClose,
+}: { open: boolean; embedded?: boolean; cluster?: K8sCluster | null; onClose: () => void }) {
   const [namespace, setNamespace] = useState('');
   const [namespaces, setNamespaces] = useState<string[]>([]);
   const [keyword, setKeyword] = useState('');
@@ -53,15 +54,15 @@ export default function CronJobDrawer({
   };
 
   useEffect(() => {
-    if (!open || !cluster?.id) return;
+    if (!(open || embedded) || !cluster?.id) return;
     api.listNamespaces(cluster.id).then((l) => setNamespaces(Array.isArray(l) ? l : [])).catch(() => setNamespaces([]));
     setNamespace(cluster.namespace || 'default');
     setExpanded({});
     setOpenKeys([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, cluster?.id]);
+  }, [open, embedded, cluster?.id]);
 
-  useEffect(() => { if (open) load(); /* eslint-disable-next-line */ }, [open, namespace]);
+  useEffect(() => { if (open || embedded) load(); /* eslint-disable-next-line */ }, [open, namespace]);
 
   const loadJobs = (row: CronJobItem) => {
     if (!cluster?.id) return;
@@ -79,7 +80,8 @@ export default function CronJobDrawer({
   const data = rows.filter((x) => !kw || x.name.toLowerCase().includes(kw));
 
   return (
-    <Drawer
+    <EmbeddableDrawer
+      embedded={embedded}
       open={open}
       onClose={onClose}
       width={1120}
@@ -165,6 +167,6 @@ export default function CronJobDrawer({
         ]}
         locale={{ emptyText: <Empty description="没有定时任务" /> }}
       />
-    </Drawer>
+    </EmbeddableDrawer>
   );
 }

@@ -17,6 +17,7 @@ import { useXiaomaStore } from '@/store/xiaoma';
 import useCapabilities from '@/hooks/useCapabilities';
 import { usePermission } from '@/hooks/usePermission';
 import { isHandledError } from '@/service/request';
+import EmbeddableDrawer from './EmbeddableDrawer';
 
 const STATUS_COLOR: Record<string, string> = { Healthy: 'success', Degraded: 'warning', Down: 'error' };
 
@@ -308,11 +309,12 @@ function PodsPanel({
 
 interface Props {
   open: boolean;
+  embedded?: boolean;
   cluster: K8sCluster | null;
   onClose: () => void;
 }
 
-export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
+export default function WorkloadDrawer({ open, embedded, cluster, onClose }: Props) {
   const can = useCapabilities();
   const { hasComp } = usePermission();
   const [namespace, setNamespace] = useState('default');
@@ -432,13 +434,13 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
   );
 
   useEffect(() => {
-    if (!open || !cluster) return;
+    if (!(open || embedded) || !cluster) return;
     const ns = cluster.namespace || 'default';
     setNamespace(ns);
     void loadNamespaces();
     void loadWorkloads(ns);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, cluster?.id]);
+  }, [open, embedded, cluster?.id]);
 
   // 扩容：目标工作负载 + 输入副本数 + 校验结果
   const [scaleRow, setScaleRow] = useState<WorkloadSummary | null>(null);
@@ -595,7 +597,7 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
 
   return (
     <>
-      <Drawer
+      <EmbeddableDrawer
         title={
           <Space size={8}>
             <span>工作负载</span>
@@ -603,6 +605,7 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
           </Space>
         }
         width="88%"
+        embedded={embedded}
         open={open}
         onClose={onClose}
         destroyOnClose
@@ -684,7 +687,7 @@ export default function WorkloadDrawer({ open, cluster, onClose }: Props) {
             }}
           />
         )}
-      </Drawer>
+      </EmbeddableDrawer>
 
       <Modal
         title={
