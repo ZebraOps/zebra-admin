@@ -4,20 +4,21 @@ import {
   ProTable, ModalForm, ProFormText, ProFormTextArea, ProFormSwitch, ProFormDependency, ProForm,
   type ActionType, type ProColumns
 } from '@ant-design/pro-components';
-import { Button, Tag, message, Drawer, Input, Space, Tooltip, Popconfirm } from 'antd';
+import { Button, Tag, message, Drawer, Input, Space, Tooltip, Popconfirm, Alert } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
 import { usePermission } from '@/hooks/usePermission';
 import {
   PlusOutlined, EditOutlined, DeleteOutlined, ContainerOutlined,
-  ApiOutlined, ProfileOutlined, ReloadOutlined, ClusterOutlined, WarningOutlined, SettingOutlined, ScheduleOutlined, RiseOutlined,
+  ApiOutlined, ProfileOutlined, ImportOutlined, ReloadOutlined, ClusterOutlined, WarningOutlined, SettingOutlined, ScheduleOutlined, RiseOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, PodInfo } from '@/service/api/publish/k8s-cluster';
 import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 import ProTableTitle from '../../../components/ProTableTitle';
+import KubeconfigImportModal from './KubeconfigImportModal';
 
 export default function PublishContainerK8s() {
   const navigate = useNavigate();
@@ -27,6 +28,9 @@ export default function PublishContainerK8s() {
   const actionRef = useRef<ActionType>(null);
   const [editRecord, setEditRecord] = useState<K8sCluster | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [kcOpen, setKcOpen] = useState(false);
+  const formRef = useRef<any>(null);
+
   const [testingId, setTestingId] = useState<number | null>(null);
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
 
@@ -184,6 +188,7 @@ export default function PublishContainerK8s() {
 
       <ModalForm<Partial<K8sCluster>>
         key={editRecord?.id ?? 'new'}
+        formRef={formRef}
         title={editRecord ? '编辑 K8s 集群' : '新增 K8s 集群'}
         open={modalOpen} onOpenChange={setModalOpen}
         modalProps={{ onCancel: () => setModalOpen(false), transitionName: '', maskTransitionName: '' }}
@@ -201,6 +206,15 @@ export default function PublishContainerK8s() {
           }
         }}
       >
+        <Alert
+          type="info" showIcon style={{ marginBottom: 12 }}
+          message={
+            <Space size={8} wrap>
+              <span>已有 kubeconfig 文件？直接导入，会自动填好地址、CA 与凭据</span>
+              <Button size="small" icon={<ImportOutlined />} onClick={() => setKcOpen(true)}>从 KubeConfig 导入</Button>
+            </Space>
+          }
+        />
         <ProForm.Group>
           <ProFormText name="name" label="集群名称" rules={[{ required: true }]} placeholder="请输入集群名称" width="md" />
           <ProFormText name="api_server" label="API Server 地址" rules={[{ required: true }]} width="md"
@@ -242,6 +256,23 @@ export default function PublishContainerK8s() {
           )}
         </ProFormDependency>
       </ModalForm>
+
+      <KubeconfigImportModal
+        open={kcOpen}
+        onClose={() => setKcOpen(false)}
+        onParsed={(r) => {
+          formRef.current?.setFieldsValue({
+            name: r.name,
+            api_server: r.api_server,
+            namespace: r.namespace || 'default',
+            token: r.token || undefined,
+            ca_cert: r.ca_cert || undefined,
+            client_cert: r.client_cert || undefined,
+            client_key: r.client_key || undefined,
+            skip_verify: r.skip_verify,
+          });
+        }}
+      />
 
       {/* Pod 列表抽屉 */}
       <Drawer

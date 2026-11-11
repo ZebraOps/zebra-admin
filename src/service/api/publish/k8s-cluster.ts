@@ -533,3 +533,22 @@ export const listWorkloadsPaged = (
     `/cicd/api/k8s/clusters/${clusterId}/workloads`,
     params as Record<string, unknown>
   );
+
+/* ── KubeConfig 导入 ──────────────────────────────────────── */
+
+export interface KubeconfigImport {
+  name: string;
+  api_server: string;
+  ca_cert: string;
+  client_cert: string;
+  client_key: string;
+  token: string;
+  namespace: string;
+  context: string;
+  skip_verify: boolean;
+  warnings: string[];
+}
+
+/** 只解析、不落库：结果回填到表单，由用户确认后保存 */
+export const parseKubeconfig = (content: string) =>
+  http.post<KubeconfigImport>('/cicd/api/k8s/clusters/parse-kubeconfig', { content });
