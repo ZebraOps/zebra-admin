@@ -1,0 +1,147 @@
+import { useEffect, useState } from 'react';
+import { Drawer, Table, Tag, Space, Select, Input, Button, Empty, message, Typography } from 'antd';
+import { ReloadOutlined, ClockCircleOutlined } from '@ant-design/icons';
+import * as api from '@/service/api/publish/k8s-cluster';
+import type { K8sCluster, CronJobItem, JobItem } from '@/service/api/publish/k8s-cluster';
+import { isHandledError } from '@/service/request';
+
+/**
+ * 定时任务：CronJob 列表 + 每个 CronJob 最近的 Job 运行记录。
+ *
+ * 排查「定时任务没跑」的三步都在这一个页面里：
+ *   ① 调度表达式对不对、有没有被 suspend
+ *   ② 上次调度是什么时候（last_schedule 为 "-" 说明从来没触发过）
+ *   ③ 最近几次 Job 是 Succeeded 还是 Failed
+ */
+export default function CronJobDrawer({
+  open, cluster, onClose,
+}: { open: boolean; cluster?: K8sCluster | null; onClose: () => void }) {
+  const [namespace, setNamespace] = useState('');
+  const [namespaces, setNamespaces] = useState<string[]>([]);
+  const [keyword, setKeyword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [rows, setRows] = useState<CronJobItem[]>([]);
+  const [expanded, setExpanded] = useState<Record<string, JobItem[] | 'loading'>>({});
+
+  const nsOf = (r: CronJobItem) => r.namespace;
+
+  const load = () => {
+    if (!cluster?.id) return;
+    setLoading(true);
+    api.listCronJobs(cluster.id, namespace || undefined)
+      .then((l) => setRows(Array.isArray(l) ? l : []))
+      .catch((e) => {
+        if (!isHandledError(e)) message.error(e?.message || '加载失败');
+        setRows([]);
+      })
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    if (!open || !cluster?.id) return;
+    api.listNamespaces(cluster.id).then((l) => setNamespaces(Array.isArray(l) ? l : [])).catch(() => setNamespaces([]));
+    setNamespace(cluster.namespace || 'default');
+    setExpanded({});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, cluster?.id]);
+
+  useEffect(() => { if (open) load(); /* eslint-disable-next-line */ }, [open, namespace]);
+
+  const loadJobs = (row: CronJobItem) => {
+    if (!cluster?.id) return;
+    const key = `${row.namespace}/${row.name}`;
+    setExpanded((s) => ({ ...s, [key]: 'loading' }));
+    api.listJobs(cluster.id, row.namespace, row.name, 10)
+      .then((l) => setExpanded((s) => ({ ...s, [key]: Array.isArray(l) ? l : [] })))
+      .catch((e) => {
+        if (!isHandledError(e)) message.error(e?.message || '读取运行记录失败');
+        setExpanded((s) => ({ ...s, [key]: [] }));
+      });
+  };
+
+  const kw = keyword.trim().toLowerCase();
+  const data = rows.filter((x) => !kw || x.name.toLowerCase().includes(kw));
+
+  return (
+    <Drawer
+      open={open}
+      onClose={onClose}
+      width={1120}
+      title={`定时任务 · ${cluster?.name || ''}`}
+      extra={<Button size="small" icon={<ReloadOutlined />} loading={loading} onClick={load}>刷新</Button>}
+    >
+      <Space wrap style={{ marginBottom: 12 }}>
+        <Select
+          showSearch style={{ width: 200 }} value={namespace} onChange={setNamespace}
+          options={namespaces.map((n) => ({ label: n, value: n }))} placeholder="命名空间"
+        />
+        <Input.Search allowClear placeholder="按名称过滤" style={{ width: 240 }} value={keyword} onChange={(e) => setKeyword(e.target.value)} />
+        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          展开一行可以看到它最近的 10 次运行记录
+        </Typography.Text>
+      </Space>
+
+      <Table
+        rowKey={(r) => `${r.namespace}/${r.name}`}
+        size="small"
+        loading={loading}
+        dataSource={data}
+        pagination={{ pageSize: 20, showTotal: (t) => `共 ${t} 条` }}
+        scroll={{ x: 1000 }}
+        expandable={{
+          onExpand: (willExpand, row) => {
+            if (willExpand && !expanded[`${row.namespace}/${row.name}`]) loadJobs(row);
+          },
+          expandedRowRender: (row) => {
+            const key = `${row.namespace}/${row.name}`;
+            const jobs = expanded[key];
+            if (jobs === 'loading' || jobs === undefined) return <div style={{ padding: 8 }}>加载中…</div>;
+            if (!jobs.length) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有运行过" />;
+            return (
+              <Table
+                rowKey="name"
+                size="small"
+                pagination={false}
+                dataSource={jobs}
+                columns={[
+                  { title: 'Job', dataIndex: 'name', width: 260, ellipsis: true },
+                  {
+                    title: '结果', dataIndex: 'status', width: 110,
+                    render: (v: string) => (
+                      <Tag color={v === 'Succeeded' ? 'green' : v === 'Failed' ? 'red' : v === 'Running' ? 'blue' : 'default'}>{v}</Tag>
+                    ),
+                  },
+                  { title: '成功/失败', width: 110, render: (_: unknown, r: JobItem) => `${r.succeeded} / ${r.failed}` },
+                  { title: '开始', dataIndex: 'start_time', width: 180 },
+                  { title: '耗时', dataIndex: 'duration', width: 90 },
+                ]}
+              />
+            );
+          },
+        }}
+        columns={[
+          { title: '名称', dataIndex: 'name', width: 260, ellipsis: true },
+          { title: '命名空间', dataIndex: 'namespace', width: 130 },
+          {
+            title: '调度', dataIndex: 'schedule', width: 160,
+            render: (v: string, r: CronJobItem) => (
+              <Space size={4}>
+                <ClockCircleOutlined style={{ color: 'var(--zb-text-3)' }} />
+                <span style={{ fontFamily: 'monospace' }}>{v}</span>
+                {r.suspend && <Tag color="orange">已暂停</Tag>}
+              </Space>
+            ),
+          },
+          { title: '上次调度', dataIndex: 'last_schedule', width: 130 },
+          {
+            title: '运行中', dataIndex: 'active', width: 90,
+            render: (v: number) => (v > 0 ? <Tag color="blue">{v}</Tag> : <span style={{ color: 'var(--zb-text-3)' }}>0</span>),
+          },
+          { title: '历史 Job', dataIndex: 'job_count', width: 100 },
+          { title: '已存在', dataIndex: 'age', width: 100 },
+        ]}
+        locale={{ emptyText: <Empty description="没有定时任务" /> }}
+      />
+    </Drawer>
+  );
+}

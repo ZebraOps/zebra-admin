@@ -102,6 +102,7 @@ export const staticComponents: StaticComponent[] = [
   { component_name: 'infra_k8s_node_view', comp_desc: '集群-查看节点', group_name: '基础设施' },
   { component_name: 'infra_k8s_event_view', comp_desc: '集群-查看集群事件', group_name: '基础设施' },
   { component_name: 'infra_k8s_config_view', comp_desc: '集群-查看配置与存储', group_name: '基础设施' },
+  { component_name: 'infra_k8s_cronjob_view', comp_desc: '集群-查看定时任务', group_name: '基础设施' },
 
   // 发布管理（示例）
   { component_name: 'publish_app_add', comp_desc: '发布-新增应用', group_name: '发布管理' },

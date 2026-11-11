@@ -314,3 +314,35 @@ export const getSecret = (clusterId: number, name: string, namespace?: string) =
 
 export const listPVCs = (clusterId: number, namespace?: string) =>
   http.get<PVCItem[]>(`/cicd/api/k8s/clusters/${clusterId}/pvcs`, { namespace });
+
+/* ── 定时任务 ─────────────────────────────────────────────── */
+
+export interface CronJobItem {
+  name: string;
+  namespace: string;
+  schedule: string;
+  suspend: boolean;
+  last_schedule: string;
+  active: number;
+  age: string;
+  job_count: number;
+}
+
+export interface JobItem {
+  name: string;
+  namespace: string;
+  cronjob: string;
+  status: string;
+  succeeded: number;
+  failed: number;
+  completions: number;
+  start_time: string;
+  duration: string;
+  age: string;
+}
+
+export const listCronJobs = (clusterId: number, namespace?: string) =>
+  http.get<CronJobItem[]>(`/cicd/api/k8s/clusters/${clusterId}/cronjobs`, { namespace });
+
+export const listJobs = (clusterId: number, namespace?: string, cronjob?: string, limit = 20) =>
+  http.get<JobItem[]>(`/cicd/api/k8s/clusters/${clusterId}/jobs`, { namespace, cronjob, limit });
