@@ -139,7 +139,7 @@ function PodsPanel({
     },
     {
       title: '镜像', dataIndex: 'containers', width: 240, ellipsis: true,
-      render: (v: WorkloadPod['containers']) => {
+      render: (v: WorkloadPod['containers'], row: WorkloadPod) => {
         // 优先显示 spec 声明的镜像（和工作负载列表、部署记录对得上）；
         // status 里的镜像可能是同 digest 的旧 tag，两者不一致时在 tooltip 里都列出来
         const declared = Array.from(new Set((v || []).map((c) => c.spec_image || c.image).filter(Boolean)));
@@ -161,6 +161,7 @@ function PodsPanel({
           <Tooltip
             title={
               <div style={{ fontSize: 12 }}>
+                {row.image_tag && <div>构建版本：{row.image_tag.split('/').pop()}（从镜像 tag 看构建时间）</div>}
                 <div>声明：{declared.join(' / ')}</div>
                 {drift && <div>运行：{running.join(' / ')}</div>}
                 {drift && <div style={{ color: '#ffd666' }}>两个 tag 不同，但可能是同一 digest（重新打标签的情况）</div>}
@@ -168,7 +169,7 @@ function PodsPanel({
             }
           >
             <span style={{ fontSize: 12 }}>
-              {declared.map(shortImage).join(', ')}
+              {row.image_tag ? shortImage(row.image_tag.split('/').pop() || row.image_tag) : declared.map(shortImage).join(', ')}
               {drift && <Tag color="orange" style={{ marginLeft: 4 }}>tag 有差异</Tag>}
             </span>
           </Tooltip>

@@ -16,6 +16,7 @@ export interface K8sCluster {
   environment?: string;
   enabled?: boolean;
   created_at?: string;
+  image_tag?: string;
   updated_at?: string;
 }
 
@@ -102,6 +103,7 @@ export interface WorkloadPod {
   mem_bytes?: number;
   age_seconds: number;
   created_at?: string;
+  image_tag?: string;
 }
 
 export const listWorkloads = (clusterId: number, namespace?: string) =>
