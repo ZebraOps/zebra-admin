@@ -344,24 +344,43 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose }: Pro
 
   const xiaoma = useXiaomaStore();
 
+  // 服务端搜索/分页状态：一个集群几十上百个服务，前端拉全量再过滤撑不住
+  const [keyword, setKeyword] = useState('');
+  const [debouncedKw, setDebouncedKw] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [total, setTotal] = useState(0);
+  const [stats, setStats] = useState<api.WorkloadStats | null>(null);
+
   const loadWorkloads = useCallback(
-    async (ns: string) => {
+    async (ns: string, opts?: { page?: number; size?: number; keyword?: string; status?: string }) => {
       if (!cluster) return;
       setLoading(true);
       try {
-        const list = await api.listWorkloads(cluster.id, ns);
-        setWorkloads(Array.isArray(list) ? list : []);
+        const res = await api.listWorkloadsPaged(cluster.id, {
+          namespace: ns,
+          keyword: (opts?.keyword ?? debouncedKw) || undefined,
+          status: (opts?.status ?? statusFilter) || undefined,
+          page: opts?.page ?? page,
+          size: opts?.size ?? pageSize,
+        });
+        setWorkloads(Array.isArray(res?.records) ? res.records : []);
+        setTotal(res?.total ?? 0);
+        setStats(res?.stats ?? null);
         setLoadError(null);
       } catch (e: any) {
         const msg = e?.message || '获取工作负载失败';
         setLoadError(msg);
         if (!isHandledError(e)) message.error(msg);
         setWorkloads([]);
+        setTotal(0);
       } finally {
         setLoading(false);
       }
     },
-    [cluster]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cluster, debouncedKw, statusFilter, page, pageSize]
   );
 
   const loadNamespaces = useCallback(async () => {
@@ -432,6 +451,22 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose }: Pro
     },
     [cluster]
   );
+
+  // 关键字 300ms 防抖；变化后回第一页，否则停在第 5 页会看到空白
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedKw(keyword.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [keyword]);
+
+  // 关键字/状态/页大小变化后重新拉取
+  useEffect(() => {
+    if (!(open || embedded) || !cluster) return;
+    void loadWorkloads(namespace || cluster.namespace || 'default');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedKw, statusFilter, pageSize]);
 
   useEffect(() => {
     if (!(open || embedded) || !cluster) return;
@@ -623,6 +658,24 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose }: Pro
               }}
               options={namespaces.map((n) => ({ label: n, value: n }))}
             />
+            <Input.Search
+              allowClear
+              placeholder="按服务名或镜像搜索"
+              style={{ width: 240 }}
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+            />
+            <Select
+              value={statusFilter}
+              style={{ width: 130 }}
+              onChange={(v) => { setStatusFilter(v); setPage(1); }}
+              options={[
+                { label: '全部状态', value: '' },
+                { label: '健康', value: 'Healthy' },
+                { label: '降级', value: 'Degraded' },
+                { label: '不可用', value: 'Down' },
+              ]}
+            />
             <Tooltip title={refreshedAt ? `上次刷新 ${refreshedAt}` : '重新拉取工作负载与已展开的 Pod'}>
               <Button
                 icon={<ReloadOutlined />}
@@ -643,10 +696,32 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose }: Pro
           </Space>
         }
       >
+        {stats && (
+          <Space size={12} wrap style={{ marginBottom: 10, fontSize: 12, color: 'var(--zb-text-2)' }}>
+            <span>共 <b>{stats.total}</b> 个服务</span>
+            <Tag color="success">健康 {stats.healthy}</Tag>
+            {stats.degraded > 0 && <Tag color="warning">降级 {stats.degraded}</Tag>}
+            {stats.down > 0 && <Tag color="error">不可用 {stats.down}</Tag>}
+            {stats.zero_scale > 0 && <Tag>已缩容到 0：{stats.zero_scale}</Tag>}
+            <span style={{ color: 'var(--zb-text-3)' }}>
+              类型：{Object.entries(stats.by_kind || {}).map(([k, v]) => `${k} ${v}`).join(' · ')}
+            </span>
+            {(debouncedKw || statusFilter) && (
+              <span style={{ color: 'var(--zb-text-3)' }}>
+                当前筛选结果 {total} 个
+              </span>
+            )}
+          </Space>
+        )}
+
         {workloads.length === 0 && !loading ? (
           <Empty
             description={
-              loadError ? `连不上集群或读取失败：${loadError}` : `命名空间 ${namespace} 下没有工作负载`
+              loadError
+                ? `连不上集群或读取失败：${loadError}`
+                : debouncedKw || statusFilter
+                  ? '没有匹配的服务，换个关键字或状态试试'
+                  : `命名空间 ${namespace} 下没有工作负载`
             }
           />
         ) : (
@@ -656,7 +731,19 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose }: Pro
             loading={loading}
             columns={workloadColumns}
             dataSource={workloads}
-            pagination={false}
+            pagination={{
+              current: page,
+              pageSize,
+              total,
+              showSizeChanger: true,
+              pageSizeOptions: [10, 20, 50, 100],
+              showTotal: (t, range) => `共 ${t} 条  第 ${range[0]}–${range[1]} 条`,
+              onChange: (p, ps) => {
+                setPage(p);
+                setPageSize(ps);
+                void loadWorkloads(namespace, { page: p, size: ps });
+              },
+            }}
             scroll={{ x: 1300 }}
             expandable={{
               expandedRowRender: (row) =>

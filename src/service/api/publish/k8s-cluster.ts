@@ -514,3 +514,22 @@ export interface ClusterOverview {
 
 export const getClusterOverview = (clusterId: number) =>
   http.get<ClusterOverview>(`/cicd/api/k8s/clusters/${clusterId}/overview`);
+
+export interface WorkloadStats {
+  total: number;
+  healthy: number;
+  degraded: number;
+  down: number;
+  by_kind: Record<string, number>;
+  zero_scale: number;
+}
+
+/** 服务端搜索 + 分页：服务多了以后前端不能拉全量 */
+export const listWorkloadsPaged = (
+  clusterId: number,
+  params: { namespace?: string; keyword?: string; status?: string; page?: number; size?: number }
+) =>
+  http.get<{ total: number; records: WorkloadSummary[]; stats: WorkloadStats }>(
+    `/cicd/api/k8s/clusters/${clusterId}/workloads`,
+    params as Record<string, unknown>
+  );
