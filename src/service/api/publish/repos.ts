@@ -22,6 +22,13 @@ export interface Repo {
   git_server_platform?: string;
   external_path?: string;
   default_branch?: string;
+  /** 项目默认模板（应用×环境没指定时用它） */
+  build_template_id?: number | null;
+  deployment_template_id?: number | null;
+  build_template_name?: string;
+  deployment_template_name?: string;
+  /** 基于本项目创建的应用数（列表接口补的） */
+  app_count?: number;
   created_at?: string;
   updated_at?: string;
 }
@@ -36,6 +43,10 @@ export const createRepo = (data: Omit<Repo, 'id' | 'created_at' | 'updated_at'>)
 
 export const updateRepo = (id: number, data: Partial<Repo>) =>
   http.put<Repo>(`/cicd/api/repos/${id}`, data);
+
+/** 项目详情：仓库基础信息 + 基于它创建的应用（一次请求拿全） */
+export const fetchRepoDetail = (id: number) =>
+  http.get<{ repo: Repo; applications: import('./applications').Application[] }>(`/cicd/api/repos/${id}/detail`);
 
 export const deleteRepo = (id: number) =>
   http.delete(`/cicd/api/repos/${id}`);

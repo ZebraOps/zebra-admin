@@ -107,6 +107,8 @@ const enUS = {
     infra_linux: 'Nodes',
     infra_language: 'Languages',
     publish_project: 'Projects',
+    publish_projects: 'Project List',
+    publish_project_detail: 'Project Detail',
     publish_repos: 'Project List',
     publish_tasks: 'Build Tasks',
     publish_templates: 'Templates',

@@ -16,6 +16,10 @@ export interface Application {
   health_check_headers?: string;
   description?: string;
   deployment_count?: number;
+  /** 镜像名（不含 tag） */
+  image_name?: string;
+  /** Harbor 项目 */
+  harbor_project?: string;
   /** 发布前置阻断项：仓库没模板 / 没 Harbor 项目 / 没镜像名。空数组 = 可发布 */
   publish_blockers?: string[];
   created_at?: string;

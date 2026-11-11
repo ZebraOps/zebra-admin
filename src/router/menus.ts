@@ -63,18 +63,8 @@ export const staticMenus: MenuNode[] = [
     children: [
       // 构建任务是每天都要看的入口，放最上面
       { key: 'publish_tasks', label: 'route.publish_tasks', icon: 'mdi:rocket-launch', path: '/publish/tasks', order: 1 },
-      {
-        key: 'publish_project',
-        // 项目（仓库）与应用是 1:N 的关系，放成一组，层级和实际数据关系一致
-        label: 'route.publish_project',
-        icon: 'mdi:source-repository',
-        path: '/publish/project',
-        order: 2,
-        children: [
-          { key: 'publish_repos', label: 'route.publish_repos', icon: 'mdi:source-repository', path: '/publish/repos' },
-          { key: 'publish_applications', label: 'route.publish_applications', icon: 'material-symbols:apps', path: '/publish/applications' }
-        ]
-      },
+      // 项目 = 代码仓库；应用是项目下的 1:N，进项目详情里管，不再单独占菜单
+      { key: 'publish_projects', label: 'route.publish_projects', icon: 'mdi:source-repository', path: '/publish/projects', order: 2 },
       {
         key: 'publish_templates',
         label: 'route.publish_templates',

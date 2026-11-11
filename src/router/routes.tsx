@@ -28,7 +28,8 @@ const PermissionRoles = lazy(() => import('@/views/permission/roles'));
 
 // Publish module
 const PublishApplications = lazy(() => import('@/views/publish/applications'));
-const PublishRepos = lazy(() => import('@/views/publish/repos'));
+const PublishProjects = lazy(() => import('@/views/publish/projects'));
+const PublishProjectDetail = lazy(() => import('@/views/publish/ProjectDetail'));
 const PublishTasks = lazy(() => import('@/views/publish/tasks'));
 const PublishTemplatesBuild = lazy(() => import('@/views/publish/templates/build'));
 const PublishTemplatesDeployment = lazy(() => import('@/views/publish/templates/deployment'));
@@ -84,11 +85,15 @@ const routeConfig: RouteObject[] = [
       { path: '/permission/menus', element: <RouteOutlet><PermissionMenus /></RouteOutlet> },
       { path: '/permission/roles', element: <RouteOutlet><PermissionRoles /></RouteOutlet> },
       // Publish
-      { path: '/publish/applications', element: <RouteOutlet><PublishApplications /></RouteOutlet> },
-      { path: '/publish/repos', element: <RouteOutlet><PublishRepos /></RouteOutlet> },
+      // 应用不再有独立页面：统一进「项目详情」管
+      { path: '/publish/applications', element: <Navigate to="/publish/projects" replace /> },
+      { path: '/publish/projects', element: <RouteOutlet><PublishProjects /></RouteOutlet> },
+      // 项目详情：新开页面（仓库基础信息 + 基于它创建的应用）
+      { path: '/publish/projects/:id', element: <RouteOutlet><PublishProjectDetail /></RouteOutlet> },
+      { path: '/publish/repos', element: <Navigate to="/publish/projects" replace /> },
       // 菜单表里 /publish/project、/publish/templates 是分组节点（没有独立页面），
       // 没有重定向时点它会 404 —— 系统地图的“菜单无前端路由”检查就是这么发现的。
-      { path: '/publish/project', element: <Navigate to="/publish/repos" replace /> },
+      { path: '/publish/project', element: <Navigate to="/publish/projects" replace /> },
       { path: '/publish/templates', element: <Navigate to="/publish/templates/build" replace /> },
       { path: '/publish/tasks', element: <RouteOutlet><PublishTasks /></RouteOutlet> },
       { path: '/publish/templates/build', element: <RouteOutlet><PublishTemplatesBuild /></RouteOutlet> },

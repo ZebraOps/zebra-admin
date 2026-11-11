@@ -107,6 +107,8 @@ const zhCN = {
     infra_linux: '节点管理',
     infra_language: '开发语言',
     publish_project: '项目管理',
+    publish_projects: '项目列表',
+    publish_project_detail: '项目详情',
     publish_repos: '项目列表',
     publish_tasks: '构建任务',
     publish_templates: '模板配置',
