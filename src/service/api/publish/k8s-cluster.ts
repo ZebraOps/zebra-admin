@@ -79,6 +79,7 @@ export interface WorkloadContainer {
   name: string;
   image: string;
   spec_image?: string;
+  image_id?: string;
   ready: boolean;
   restarts: number;
   state: string;

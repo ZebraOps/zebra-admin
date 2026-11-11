@@ -27,6 +27,14 @@ function fmtCPU(v?: number) {
   return `${v}m`;
 }
 
+// shortImage 把镜像压成一行能看的长度：repo:tag 或 repo@sha256:前12位
+function shortImage(img: string) {
+  const repo = img.split('/').pop() || img;
+  const at = repo.indexOf('@sha256:');
+  if (at >= 0) return repo.slice(0, at) + '@sha256:' + repo.slice(at + 8, at + 20);
+  return repo;
+}
+
 function fmtAge(sec?: number) {
   if (!sec && sec !== 0) return '-';
   if (sec < 60) return `${sec} 秒`;
@@ -137,7 +145,18 @@ function PodsPanel({
         const declared = Array.from(new Set((v || []).map((c) => c.spec_image || c.image).filter(Boolean)));
         if (!declared.length) return <span style={{ color: 'var(--zb-text-3)' }}>—</span>;
         const running = Array.from(new Set((v || []).map((c) => c.image).filter(Boolean)));
-        const drift = running.some((r) => !declared.includes(r));
+        // 按 digest 部署时，声明值是 repo@sha256:xxx、运行时是 imageID（同 digest），
+        // 只要 digest 对得上就不算漂移——用 tag 字符串比较会把正常情况误报成差异
+        const digests = (v || []).map((c) => {
+          const m = /sha256:[0-9a-f]{64}/.exec(c.spec_image || '');
+          return m ? m[0] : '';
+        }).filter(Boolean);
+        const idDigests = (v || []).map((c) => {
+          const m = /sha256:[0-9a-f]{64}/.exec(c.image_id || '');
+          return m ? m[0] : '';
+        }).filter(Boolean);
+        const digestMatch = digests.length > 0 && idDigests.length > 0 && digests.every((d) => idDigests.includes(d));
+        const drift = !digestMatch && running.some((r) => !declared.includes(r));
         return (
           <Tooltip
             title={
@@ -149,7 +168,7 @@ function PodsPanel({
             }
           >
             <span style={{ fontSize: 12 }}>
-              {declared.map((i) => i.split('/').pop()).join(', ')}
+              {declared.map(shortImage).join(', ')}
               {drift && <Tag color="orange" style={{ marginLeft: 4 }}>tag 有差异</Tag>}
             </span>
           </Tooltip>
