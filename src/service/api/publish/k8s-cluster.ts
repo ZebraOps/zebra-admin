@@ -346,3 +346,34 @@ export const listCronJobs = (clusterId: number, namespace?: string) =>
 
 export const listJobs = (clusterId: number, namespace?: string, cronjob?: string, limit = 20) =>
   http.get<JobItem[]>(`/cicd/api/k8s/clusters/${clusterId}/jobs`, { namespace, cronjob, limit });
+
+/* ── 配置 / 密钥 写入 ─────────────────────────────────────── */
+
+export interface ConfigChange {
+  dry_run: boolean;
+  added: string[];
+  updated: string[];
+  removed: string[];
+  applied: boolean;
+  message: string;
+}
+
+export const updateConfigMap = (clusterId: number, name: string, namespace: string, data: Record<string, string>, dryRun = false) =>
+  http.put<ConfigChange>(`/cicd/api/k8s/clusters/${clusterId}/configmaps/${name}?namespace=${encodeURIComponent(namespace)}`, {
+    data,
+    dry_run: dryRun,
+  });
+
+export const updateSecret = (
+  clusterId: number,
+  name: string,
+  namespace: string,
+  set: Record<string, string>,
+  remove: string[] = [],
+  dryRun = false
+) =>
+  http.put<ConfigChange>(`/cicd/api/k8s/clusters/${clusterId}/secrets/${name}?namespace=${encodeURIComponent(namespace)}`, {
+    set,
+    remove,
+    dry_run: dryRun,
+  });

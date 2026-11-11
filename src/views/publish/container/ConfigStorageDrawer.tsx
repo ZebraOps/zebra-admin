@@ -4,6 +4,9 @@ import { ReloadOutlined, LockOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, ConfigMapItem, SecretItem, PVCItem } from '@/service/api/publish/k8s-cluster';
 import { isHandledError } from '@/service/request';
+import { ConfigMapEditor, SecretEditor } from './ConfigEditors';
+import useCapabilities from '@/hooks/useCapabilities';
+import { usePermission } from '@/hooks/usePermission';
 
 type Tab = 'configmaps' | 'secrets' | 'pvcs';
 
@@ -26,6 +29,12 @@ export default function ConfigStorageDrawer({
   const [configmaps, setConfigMaps] = useState<ConfigMapItem[]>([]);
   const [secrets, setSecrets] = useState<SecretItem[]>([]);
   const [pvcs, setPVCs] = useState<PVCItem[]>([]);
+  const [editCm, setEditCm] = useState<ConfigMapItem | null>(null);
+  const [editSec, setEditSec] = useState<SecretItem | null>(null);
+  const { hasComp } = usePermission();
+  const caps = useCapabilities();
+  const canEditCm = hasComp('infra_k8s_config_edit') && caps['configmap.update'];
+  const canEditSec = hasComp('infra_k8s_config_edit') && caps['secret.update'];
 
   const load = () => {
     if (!cluster?.id) return;
@@ -142,7 +151,13 @@ export default function ConfigStorageDrawer({
       { title: '键', dataIndex: 'keys', render: (v: string[]) => <Space size={4} wrap>{v.map((k) => <Tag key={k}>{k}</Tag>)}</Space> },
       { title: '大小', dataIndex: 'data_bytes', width: 100, render: (v: number) => fmtBytes(v) },
       { title: '已存在', dataIndex: 'age', width: 100 },
-    ],
+      canEditCm && {
+        title: '操作', width: 90,
+        render: (_: unknown, r: ConfigMapItem) => (
+          <Button type="link" size="small" style={{ padding: 0 }} onClick={() => setEditCm(r)}>编辑</Button>
+        ),
+      },
+    ].filter(Boolean),
     secrets: [
       {
         title: '名称', dataIndex: 'name', width: 320,
@@ -152,7 +167,13 @@ export default function ConfigStorageDrawer({
       { title: '类型', dataIndex: 'type', width: 200, render: (v: string) => <Tag>{v}</Tag> },
       { title: '键', dataIndex: 'keys', render: (v: string[]) => <Space size={4} wrap>{v.map((k) => <Tag key={k}>{k}</Tag>)}</Space> },
       { title: '已存在', dataIndex: 'age', width: 100 },
-    ],
+      canEditSec && {
+        title: '操作', width: 90,
+        render: (_: unknown, r: SecretItem) => (
+          <Button type="link" size="small" style={{ padding: 0 }} onClick={() => setEditSec(r)}>编辑</Button>
+        ),
+      },
+    ].filter(Boolean),
     pvcs: [
       { title: '名称', dataIndex: 'name', width: 300 },
       { title: '命名空间', dataIndex: 'namespace', width: 140 },
@@ -212,6 +233,23 @@ export default function ConfigStorageDrawer({
         scroll={{ x: 1100 }}
         locale={{ emptyText: <Empty description={tab === 'pvcs' ? '没有存储卷' : '没有数据'} /> }}
       />
+      <ConfigMapEditor
+        open={!!editCm}
+        clusterId={cluster?.id}
+        namespace={editCm?.namespace || ''}
+        name={editCm?.name || ''}
+        onClose={() => setEditCm(null)}
+        onSaved={load}
+      />
+      <SecretEditor
+        open={!!editSec}
+        clusterId={cluster?.id}
+        namespace={editSec?.namespace || ''}
+        name={editSec?.name || ''}
+        onClose={() => setEditSec(null)}
+        onSaved={load}
+      />
+
       {tab === 'secrets' && (
         <div style={{ marginTop: 8, fontSize: 12, color: 'var(--zb-text-3)' }}>
           只展示键名与长度；Secret 内容不经过前端（避免任何能打开本页的人都拿到集群凭据）。

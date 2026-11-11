@@ -3,7 +3,8 @@ import { getCapabilities } from '@/service/api/publish/authz';
 
 export type CapKey =
   | 'pod.terminal' | 'pod.transfer' | 'workload.restart' | 'pod.diagnostics'
-  | 'node.terminal' | 'container.terminal' | 'container.action' | 'node.transfer' | 'batch.command';
+  | 'node.terminal' | 'container.terminal' | 'container.action' | 'node.transfer' | 'batch.command'
+  | 'configmap.update' | 'secret.update';
 
 export type Capabilities = Record<CapKey, boolean>;
 
@@ -11,12 +12,14 @@ const ALL_FALSE: Capabilities = {
   'pod.terminal': false, 'pod.transfer': false, 'workload.restart': false, 'pod.diagnostics': false,
   'node.terminal': false, 'container.terminal': false, 'container.action': false,
   'node.transfer': false, 'batch.command': false,
+  'configmap.update': false, 'secret.update': false,
 };
 
 const ALL_TRUE: Capabilities = {
   'pod.terminal': true, 'pod.transfer': true, 'workload.restart': true, 'pod.diagnostics': true,
   'node.terminal': true, 'container.terminal': true, 'container.action': true,
   'node.transfer': true, 'batch.command': true,
+  'configmap.update': true, 'secret.update': true,
 };
 
 // 模块级缓存：一次会话只问一次后端，避免每个表格行都发一次请求
