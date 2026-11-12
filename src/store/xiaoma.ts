@@ -20,6 +20,13 @@ interface XiaomaState {
   /** 待发送的诊断请求：设置后抽屉自动打开并发出 */
   pendingDiagnosis: DiagnosisRequest | null;
   setPendingDiagnosis: (r: DiagnosisRequest | null) => void;
+  /**
+   * 内嵌挂载点：首页「小马」页签把自己的容器节点登记进来，
+   * 小马组件就把同一份对话 portal 进去。
+   * 全站只挂一个小马实例 —— 抽屉和首页共享同一个会话，不是两份状态。
+   */
+  inlineEl: HTMLElement | null;
+  setInlineEl: (el: HTMLElement | null) => void;
 }
 
 export const useXiaomaStore = create<XiaomaState>((set, get) => ({
@@ -30,5 +37,7 @@ export const useXiaomaStore = create<XiaomaState>((set, get) => ({
   setPendingDiagnosis: (r) => {
     set({ pendingDiagnosis: r });
     if (r) get().setOpen(true);
-  }
+  },
+  inlineEl: null,
+  setInlineEl: (el) => set({ inlineEl: el })
 }));

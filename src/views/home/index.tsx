@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Row, Col, Segmented, Tag, Empty, Skeleton, Result, Typography } from 'antd';
 import {
   AppstoreOutlined, ClusterOutlined, ThunderboltOutlined, AlertOutlined,
   CheckCircleFilled, CloseCircleFilled, SyncOutlined, SafetyOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import Xiaoma from '@/components/Xiaoma';
+import { useXiaomaStore } from '@/store/xiaoma';
 import { useAuthStore } from '@/store/auth';
 import { useRouteStore } from '@/store/route';
 import * as appApi from '@/service/api/publish/applications';
@@ -97,7 +97,23 @@ export default function HomePage() {
   const dynamicMenus = useRouteStore((s) => s.menus);
   const noPermission = !menusAll && (dynamicMenus?.length ?? 0) <= 1;
 
-  const [view, setView] = useState<View>(() => (localStorage.getItem('zb_home_view') as View) || 'dev');
+  // 首页默认进「小马」：老用户存过 'dev' 的，一次性迁到小马（有标记位，之后尊重他自己的选择）
+  const [view, setView] = useState<View>(() => {
+    const migrated = localStorage.getItem('zb_home_view_default_xiaoma');
+    if (!migrated) {
+      localStorage.setItem('zb_home_view_default_xiaoma', '1');
+      return 'xiaoma';
+    }
+    return (localStorage.getItem('zb_home_view') as View) || 'xiaoma';
+  });
+
+  // 小马是全局单实例，「小马」页签只提供一个挂载容器：对话状态在两边共享
+  const xiaomaSlot = useRef<HTMLDivElement>(null);
+  const setInlineEl = useXiaomaStore((s) => s.setInlineEl);
+  useEffect(() => {
+    setInlineEl(view === 'xiaoma' ? xiaomaSlot.current : null);
+    return () => setInlineEl(null);
+  }, [view, setInlineEl]);
   const [loading, setLoading] = useState(true);
   const [apps, setApps] = useState<number | string>('—');
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -271,9 +287,7 @@ export default function HomePage() {
       </div>
 
       {view === 'xiaoma' ? (
-        <div className="zb-home-xiaoma">
-          <Xiaoma inline />
-        </div>
+        <div className="zb-home-xiaoma" ref={xiaomaSlot} />
       ) : view === 'dev' ? (
         <>
           <Row gutter={[16, 16]}>

@@ -56,11 +56,13 @@ function token(): string {
   }
 }
 
-export default function Xiaoma({ inline = false }: { inline?: boolean } = {}) {
+export default function Xiaoma() {
   const open = useXiaomaStore((s) => s.open);
   const setOpen = useXiaomaStore((s) => s.setOpen);
   const pendingDiagnosis = useXiaomaStore((s) => s.pendingDiagnosis);
   const setPendingDiagnosis = useXiaomaStore((s) => s.setPendingDiagnosis);
+  // 首页「小马」页签登记的容器：有它就内嵌渲染，没有就走抽屉
+  const inlineEl = useXiaomaStore((s) => s.inlineEl);
   const [input, setInput] = useState('');
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [tools, setTools] = useState<ToolActivity[]>([]);
@@ -97,7 +99,7 @@ export default function Xiaoma({ inline = false }: { inline?: boolean } = {}) {
 
   useEffect(() => {
     // inline（首页内嵌）没有 open 这个状态，别用 open 当加载条件，否则模型列表永远不拉
-    if ((!open && !inline) || models.length) return;
+    if ((!open && !inlineEl) || models.length) return;
     void (async () => {
       try {
         const r = await fetch('/assistant/models', { headers: { Authorization: `Bearer ${token()}` } });
@@ -113,7 +115,7 @@ export default function Xiaoma({ inline = false }: { inline?: boolean } = {}) {
       } catch { /* 拿不到模型列表就按默认模型走，不打扰用户 */ }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, inline]);
+  }, [open, inlineEl]);
 
   const modelMenu: MenuProps['items'] = (() => {
     const byProvider = new Map<string, ModelRow[]>();
@@ -865,7 +867,7 @@ ${c?.summary || ''}
 
   return (
     <>
-      {!inline && open && (
+      {open && (
       <Drawer
         open
         className="zb-xiaoma-drawer"
@@ -903,8 +905,8 @@ ${c?.summary || ''}
         {content}
       </Drawer>
       )}
-      {inline && <div className="zb-xm-inline">{content}</div>}
-      {!inline && open && createPortal(
+      {!open && inlineEl && createPortal(<div className="zb-xm-inline">{content}</div>, inlineEl)}
+      {open && createPortal(
         <div
           className="zb-xiaoma-resizer"
           style={{ right: width - 6 }}
