@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Drawer, Input, Popconfirm, Switch, Tag, Tooltip, message } from 'antd';
+import { Button, Drawer, Dropdown, Input, Popconfirm, Switch, Tag, Tooltip, message } from 'antd';
+import type { MenuProps } from 'antd';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { CloseOutlined, HistoryOutlined, PlusOutlined, SendOutlined, StopOutlined } from '@ant-design/icons';
+import {
+  CloseOutlined, DownOutlined, FileTextOutlined, HistoryOutlined, LoadingOutlined,
+  PaperClipOutlined, PlusOutlined, SendOutlined, StopOutlined,
+} from '@ant-design/icons';
 
 import { useXiaomaStore } from '@/store/xiaoma';
 import { fetchDiagnosisContext } from '@/service/api/publish/k8s-cluster';
@@ -21,6 +25,11 @@ type ToolActivity = {
   approvalState?: 'running' | 'done' | 'failed' | 'rejected';
 };
 type SessionRow = { id: number; title: string; created_at: string; message_count: number };
+
+/** 模型下拉用：/assistant/models 返回的结构（只取要用的字段） */
+type ModelRow = { id: number; provider: string; model: string; enabled: boolean; is_default?: boolean };
+/** 已上传的附件（后端只保留 1 小时，重启失效） */
+type Attachment = { id: string; name: string; size: number; chars: number };
 
 function token(): string {
   try {
@@ -53,6 +62,101 @@ export default function Xiaoma() {
   const [sessionId, setSessionId] = useState<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  // ── 模型切换 + 附件 ────────────────────────────────────────────────
+  // 模型：id 存 localStorage，重开面板还是上次选的；不存在该 id 时回落到默认模型
+  const [models, setModels] = useState<ModelRow[]>([]);
+  const [modelId, setModelId] = useState<number | null>(() => {
+    const saved = localStorage.getItem('zb-xiaoma-model');
+    return saved ? Number(saved) : null;
+  });
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const currentModel = models.find((m) => m.id === modelId);
+  const defaultModel = models.find((m) => m.is_default);
+  // 没手选时显示「默认模型叫什么」，而不是干巴巴四个字——用户要知道当前到底谁在答
+  const modelLabel = currentModel ? currentModel.model
+    : defaultModel ? `${defaultModel.model}（默认）` : '默认模型';
+
+  useEffect(() => {
+    if (!open || models.length) return;
+    void (async () => {
+      try {
+        const r = await fetch('/assistant/models', { headers: { Authorization: `Bearer ${token()}` } });
+        if (!r.ok) return;
+        const body = await r.json();
+        const rows: ModelRow[] = (body.items || []).filter((m: ModelRow) => m.enabled);
+        setModels(rows);
+        // 上次选的模型被删/被停用 → 回到默认
+        if (modelId && !rows.some((m) => m.id === modelId)) {
+          setModelId(null);
+          localStorage.removeItem('zb-xiaoma-model');
+        }
+      } catch { /* 拿不到模型列表就按默认模型走，不打扰用户 */ }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const modelMenu: MenuProps['items'] = (() => {
+    const byProvider = new Map<string, ModelRow[]>();
+    for (const m of models) {
+      const arr = byProvider.get(m.provider) || [];
+      arr.push(m);
+      byProvider.set(m.provider, arr);
+    }
+    const items: NonNullable<MenuProps['items']> = [];
+    byProvider.forEach((rows, provider) => {
+      items.push({ key: `p-${provider}`, type: 'group', label: provider, children: rows.map((m) => ({
+        key: String(m.id),
+        label: (
+          <span className="flex items-center justify-between gap-6">
+            <span>{m.model}</span>
+            {m.id === modelId ? <span className="zb-text-micro zb-text-accent">当前</span> : null}
+          </span>
+        ),
+      })) });
+    });
+    items.push({ type: 'divider' });
+    items.push({ key: 'default', label: '跟随默认模型' });
+    return items;
+  })();
+
+  const onPickModel: MenuProps['onClick'] = ({ key }) => {
+    if (key === 'default') {
+      setModelId(null);
+      localStorage.removeItem('zb-xiaoma-model');
+      return;
+    }
+    const id = Number(key);
+    setModelId(id);
+    localStorage.setItem('zb-xiaoma-model', String(id));
+  };
+
+  const uploadFiles = async (files: FileList | null) => {
+    if (!files || !files.length) return;
+    setUploading(true);
+    try {
+      for (const f of Array.from(files)) {
+        const fd = new FormData();
+        fd.append('file', f, f.name);
+        const r = await fetch('/assistant/files', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token()}` },
+          body: fd,
+        });
+        const body = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          message.error(body.detail || body.message || `上传失败（HTTP ${r.status}）`);
+          continue;
+        }
+        setAttachments((prev) => [...prev.filter((x) => x.id !== body.id), body as Attachment]);
+      }
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
 
   // ── 抽屉宽度：拖左边缘调整，下限 360px，上限 45% 视口宽 ─────────────
   const MIN_W = 360;
@@ -209,10 +313,16 @@ ${c?.summary || ''}
   const send = useCallback(async (override?: string) => {
     const text = (override ?? input).trim();
     if (!text || busy) return;
+    const fileIds = attachments.map((a) => a.id);
+    const fileNames = attachments.map((a) => a.name);
     setInput('');
+    setAttachments([]);
     setBusy(true);
     setTools([]);
-    setMsgs((m) => [...m, { role: 'user', content: text }]);
+    setMsgs((m) => [...m, {
+      role: 'user',
+      content: fileNames.length ? `${text}\n\n📎 ${fileNames.join('、')}` : text,
+    }]);
 
     const ctrl = new AbortController();
     abortRef.current = ctrl;
@@ -226,7 +336,9 @@ ${c?.summary || ''}
           message: text,
           session_id: sessionRef.current,
           page_ctx: { path: window.location.pathname },
-          allow_write: allowWrite
+          allow_write: allowWrite,
+          model_id: modelId ?? undefined,
+          attachments: fileIds.length ? fileIds : undefined
         })
       });
       if (!resp.ok || !resp.body) throw new Error(`HTTP ${resp.status}`);
@@ -287,7 +399,7 @@ ${c?.summary || ''}
       setBusy(false);
       if (sessionRef.current) void syncMessages(sessionRef.current);
     }
-  }, [input, busy, syncMessages]);
+  }, [input, busy, syncMessages, attachments, modelId, allowWrite]);
 
   const stop = useCallback(() => {
     abortRef.current?.abort();
@@ -386,6 +498,17 @@ ${c?.summary || ''}
         closeIcon={<CloseOutlined />}
         extra={
           <div className="flex items-center gap-1">
+            <Dropdown
+              menu={{ items: modelMenu, onClick: onPickModel, selectedKeys: modelId ? [String(modelId)] : [] }}
+              trigger={['click']}
+              placement="bottomRight"
+            >
+              <Button size="small" type="text" className="zb-xm-model" aria-label="切换模型">
+                <span className="zb-xm-model__dot" />
+                {modelLabel}
+                <DownOutlined style={{ fontSize: 10 }} />
+              </Button>
+            </Dropdown>
             <Button
               size="small"
               type={showHistory ? 'primary' : 'text'}
@@ -571,7 +694,41 @@ ${c?.summary || ''}
           )}
           {!showHistory && (
             <div className="zb-xm-composer">
+              {attachments.length > 0 && (
+                <div className="zb-xm-files">
+                  {attachments.map((a) => (
+                    <span key={a.id} className="zb-xm-file" title={`${a.name}（${a.chars} 字符，1 小时后失效）`}>
+                      <FileTextOutlined />
+                      <span className="zb-xm-file__name">{a.name}</span>
+                      <span className="zb-xm-file__size">{Math.max(1, Math.round(a.size / 1024))}KB</span>
+                      <CloseOutlined
+                        className="zb-xm-file__x"
+                        aria-label={`移除 ${a.name}`}
+                        onClick={() => setAttachments((prev) => prev.filter((x) => x.id !== a.id))}
+                      />
+                    </span>
+                  ))}
+                </div>
+              )}
               <div className="zb-xm-composer__box">
+                <Tooltip title="上传文件（日志 / YAML / JSON / 代码等文本，≤5MB；PDF、Word、图片暂不支持）">
+                  <Button
+                    type="text"
+                    className="zb-xm-attach"
+                    aria-label="上传文件"
+                    icon={uploading ? <LoadingOutlined /> : <PaperClipOutlined />}
+                    disabled={uploading || busy}
+                    onClick={() => fileRef.current?.click()}
+                  />
+                </Tooltip>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  multiple
+                  hidden
+                  accept=".txt,.log,.md,.json,.yaml,.yml,.csv,.tsv,.conf,.cfg,.ini,.properties,.env,.sql,.xml,.html,.sh,.ps1,.py,.go,.js,.ts,.tsx,.java,.toml,.diff,.patch"
+                  onChange={(e) => void uploadFiles(e.target.files)}
+                />
                 <Input.TextArea
                   className="zb-xm-input"
                   value={input}

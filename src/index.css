@@ -1681,6 +1681,33 @@ body.zb-resizing iframe { pointer-events: none; }
 
 /* 输入区：一张卡包住输入框和发送键，焦点环长在卡片上 */
 .zb-xm-composer { padding: 10px 16px 14px; border-top: 1px solid var(--zb-border); background: var(--zb-surface); }
+/* 模型切换：标题栏里的一个小胶囊，点开是按 provider 分组的菜单 */
+.zb-xm-model {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 24px; padding: 0 8px; font-size: 12px;
+  font-family: var(--zb-font-mono); color: var(--zb-text-2);
+  border: 1px solid var(--zb-border); border-radius: 6px;
+}
+.zb-xm-model:hover { color: var(--zb-text-1); border-color: color-mix(in srgb, var(--zb-accent) 40%, var(--zb-border)); }
+.zb-xm-model__dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--zb-accent); flex: none;
+}
+/* 已上传的附件：输入框上方一排芯片，可逐个移除 */
+.zb-xm-files { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.zb-xm-file {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  padding: 3px 6px 3px 8px; border-radius: 6px;
+  background: var(--zb-surface2); border: 1px solid var(--zb-border);
+  font-size: 11px; color: var(--zb-text-2);
+}
+.zb-xm-file__name { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--zb-font-mono); }
+.zb-xm-file__size { color: var(--zb-text-3); flex: none; }
+.zb-xm-file__x { cursor: pointer; font-size: 9px; color: var(--zb-text-3); flex: none; }
+.zb-xm-file__x:hover { color: var(--zb-danger); }
+/* 输入框左侧的回形针：和发送键同高，但不抢视线 */
+.zb-xm-attach { width: 30px; height: 34px; padding: 0; flex: none; color: var(--zb-text-3); }
+.zb-xm-attach:hover { color: var(--zb-accent) !important; background: transparent !important; }
 .zb-xm-composer__box {
   display: flex; align-items: flex-end; gap: 8px;
   padding: 6px 6px 6px 10px;
