@@ -132,7 +132,7 @@ export default function PublishProjects() {
   const [languageOptions, setLanguageOptions] = useState<{ label: string; value: string }[]>([]);
   const [orgTreeData, setOrgTreeData] = useState<OrgNode[]>([]);
   // 归属部门过滤的可选值（组织树 + 库里实际值）
-  const [deptValues, setDeptValues] = useState<string[]>([]);
+  const [deptValues, setDeptValues] = useState<{ name: string; count: number }[]>([]);
 
   function toDeptTreeSelectData(nodes: OrgNode[]): any[] {
     return nodes.map(n => ({
@@ -161,20 +161,27 @@ export default function PublishProjects() {
     }).catch(() => {});
     // 组织过滤的候选值：组织树里的部门名 + 项目里实际出现过的值（历史数据可能是手填的）
     api.fetchDepartments().then((list) => {
-      setDeptValues((prev) => Array.from(new Set([...(prev || []), ...((list as any)?.data ?? list ?? [])])));
+      const rows = ((list as any)?.data ?? list ?? []) as { name: string; count: number }[];
+      setDeptValues(rows.filter((r) => r && r.name));
     }).catch(() => {});
   }, []);
 
-  // 组织过滤的选项：组织树全部部门名 + 项目里出现过的值，按拼音序
+  // 组织过滤选项：只列「真的有项目」的部门，并带条数。
+  // 早期版本把整棵组织树都塞进下拉，选「斑马科技」这种父级部门一个项目都查不到——
+  // 因为 repos.repo_department 存的是自由文本（库里实际是「Python组」），两者不是同一份数据。
+  // 组织树只在库里一条值都没有时才兜底。
   const deptOptions = useMemo(() => {
+    if (deptValues.length) {
+      return deptValues.map((d) => ({ label: `${d.name}（${d.count}）`, value: d.name }));
+    }
     const names: string[] = [];
     const walk = (nodes: OrgNode[]) => nodes.forEach((n) => {
       if (n.org_name) names.push(n.org_name);
       if (n.children?.length) walk(n.children);
     });
     walk(orgTreeData || []);
-    const all = Array.from(new Set([...names, ...deptValues].filter(Boolean)));
-    return all.sort((a, b) => a.localeCompare(b, 'zh-Hans-CN')).map((v) => ({ label: v, value: v }));
+    return Array.from(new Set(names)).sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'))
+      .map((v) => ({ label: v, value: v }));
   }, [orgTreeData, deptValues]);
 
   const languageEnum = languageOptions.reduce((acc, o) => {

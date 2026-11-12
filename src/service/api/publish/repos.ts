@@ -38,9 +38,10 @@ type PageResult<T> = { total: number; records: T[] };
 export const fetchRepos = (params?: Record<string, unknown>) =>
   http.get<PageResult<Repo>>('/cicd/api/repos', params);
 
-/** 项目里实际出现过的归属部门（去空去重）——组织过滤下拉用它 */
+/** 项目里实际出现过的归属部门 + 项目数——组织过滤下拉用它 */
+export interface DeptCount { name: string; count: number }
 export const fetchDepartments = () =>
-  http.get<string[]>('/cicd/api/repos/departments');
+  http.get<DeptCount[]>('/cicd/api/repos/departments');
 
 export const createRepo = (data: Omit<Repo, 'id' | 'created_at' | 'updated_at'>) =>
   http.post<Repo>('/cicd/api/repos', data);
