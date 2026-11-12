@@ -19,7 +19,21 @@ import { createPortal } from 'react-dom';
  * 入口按钮在顶栏（GlobalHeader 的机器人图标），这里只负责抽屉与 SSE 消费。
  */
 
-type Msg = { role: 'user' | 'assistant'; content: string };
+type Usage = {
+  prompt_tokens: number;
+  completion_tokens: number;
+  cost: number;
+  calls: number;
+  latency_ms: number;
+};
+type Msg = {
+  role: 'user' | 'assistant';
+  content: string;
+  /** 本轮的模型用量（后端 usage 事件；历史会话里只有总数） */
+  usage?: Usage;
+  /** 从会话历史恢复时，后端只存了「这一条回答的总 token」 */
+  totalTokens?: number;
+};
 type ToolActivity = {
   id: string; tool: string; status: 'running' | 'done' | 'error';
   http?: number | null; t0: number; t1?: number;
@@ -362,7 +376,9 @@ export default function Xiaoma() {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const body = await r.json();
       const items = (body.items || []).filter((m: any) => m.role === 'user' || m.role === 'assistant');
-      setMsgs(items.map((m: any) => ({ role: m.role, content: m.content })));
+      setMsgs(items.map((m: any) => ({ role: m.role, content: m.content,
+        usage: m.role === 'assistant' && m.usage ? m.usage as Usage : undefined,
+        totalTokens: m.role === 'assistant' && m.tokens > 0 ? m.tokens : undefined })));
       sessionRef.current = id;
       setSessionId(id);
       setTools([]);
@@ -390,7 +406,9 @@ export default function Xiaoma() {
       if (!r.ok) return;
       const body = await r.json();
       const items = (body.items || []).filter((m: any) => m.role === 'user' || m.role === 'assistant');
-      if (items.length) setMsgs(items.map((m: any) => ({ role: m.role, content: m.content })));
+      if (items.length) setMsgs(items.map((m: any) => ({ role: m.role, content: m.content,
+        usage: m.role === 'assistant' && m.usage ? m.usage as Usage : undefined,
+        totalTokens: m.role === 'assistant' && m.tokens > 0 ? m.tokens : undefined })));
     } catch {
       /* 回填失败不影响主流程 */
     }
@@ -474,6 +492,7 @@ ${c?.summary || ''}
       });
       if (!resp.ok || !resp.body) throw new Error(`HTTP ${resp.status}`);
 
+      let usage: Usage | undefined;
       const reader = resp.body.getReader();
       const decoder = new TextDecoder();
       let buf = '';
@@ -508,12 +527,13 @@ ${c?.summary || ''}
                 } : x)));
               else if (evt === 'skill') usedSkills = (data.preloaded || []) as string[];
               else if (evt === 'answer') answer = data.content || '';
+              else if (evt === 'usage') usage = data as Usage;
               else if (evt === 'error') answer = `出错了：${data.detail}`;
             }
           }
         }
       }
-      setMsgs((m) => [...m, { role: 'assistant', content: answer || '（没有返回内容）', skills: usedSkills } as any]);
+      setMsgs((m) => [...m, { role: 'assistant', content: answer || '（没有返回内容）', skills: usedSkills, usage } as any]);
     } catch (e: any) {
       // 用户点了「停止」：这是主动断流，不是故障，不要弹红色 toast
       if (e?.name === 'AbortError') {
@@ -712,6 +732,24 @@ ${c?.summary || ''}
                         </ReactMarkdown>
                       )}
                     </div>
+                    {m.role === 'assistant' && ((m as any).usage || (m as any).totalTokens) && (
+                      <div className="zb-xm-usage" title="本轮的模型用量（含工具往返的每一次调用）">
+                        {(() => {
+                          const u = (m as any).usage as Usage | undefined;
+                          if (!u) return `本次回答 ${Number((m as any).totalTokens).toLocaleString()} tokens`;
+                          const total = u.prompt_tokens + u.completion_tokens;
+                          const secs = u.latency_ms ? (u.latency_ms / 1000).toFixed(1) : null;
+                          return [
+                            `↑ ${u.prompt_tokens.toLocaleString()}`,
+                            `↓ ${u.completion_tokens.toLocaleString()}`,
+                            `合计 ${total.toLocaleString()} tokens`,
+                            u.cost > 0 ? `¥${u.cost.toFixed(4)}` : null,
+                            u.calls > 1 ? `${u.calls} 次模型调用` : null,
+                            secs ? `${secs}s` : null
+                          ].filter(Boolean).join(' · ');
+                        })()}
+                      </div>
+                    )}
                     {m.role === 'assistant' && Array.isArray((m as any).skills) && (m as any).skills.length > 0 && (
                       <div className="mt-1 flex flex-wrap gap-1">
                         {(m as any).skills.map((s: string) => (

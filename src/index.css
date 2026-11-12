@@ -2071,3 +2071,8 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-xm-hist__bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center;
   gap: 6px; padding: 2px 0 8px; margin-bottom: 4px;
   background: var(--zb-surface); border-bottom: 1px solid var(--zb-border); }
+
+/* 回答下方的用量小字：不抢内容，悬停看说明 */
+.zb-xm-usage { margin-top: 6px; font-size: 11px; line-height: 1.5;
+  color: var(--zb-text-3); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.zb-xm-usage:hover { color: var(--zb-text-2); }
