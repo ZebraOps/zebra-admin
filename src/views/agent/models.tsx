@@ -24,9 +24,9 @@ type Model = {
 const PRESETS: Record<string, { base_url: string; hint: string }> = {
   deepseek: { base_url: 'https://api.deepseek.com/v1', hint: 'deepseek-chat / deepseek-reasoner' },
   openai: { base_url: 'https://api.openai.com/v1', hint: 'gpt-4o-mini / gpt-4.1' },
-  qwen: { base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1', hint: 'qwen-plus / qwen-max' },
+  qwen: { base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1', hint: '阿里百炼（DashScope）：qwen-plus / glm-5.2 / deepseek-* / kimi-* 都能走这个地址' },
   lkeap: { base_url: 'https://api.lkeap.cloud.tencent.com/coding/v3', hint: 'glm-5 / kimi-k2.5' },
-  zhipu: { base_url: 'https://open.bigmodel.cn/api/paas/v4', hint: 'glm-4.6 / glm-4-plus / glm-4-flash' },
+  zhipu: { base_url: 'https://open.bigmodel.cn/api/paas/v4', hint: '智谱开放平台直连：glm-4.6 / glm-4-plus（在百炼买的 GLM 不要用这个地址，走 qwen 那项）' },
   ollama: { base_url: 'http://127.0.0.1:11434/v1', hint: 'qwen2.5:7b（key 随便填）' },
   stub: { base_url: 'http://127.0.0.1:4199/v1', hint: '本地桩，用于验证链路' },
   custom: { base_url: '', hint: '任何 OpenAI 兼容端点' }
