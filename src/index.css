@@ -1669,18 +1669,67 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-xm-starter__t { font-size: 13px; font-weight: 600; color: var(--zb-text-1); }
 .zb-xm-starter__d { margin-top: 6px; font-size: 12px; line-height: 1.6; color: var(--zb-text-3); }
 .zb-xm-starter__list { margin-top: 12px; display: grid; gap: 6px; }
-.zb-xm-chip {
+.zb-xm-modelchip {
   text-align: left; font-size: 12.5px; color: var(--zb-text-1);
   background: var(--zb-surface); border: 1px solid var(--zb-border);
   border-radius: 8px; padding: 8px 10px; cursor: pointer;
   transition: border-color var(--zb-t), background var(--zb-t), transform var(--zb-t);
 }
-.zb-xm-chip:hover { border-color: color-mix(in srgb, var(--zb-accent) 35%, transparent); background: color-mix(in srgb, var(--zb-accent) 5%, transparent); }
+.zb-xm-modelchip:hover { border-color: color-mix(in srgb, var(--zb-accent) 35%, transparent); background: color-mix(in srgb, var(--zb-accent) 5%, transparent); }
 .zb-xm-chip:active { transform: translateY(1px); }
 .zb-xm-chip:focus-visible { outline: 2px solid var(--zb-accent); outline-offset: 2px; }
 
 /* 输入区：一张卡包住输入框和发送键，焦点环长在卡片上 */
 .zb-xm-composer { padding: 10px 16px 14px; border-top: 1px solid var(--zb-border); background: var(--zb-surface); }
+/* ── 小马的机器人脸（纯 CSS，无 framer-motion） ───────────────── */
+.zb-bot { position: relative; width: 76px; display: flex; flex-direction: column; align-items: center;
+  animation: zb-bot-breathe 2.6s ease-in-out infinite; transform-origin: bottom center; }
+.zb-bot--thinking { animation: zb-bot-breathe 1.4s ease-in-out infinite; }
+@keyframes zb-bot-breathe { 0%,100% { transform: translateY(0) scale(var(--bot-scale,1)); }
+  50% { transform: translateY(-2px) scale(var(--bot-scale,1)); } }
+.zb-bot__ears { display: flex; gap: 24px; margin-bottom: -3px; z-index: 0; }
+.zb-bot__ears i { width: 12px; height: 13px; background: var(--zb-surface2);
+  border: 2px solid var(--zb-border); border-radius: 6px 6px 0 0; }
+.zb-bot__body { position: relative; display: flex; align-items: center; justify-content: center; }
+.zb-bot__side { position: absolute; width: 3px; height: 16px; border-radius: 2px;
+  background: #10b981; box-shadow: 0 0 8px #10b981; transition: background .25s, box-shadow .25s; }
+.zb-bot__side--l { left: -5px; } .zb-bot__side--r { right: -5px; }
+.zb-bot--thinking .zb-bot__side { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
+.zb-bot--listening .zb-bot__side { background: #ef4444; box-shadow: 0 0 10px #ef4444;
+  animation: zb-bot-pulse 1s ease-in-out infinite; }
+@keyframes zb-bot-pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+.zb-bot__body { width: 62px; height: 42px; border-radius: 10px; background: var(--zb-surface);
+  border: 2px solid var(--zb-border); box-shadow: var(--zb-shadow-sm); padding: 4px; }
+.zb-bot__screen { position: relative; width: 100%; height: 100%; border-radius: 7px; background: #050505;
+  overflow: hidden; display: flex; align-items: center; justify-content: center;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.95); }
+.zb-bot__eyes { display: flex; gap: 12px; z-index: 2; }
+.zb-bot__eyes i { width: 6px; height: 15px; border-radius: 2px; background: #34d399;
+  box-shadow: 0 0 10px #34d399, 0 0 18px rgba(52,211,153,.45);
+  transition: transform .18s linear, height .2s, background .2s, box-shadow .2s;
+  animation: zb-bot-blink 4.6s infinite; }
+@keyframes zb-bot-blink { 0%, 96%, 100% { height: 15px; } 97.5% { height: 3px; } }
+.zb-bot--thinking .zb-bot__eyes i { background: #facc15; box-shadow: 0 0 10px #facc15, 0 0 18px rgba(250,204,21,.4);
+  height: 11px; animation: zb-bot-float 1.2s ease-in-out infinite, zb-bot-blink 4.6s infinite; }
+@keyframes zb-bot-float { 0%,100% { transform: translateY(-1px); } 50% { transform: translateY(-3px); } }
+.zb-bot__scan { position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background-image: linear-gradient(rgba(0,0,0,0) 50%, rgba(0,0,0,.72) 50%); background-size: 100% 4px; }
+.zb-bot__glare { position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  box-shadow: inset 0 0 8px rgba(0,0,0,.9); }
+/* 输入区：有字时机器人浮在输入框右上角 */
+.zb-xm-bot-float { position: absolute; top: -6px; right: 10px; z-index: 5; }
+/* 模型胶囊 + effort 徽标 */
+.zb-xm-modelchip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px;
+  border-radius: 9px; border: 1px solid var(--zb-border); background: var(--zb-surface2);
+  color: var(--zb-text-1); font-size: 12px; font-weight: 600; cursor: pointer; }
+.zb-xm-modelchip:hover { border-color: color-mix(in srgb, var(--zb-accent) 40%, var(--zb-border)); }
+.zb-xm-modelchip__tag { padding: 1px 5px; border-radius: 5px; font-family: var(--zb-font-mono);
+  font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  background: color-mix(in srgb, var(--zb-text-1) 8%, transparent); color: var(--zb-text-2); }
+.zb-xm-tool { width: 32px; height: 32px; padding: 0; color: var(--zb-text-3); }
+.zb-xm-tool:hover { color: var(--zb-accent) !important; background: transparent !important; }
+.zb-xm-tool.is-on { color: #ef4444 !important; }
+
 /* 模型切换：标题栏里的一个小胶囊，点开是按 provider 分组的菜单 */
 .zb-xm-model {
   display: inline-flex; align-items: center; gap: 5px;
@@ -1705,6 +1754,17 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-xm-file__size { color: var(--zb-text-3); flex: none; }
 .zb-xm-file__x { cursor: pointer; font-size: 9px; color: var(--zb-text-3); flex: none; }
 .zb-xm-file__x:hover { color: var(--zb-danger); }
+/* 输入卡片：上输入文本、下工具条，中间一条发丝线 —— 参考 AiMascotInput 的布局 */
+.zb-xm-card { position: relative; display: flex; flex-direction: column; gap: 8px;
+  padding: 10px 10px 8px; border: 1px solid var(--zb-border); border-radius: 14px;
+  background: var(--zb-surface); transition: border-color var(--zb-t), box-shadow var(--zb-t); }
+.zb-xm-card:focus-within { border-color: color-mix(in srgb, var(--zb-accent) 50%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zb-accent) 14%, transparent); }
+.zb-xm-card__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--zb-border) 70%, transparent); }
+.zb-xm-card__left { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.zb-xm-card__right { display: flex; align-items: center; gap: 6px; flex: none; }
+
 /* 输入框左侧的回形针：和发送键同高，但不抢视线 */
 .zb-xm-attach { width: 30px; height: 34px; padding: 0; flex: none; color: var(--zb-text-3); }
 .zb-xm-attach:hover { color: var(--zb-accent) !important; background: transparent !important; }

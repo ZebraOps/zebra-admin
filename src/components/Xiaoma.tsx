@@ -4,9 +4,11 @@ import type { MenuProps } from 'antd';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
-  CloseOutlined, DownOutlined, FileTextOutlined, HistoryOutlined, LoadingOutlined,
-  PaperClipOutlined, PlusOutlined, SendOutlined, StopOutlined,
+  AudioMutedOutlined, AudioOutlined, CloseOutlined, DownOutlined, FileTextOutlined,
+  HistoryOutlined, LoadingOutlined, PaperClipOutlined, PlusOutlined, RobotOutlined,
+  SendOutlined, StopOutlined,
 } from '@ant-design/icons';
+import XiaomaMascot from './XiaomaMascot';
 
 import { useXiaomaStore } from '@/store/xiaoma';
 import { fetchDiagnosisContext } from '@/service/api/publish/k8s-cluster';
@@ -30,6 +32,20 @@ type SessionRow = { id: number; title: string; created_at: string; message_count
 type ModelRow = { id: number; provider: string; model: string; enabled: boolean; is_default?: boolean };
 /** 已上传的附件（后端只保留 1 小时，重启失效） */
 type Attachment = { id: string; name: string; size: number; chars: number };
+
+/** 回答长度档位：落到后端的 max_tokens（不是装饰——字少了答案真的会短） */
+type Effort = 'low' | 'mid' | 'high';
+const EFFORT_TOKENS: Record<Effort, number> = { low: 1024, mid: 2048, high: 4096 };
+const EFFORT_LABEL: Record<Effort, string> = { low: '低', mid: '中', high: '高' };
+
+/** 浏览器语音识别（Chrome/Edge 有，Firefox 没有）；只取用得到的字段 */
+type SpeechRec = {
+  lang: string; continuous: boolean; interimResults: boolean;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onend: (() => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  start: () => void; stop: () => void;
+};
 
 function token(): string {
   try {
@@ -118,11 +134,30 @@ export default function Xiaoma() {
       })) });
     });
     items.push({ type: 'divider' });
+    items.push({
+      key: 'effort-group',
+      type: 'group',
+      label: '回答长度（max_tokens）',
+      children: (['low', 'mid', 'high'] as Effort[]).map((v) => ({
+        key: `effort:${v}`,
+        label: (
+          <span className="flex items-center justify-between gap-6">
+            <span>{EFFORT_LABEL[v]}　{v === 'low' ? '简短' : v === 'mid' ? '适中' : '详细'}</span>
+            <span className="zb-text-micro" style={{ opacity: 0.6 }}>{EFFORT_TOKENS[v]}</span>
+          </span>
+        ),
+      })),
+    });
+    items.push({ type: 'divider' });
     items.push({ key: 'default', label: '跟随默认模型' });
     return items;
   })();
 
   const onPickModel: MenuProps['onClick'] = ({ key }) => {
+    if (String(key).startsWith('effort:')) {
+      pickEffort(String(key).slice(7) as Effort);
+      return;
+    }
     if (key === 'default') {
       setModelId(null);
       localStorage.removeItem('zb-xiaoma-model');
@@ -156,6 +191,62 @@ export default function Xiaoma() {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = '';
     }
+  };
+
+  // ── 回答长度 + 语音输入 ───────────────────────────────────────────
+  const [effort, setEffort] = useState<Effort>(() => {
+    const saved = localStorage.getItem('zb-xiaoma-effort');
+    return saved === 'low' || saved === 'high' ? saved : 'mid';
+  });
+  const [listening, setListening] = useState(false);
+  const recRef = useRef<SpeechRec | null>(null);
+  const baseInputRef = useRef('');
+
+  const mascotState: 'idle' | 'thinking' | 'listening' = busy ? 'thinking' : listening ? 'listening' : 'idle';
+
+  const pickEffort = (v: Effort) => {
+    setEffort(v);
+    localStorage.setItem('zb-xiaoma-effort', v);
+  };
+
+  // 语音输入：浏览器自带识别，不做后端录音（省一个上传链路；识别不准的锅也让浏览器背）
+  const toggleVoice = () => {
+    if (listening) {
+      recRef.current?.stop();
+      recRef.current = null;
+      setListening(false);
+      return;
+    }
+    const w = window as unknown as { SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec };
+    const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!Ctor) {
+      message.info('当前浏览器不支持语音输入（Chrome / Edge 可用）');
+      return;
+    }
+    const rec = new Ctor();
+    rec.lang = navigator.language || 'zh-CN';
+    rec.continuous = true;
+    rec.interimResults = true;
+    baseInputRef.current = input ? `${input.trim()} ` : '';
+    rec.onresult = (e) => {
+      let text = '';
+      for (let i = 0; i < e.results.length; i += 1) {
+        const item = e.results[i];
+        if (item && item[0]) text += item[0].transcript;
+      }
+      if (text) setInput(baseInputRef.current + text);
+    };
+    rec.onerror = (e) => {
+      if (e.error !== 'no-speech') message.warning(`语音识别出错：${e.error}`);
+      setListening(false);
+    };
+    rec.onend = () => {
+      setListening(false);
+      recRef.current = null;
+    };
+    recRef.current = rec;
+    rec.start();
+    setListening(true);
   };
 
   // ── 抽屉宽度：拖左边缘调整，下限 360px，上限 45% 视口宽 ─────────────
@@ -338,6 +429,7 @@ ${c?.summary || ''}
           page_ctx: { path: window.location.pathname },
           allow_write: allowWrite,
           model_id: modelId ?? undefined,
+          max_tokens: EFFORT_TOKENS[effort],
           attachments: fileIds.length ? fileIds : undefined
         })
       });
@@ -399,7 +491,7 @@ ${c?.summary || ''}
       setBusy(false);
       if (sessionRef.current) void syncMessages(sessionRef.current);
     }
-  }, [input, busy, syncMessages, attachments, modelId, allowWrite]);
+  }, [input, busy, syncMessages, attachments, modelId, allowWrite, effort]);
 
   const stop = useCallback(() => {
     abortRef.current?.abort();
@@ -498,17 +590,6 @@ ${c?.summary || ''}
         closeIcon={<CloseOutlined />}
         extra={
           <div className="flex items-center gap-1">
-            <Dropdown
-              menu={{ items: modelMenu, onClick: onPickModel, selectedKeys: modelId ? [String(modelId)] : [] }}
-              trigger={['click']}
-              placement="bottomRight"
-            >
-              <Button size="small" type="text" className="zb-xm-model" aria-label="切换模型">
-                <span className="zb-xm-model__dot" />
-                {modelLabel}
-                <DownOutlined style={{ fontSize: 10 }} />
-              </Button>
-            </Dropdown>
             <Button
               size="small"
               type={showHistory ? 'primary' : 'text'}
@@ -710,51 +791,87 @@ ${c?.summary || ''}
                   ))}
                 </div>
               )}
-              <div className="zb-xm-composer__box">
-                <Tooltip title="上传文件（日志 / YAML / JSON / 代码等文本，≤5MB；PDF、Word、图片暂不支持）">
-                  <Button
-                    type="text"
-                    className="zb-xm-attach"
-                    aria-label="上传文件"
-                    icon={uploading ? <LoadingOutlined /> : <PaperClipOutlined />}
-                    disabled={uploading || busy}
-                    onClick={() => fileRef.current?.click()}
-                  />
-                </Tooltip>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  multiple
-                  hidden
-                  accept=".txt,.log,.md,.json,.yaml,.yml,.csv,.tsv,.conf,.cfg,.ini,.properties,.env,.sql,.xml,.html,.sh,.ps1,.py,.go,.js,.ts,.tsx,.java,.toml,.diff,.patch"
-                  onChange={(e) => void uploadFiles(e.target.files)}
-                />
-                <Input.TextArea
-                  className="zb-xm-input"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder={sessionId ? `接着会话 #${sessionId} 说…` : '输入问题，Enter 发送，Shift+Enter 换行'}
-                  autoSize={{ minRows: 1, maxRows: 5 }}
-                  onPressEnter={(e) => {
-                    if (!e.shiftKey) {
-                      e.preventDefault();
-                      void send();
-                    }
-                  }}
-                />
-                {busy ? (
-                  <Button className="zb-xm-send is-stop" icon={<StopOutlined />} onClick={stop}>
-                    停止
-                  </Button>
-                ) : (
-                  <Button
-                    type="primary"
-                    className="zb-xm-send"
-                    icon={<SendOutlined />}
-                    disabled={!input.trim()}
-                    onClick={() => void send()}
-                  />
+              <div className="relative">
+                {(input.trim() || listening) && (
+                  <div className="zb-xm-bot-float">
+                    <XiaomaMascot state={mascotState} textLength={input.length} />
+                  </div>
                 )}
+                <div className="zb-xm-card" style={{ paddingTop: input.trim() || listening ? 66 : undefined }}>
+                  <Input.TextArea
+                    className="zb-xm-input"
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    placeholder={listening
+                      ? "正在听…（说完再点一次麦克风）"
+                      : sessionId ? `接着会话 #${sessionId} 说…` : "输入问题，Enter 发送，Shift+Enter 换行"}
+                    autoSize={{ minRows: 1, maxRows: 5 }}
+                    onPressEnter={(e) => {
+                      if (!e.shiftKey) {
+                        e.preventDefault();
+                        void send();
+                      }
+                    }}
+                  />
+                  <div className="zb-xm-card__bar">
+                    <div className="zb-xm-card__left">
+                      <Dropdown
+                        menu={{ items: modelMenu, onClick: onPickModel, selectedKeys: modelId ? [String(modelId)] : [] }}
+                        trigger={["click"]}
+                        placement="topLeft"
+                      >
+                        <button type="button" className="zb-xm-modelchip" aria-label="切换模型与回答长度">
+                          <RobotOutlined style={{ fontSize: 13, color: "var(--zb-accent)" }} />
+                          <span className="truncate" style={{ maxWidth: 130 }}>{modelLabel}</span>
+                          <span className="zb-xm-modelchip__tag">{EFFORT_LABEL[effort]}</span>
+                          <DownOutlined style={{ fontSize: 10 }} />
+                        </button>
+                      </Dropdown>
+                      <Tooltip title="上传文件（日志 / YAML / JSON / 代码等文本，≤5MB；PDF、Word、图片暂不支持）">
+                        <Button
+                          type="text"
+                          className="zb-xm-tool"
+                          aria-label="上传文件"
+                          icon={uploading ? <LoadingOutlined /> : <PaperClipOutlined />}
+                          disabled={uploading || busy}
+                          onClick={() => fileRef.current?.click()}
+                        />
+                      </Tooltip>
+                      <input
+                        ref={fileRef}
+                        type="file"
+                        multiple
+                        hidden
+                        accept=".txt,.log,.md,.json,.yaml,.yml,.csv,.tsv,.conf,.cfg,.ini,.properties,.env,.sql,.xml,.html,.sh,.ps1,.py,.go,.js,.ts,.tsx,.java,.toml,.diff,.patch"
+                        onChange={(e) => void uploadFiles(e.target.files)}
+                      />
+                      <Tooltip title={listening ? "停止语音输入" : "语音输入（Chrome / Edge）"}>
+                        <Button
+                          type="text"
+                          className={`zb-xm-tool${listening ? " is-on" : ""}`}
+                          aria-label={listening ? "停止语音输入" : "语音输入"}
+                          icon={listening ? <AudioMutedOutlined /> : <AudioOutlined />}
+                          onClick={toggleVoice}
+                        />
+                      </Tooltip>
+                    </div>
+                    <div className="zb-xm-card__right">
+                      {busy ? (
+                        <Button className="zb-xm-send is-stop" icon={<StopOutlined />} onClick={stop}>
+                          停止
+                        </Button>
+                      ) : (
+                        <Button
+                          type="primary"
+                          className="zb-xm-send"
+                          icon={<SendOutlined />}
+                          disabled={!input.trim()}
+                          onClick={() => void send()}
+                        />
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
               <div className="zb-xm-composer__foot">
                 <label className="zb-xm-write">
