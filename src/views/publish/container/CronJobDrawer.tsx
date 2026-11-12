@@ -141,7 +141,8 @@ export default function CronJobDrawer({
                   { title: '开始', dataIndex: 'start_time', width: 180 },
                   { title: '耗时', dataIndex: 'duration', width: 90 },
                 ]}
-              />
+              
+                scroll={{ x: 'max-content' }}/>
             );
           },
         }}

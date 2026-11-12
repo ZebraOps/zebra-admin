@@ -378,7 +378,8 @@ export default function MemoryPage() {
                     { title: '操作', width: 90,
                       render: (_: unknown, r: Session) => <Button size="small" onClick={() => void openSession(r.id)}>查看</Button> }
                   ]}
-                />
+                
+                  scroll={{ x: 'max-content' }}/>
                   {sessTotal > 0 && (
                     <Pager
                       total={sessTotal}

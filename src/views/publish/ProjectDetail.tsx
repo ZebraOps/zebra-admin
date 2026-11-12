@@ -363,7 +363,8 @@ export default function PublishProjectDetail() {
           columns={appColumns as any}
           pagination={false}
           locale={{ emptyText: '这个项目下还没有应用，先新建一个' }}
-        />
+        
+          scroll={{ x: 'max-content' }}/>
       </Card>
 
       {/* 应用 新增 / 编辑 */}
@@ -431,7 +432,8 @@ export default function PublishProjectDetail() {
           columns={cfgColumns as any}
           pagination={false}
           locale={{ emptyText: '这个应用还没有任何环境配置，发布前必须先配一个' }}
-        />
+        
+          scroll={{ x: 'max-content' }}/>
       </Drawer>
 
       {/* 部署配置 新增 / 编辑 */}

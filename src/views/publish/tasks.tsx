@@ -718,7 +718,8 @@ export default function PublishTasks() {
                     ),
                   },
                 ]}
-              />
+              
+                scroll={{ x: 'max-content' }}/>
             )}
 
             <Typography.Title level={5} style={{ marginTop: 24 }}>本次改动的资源</Typography.Title>
@@ -757,7 +758,8 @@ export default function PublishTasks() {
                       ),
                     },
                   ]}
-                />
+                
+                  scroll={{ x: 'max-content' }}/>
               );
             })()}
 
@@ -863,7 +865,8 @@ export default function PublishTasks() {
                 },
                 { title: '说明', dataIndex: 'message', ellipsis: true },
               ]}
-            />
+            
+              scroll={{ x: 'max-content' }}/>
           </>
         ) : <Empty description="没有读到批次" />}
       </Drawer>
@@ -1160,7 +1163,8 @@ export default function PublishTasks() {
                   ),
                 },
               ]}
-            />
+            
+              scroll={{ x: 'max-content' }}/>
             {preview.warnings?.length ? (
               <div style={{ marginTop: 8 }}>
                 {preview.warnings.map((w: string) => (

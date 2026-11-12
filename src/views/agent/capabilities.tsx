@@ -446,7 +446,8 @@ export default function Capabilities() {
                 <>
                   <Table size="small" rowKey="name" loading={loading}
                          dataSource={tools.slice((curPage - 1) * pageSize, curPage * pageSize)}
-                         columns={toolColumns as any} pagination={false} />
+                         columns={toolColumns as any} pagination={false} 
+                    scroll={{ x: 'max-content' }}/>
                   {tools.length > 0 && (
                     <Pager
                       total={tools.length}
@@ -462,7 +463,8 @@ export default function Capabilities() {
               key: 'skills', label: `技能（${skills.length}）`,
               children: (
                 <Table size="small" rowKey="name" loading={loading} dataSource={skills}
-                       columns={skillColumns as any} pagination={false} />
+                       columns={skillColumns as any} pagination={false} 
+                  scroll={{ x: 'max-content' }}/>
               )
             },
             {
@@ -495,7 +497,8 @@ export default function Capabilities() {
                         </Popconfirm>
                       ) }
                     ] as any}
-                  />
+                  
+                    scroll={{ x: 'max-content' }}/>
                 </>
               )
             }
@@ -561,7 +564,8 @@ export default function Capabilities() {
                     </Popconfirm>
                   ) },
               ]}
-            />
+            
+              scroll={{ x: 'max-content' }}/>
           )}
         </Modal>
       )}

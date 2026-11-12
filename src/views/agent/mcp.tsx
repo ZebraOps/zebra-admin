@@ -162,7 +162,8 @@ export default function McpServers() {
           进入小马的工具集（平台已有同名工具时不重复挂）。关闭「只读」后，只有写模式下才会挂上。
           <b className="text-slate-700">RBAC 仍是最后一道闸</b>：工具挂上不代表一定调得动。
         </div>
-        <Table rowKey="id" size="small" loading={loading} dataSource={rows} columns={columns} pagination={false} />
+        <Table rowKey="id" size="small" loading={loading} dataSource={rows} columns={columns} pagination={false} 
+          scroll={{ x: 'max-content' }}/>
       </Card>
 
       {adding && (

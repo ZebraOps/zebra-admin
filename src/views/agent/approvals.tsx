@@ -263,7 +263,8 @@ export default function Approvals() {
             }
           />
         )}
-        <Table rowKey="id" size="small" loading={loading} dataSource={rows} columns={columns} pagination={false} />
+        <Table rowKey="id" size="small" loading={loading} dataSource={rows} columns={columns} pagination={false} 
+          scroll={{ x: 'max-content' }}/>
         {total > 0 && (
           <Pager
             total={total}

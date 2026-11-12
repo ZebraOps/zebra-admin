@@ -287,7 +287,8 @@ export default function PublishParamTemplates() {
               ),
             },
           ] as any}
-        />
+        
+          scroll={{ x: 'max-content' }}/>
       </Drawer>
     </div>
   );

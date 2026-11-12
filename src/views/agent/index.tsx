@@ -620,7 +620,8 @@ export default function AgentConsole() {
                       { title: '审批人', dataIndex: 'approved_by', width: 100, render: (v: string) => v || '—' },
                       { title: '验证', dataIndex: 'verify_status', width: 100, render: (v: string) => (v === 'verified' ? <Badge status="success" text="已验" /> : v === 'n/a' ? <span className="text-slate-400">只读</span> : <Badge status="warning" text="未验" />) }
                     ]}
-                  />
+                  
+                    scroll={{ x: 'max-content' }}/>
                 </div>
               ) : null}
             </div>
@@ -692,7 +693,8 @@ export default function AgentConsole() {
                 render: (v: number | null) => (v ? <Tag color="purple">回滚 #{v}</Tag> : '—')
               }
             ]}
-          />
+          
+            scroll={{ x: 'max-content' }}/>
         </Card>
       </div>
     </div>

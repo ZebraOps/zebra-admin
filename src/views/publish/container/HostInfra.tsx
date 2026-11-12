@@ -187,7 +187,8 @@ export function BatchCommandModal({
                 ),
               },
             ]}
-          />
+          
+            scroll={{ x: 'max-content' }}/>
         )}
       </Space>
     </Modal>

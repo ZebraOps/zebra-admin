@@ -133,7 +133,8 @@ export default function ConfigStorageDrawer({
                 { title: '值长度', dataIndex: 'bytes', width: 120, render: (v: number) => `${v} 字节` },
                 { title: '值', width: 120, render: () => <Typography.Text type="secondary">不展示</Typography.Text> },
               ]}
-            />
+            
+              scroll={{ x: 'max-content' }}/>
             <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 8 }}>
               Secret 内容不经过前端。需要取值请在容器内读取，或用 kubectl 在授权环境查看。
             </Typography.Text>
