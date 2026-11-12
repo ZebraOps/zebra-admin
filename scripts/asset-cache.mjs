@@ -23,7 +23,20 @@ async function save() {
   }
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const target = path.join(CACHE, stamp);
-  await cp(DIST, target, { recursive: true });
+  // 逐文件拷：两个构建撞在一起时 dist 会在拷贝过程中被清空，
+  // 整目录 cp 会抛 ENOENT 把整个 build 打断；单个文件消失就跳过。
+  await mkdir(target, { recursive: true });
+  let copied = 0;
+  let vanished = 0;
+  for (const file of await readdir(DIST)) {
+    try {
+      await cp(path.join(DIST, file), path.join(target, file));
+      copied += 1;
+    } catch {
+      vanished += 1;
+    }
+  }
+  if (vanished) console.log(`[asset-cache] 快照时有 ${vanished} 个文件已消失（并发构建），跳过`);
   const versions = (await readdir(CACHE)).sort();
   for (const old of versions.slice(0, Math.max(0, versions.length - KEEP_VERSIONS))) {
     await rm(path.join(CACHE, old), { recursive: true, force: true });
@@ -45,7 +58,11 @@ async function restore() {
     if (!st?.isDirectory()) continue;
     for (const file of await readdir(dir)) {
       if (current.has(file)) continue;
-      await cp(path.join(dir, file), path.join(DIST, file));
+      try {
+        await cp(path.join(dir, file), path.join(DIST, file));
+      } catch {
+        continue;                      // 目标目录正在被另一个构建重写，跳过
+      }
       current.add(file);
       added += 1;
     }

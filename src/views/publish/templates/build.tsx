@@ -3,14 +3,13 @@ import { ModalForm, ProFormText, ProFormTextArea, ProFormSelect, ProFormDependen
 import CodeEditor from '@/components/CodeEditor';
 import CodeDiff from '@/components/CodeDiff';
 import ProTable from '@/components/ZProTable';
-import { Button, message, Drawer, Tag, Popconfirm } from 'antd';
+import { Button, message, Drawer, Tag, Popconfirm, Modal, Segmented } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
 import { useAuthStore } from '@/store/auth';
 import {
-  PlusOutlined, EditOutlined, DeleteOutlined, HistoryOutlined, RollbackOutlined,
-} from '@ant-design/icons';
+  PlusOutlined, EditOutlined, DeleteOutlined, HistoryOutlined, RollbackOutlined, EyeOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/build-template';
 import type { BuildTemplate } from '@/service/api/publish/build-template';
@@ -57,6 +56,9 @@ export default function PublishTemplatesBuild() {
   const [historyTpl, setHistoryTpl] = useState<BuildTemplate | null>(null);
   const [historyList, setHistoryList] = useState<TemplateHistory[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  // 「查看」弹窗：和部署模板一致，可切换「对比当前 / 只看这一版」
+  const [viewingHistory, setViewingHistory] = useState<TemplateHistory | null>(null);
+  const [histMode, setHistMode] = useState<'diff' | 'single'>('diff');
 
   const loadHistory = async (tpl: BuildTemplate) => {
     setHistoryLoading(true);
@@ -135,8 +137,17 @@ export default function PublishTemplatesBuild() {
       render: (val) => val ? <Tag color="purple">已变更</Tag> : <Tag>无</Tag>,
     },
     {
-      title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 100,
+      title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 140,
       render: (_: unknown, record: TemplateHistory) => [
+        <Button
+          key="view"
+          type="link"
+          size="small"
+          icon={<EyeOutlined />}
+          onClick={() => { setHistMode('diff'); setViewingHistory(record); }}
+        >
+          查看
+        </Button>,
         <Popconfirm
           key="rollback"
           title={`回退到 #${record.id}？`}
@@ -297,6 +308,53 @@ export default function PublishTemplatesBuild() {
           }}
         />
       </Drawer>
+
+      {/* 历史版本查看：默认与当前模板对比，可切单版 */}
+      <Modal
+        title={`历史版本 #${viewingHistory?.id ?? ''} — ${historyTpl?.name ?? ''}`}
+        open={!!viewingHistory}
+        onCancel={() => setViewingHistory(null)}
+        footer={null}
+        width={1000}
+        destroyOnClose
+      >
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>
+          <Segmented
+            size="small"
+            value={histMode}
+            onChange={(v: string | number) => setHistMode(v as 'diff' | 'single')}
+            options={[{ label: '和当前对比', value: 'diff' }, { label: '只看这一版', value: 'single' }]}
+          />
+        </div>
+        <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 6 }}>Dockerfile</div>
+        {histMode === 'diff' ? (
+          <CodeDiff
+            oldValue={viewingHistory?.dockerfile || ''}
+            newValue={historyTpl?.dockerfile || ''}
+            language="dockerfile"
+            height={280}
+            oldLabel={`历史 #${viewingHistory?.id ?? ''}`}
+            newLabel="当前模板"
+          />
+        ) : (
+          <CodeEditor value={viewingHistory?.dockerfile || '(这一版没有 Dockerfile)'}
+                      language="dockerfile" height={280} readOnly title="Dockerfile" />
+        )}
+        <div style={{ fontWeight: 600, fontSize: 12, margin: '16px 0 6px' }}>Pipeline</div>
+        {histMode === 'diff' ? (
+          <CodeDiff
+            oldValue={viewingHistory?.pipeline || ''}
+            newValue={historyTpl?.pipeline || ''}
+            language="groovy"
+            height={280}
+            oldLabel={`历史 #${viewingHistory?.id ?? ''}`}
+            newLabel="当前模板"
+          />
+        ) : (
+          <CodeEditor value={viewingHistory?.pipeline || '(这一版没有 Pipeline)'}
+                      language="groovy" height={280} readOnly title="Pipeline" />
+        )}
+      </Modal>
     </>
   );
 }
