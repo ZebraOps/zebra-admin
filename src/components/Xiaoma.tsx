@@ -5,7 +5,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
   AudioMutedOutlined, AudioOutlined, CloseOutlined, DownOutlined, FileTextOutlined,
-  HistoryOutlined, LoadingOutlined, PaperClipOutlined, PlusOutlined, RobotOutlined,
+  ArrowLeftOutlined, HistoryOutlined, LoadingOutlined, PaperClipOutlined, PlusOutlined, RobotOutlined,
   SendOutlined, StopOutlined,
 } from '@ant-design/icons';
 import XiaomaMascot from './XiaomaMascot';
@@ -614,6 +614,17 @@ ${c?.summary || ''}
         <div className="flex h-full flex-col">
           {showHistory ? (
             <div className="flex-1 overflow-auto zb-xm-hist">
+              {/* 内嵌模式没有抽屉标题栏，这一条是唯一的返回路径 */}
+              <div className="zb-xm-hist__bar">
+                <Button
+                  size="small"
+                  type="text"
+                  icon={<ArrowLeftOutlined />}
+                  onClick={() => setShowHistory(false)}
+                >
+                  返回对话
+                </Button>
+              </div>
               {loadingHistory ? (
                 <div className="zb-xm-skel">
                   <div className="zb-xm-skel__row" />

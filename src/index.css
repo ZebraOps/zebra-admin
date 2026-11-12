@@ -2066,3 +2066,8 @@ body.zb-resizing iframe { pointer-events: none; }
   text-overflow: ellipsis; white-space: nowrap; }
 .zb-xm-recent__m { font-size: 11px; color: var(--zb-text-3); }
 .zb-xm-tool--text { width: auto; padding: 0 8px; gap: 4px; font-size: 12px; }
+
+/* 历史列表顶部的返回条：粘住，滚到多深都能回对话 */
+.zb-xm-hist__bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center;
+  gap: 6px; padding: 2px 0 8px; margin-bottom: 4px;
+  background: var(--zb-surface); border-bottom: 1px solid var(--zb-border); }
