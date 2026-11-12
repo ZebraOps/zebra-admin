@@ -81,12 +81,11 @@ export default function CodeEditor({
     <div className="zb-code">
       <div className="zb-code__bar">
         <span className="zb-code__lang">{LANG_LABEL[language]}</span>
-        {!readOnly && (
-          <Tooltip title="全屏编辑（Esc 退出）">
-            <Button size="small" type="text" icon={<ExpandAltOutlined />} onClick={() => setFull(true)}
-                    aria-label="全屏编辑" />
-          </Tooltip>
-        )}
+        {/* 只读时也给全屏：历史版本/对比里内容同样要看清楚，只是不能改 */}
+        <Tooltip title={readOnly ? '全屏查看（Esc 退出）' : '全屏编辑（Esc 退出）'}>
+          <Button size="small" type="text" icon={<ExpandAltOutlined />} onClick={() => setFull(true)}
+                  aria-label={readOnly ? '全屏查看' : '全屏编辑'} />
+        </Tooltip>
       </div>
       {mirror(height)}
       <Modal

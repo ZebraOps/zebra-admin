@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Modal } from 'antd';
+import { FullscreenOutlined, FullscreenExitOutlined } from '@ant-design/icons';
 import { MergeView } from '@codemirror/merge';
 import { EditorState } from '@codemirror/state';
 import { EditorView, lineNumbers } from '@codemirror/view';
@@ -18,6 +20,10 @@ import type { CodeLang } from '@/components/CodeEditor';
  *
  * 左侧固定是旧的（历史版本），右侧是新的（当前模板）——方向写死，避免调用方传反了
  * 让「+」「-」的语义翻过来。
+ *
+ * 全屏：再套一层 Modal，而不是把当前容器撑大。历史弹窗本身的 body 是自适应高度，
+ * 在里面把 diff 拉高会顶破弹窗、滚动条落在错误的那一层；换一个顶层 Modal 才真正
+ * 占满屏幕。
  */
 type Props = {
   oldValue: string;
@@ -40,6 +46,7 @@ export default function CodeDiff({
   oldLabel = '历史版本', newLabel = '当前版本'
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
+  const [full, setFull] = useState(false);
   const isDark = useThemeStore((s) => s.themeScheme) === 'dark';
 
   const unchanged = oldValue.trim() === newValue.trim();
@@ -66,7 +73,24 @@ export default function CodeDiff({
       collapseUnchanged: { margin: 3, minSize: 4 }
     });
     return () => view.destroy();
-  }, [oldValue, newValue, ext, isDark, unchanged]);
+    // full 必须在依赖里：切全屏时宿主节点换到新 Modal 里，view 得重建
+  }, [oldValue, newValue, ext, isDark, unchanged, full]);
+
+  const heads = (
+    <div className="zb-diff__heads">
+      <span className="zb-diff__head zb-diff__head--old">{oldLabel}</span>
+      <span className="zb-diff__head zb-diff__head--new">{newLabel}</span>
+      <button
+        type="button"
+        className="zb-diff__full"
+        title={full ? '退出全屏' : '全屏对比'}
+        onClick={() => setFull((v) => !v)}
+      >
+        {full ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
+        {full ? '退出全屏' : '全屏'}
+      </button>
+    </div>
+  );
 
   if (unchanged) {
     return (
@@ -76,18 +100,32 @@ export default function CodeDiff({
     );
   }
 
-  return (
+  const body = (
     <div className="zb-diff">
-      <div className="zb-diff__heads">
-        <span className="zb-diff__head zb-diff__head--old">{oldLabel}</span>
-        <span className="zb-diff__head zb-diff__head--new">{newLabel}</span>
-      </div>
+      {heads}
       <div
         ref={host}
         className="zb-diff__host"
-        style={{ height }}
+        style={{ height: full ? 'calc(100vh - 210px)' : height }}
         // MergeView 自己往父节点插 DOM，React 不接管这一块
       />
     </div>
+  );
+
+  if (!full) return body;
+
+  return (
+    <Modal
+      open
+      title={`${oldLabel} ↔ ${newLabel}`}
+      onCancel={() => setFull(false)}
+      footer={null}
+      width="92vw"
+      style={{ top: 16, maxWidth: 1800 }}
+      styles={{ body: { paddingTop: 4 } }}
+      destroyOnClose
+    >
+      {body}
+    </Modal>
   );
 }
