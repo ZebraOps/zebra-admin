@@ -207,6 +207,40 @@ export default function Xiaoma() {
 
   const mascotState: 'idle' | 'thinking' | 'listening' = busy ? 'thinking' : listening ? 'listening' : 'idle';
 
+  /**
+   * 机器人旁边的两行字。
+   *
+   * 原则：只在「用户能感知到的状态」上变，不按秒乱跳——文案频繁闪会让人以为页面在抽风。
+   * 内容尽量说实话（读的是真实数据、写操作要批），别写成营销语。
+   */
+  const botCopy = (() => {
+    if (busy) {
+      return { title: '正在读现场…', hint: '查到什么说什么，没查到的会直说' };
+    }
+    if (listening) {
+      return { title: '在听', hint: '说完点一下麦克风；识别错字可以直接改' };
+    }
+    const text = input.trim();
+    if (!text) {
+      return sessionId
+        ? { title: `接着 #${sessionId} 聊`, hint: '上下文还在，不用重复背景' }
+        : { title: '我是小马，平台里的事问我', hint: '读的是真实数据；要改动只会提议，批准在你手上' };
+    }
+    if (/^(hi|hello|你好|在吗|在不在)/i.test(text)) {
+      return { title: '在。说事吧', hint: '集群、发布、审计、日志，都能直接问' };
+    }
+    if (/为什么|为啥|怎么|咋|failed|失败|报错|error/i.test(text)) {
+      return { title: '要查原因？', hint: '我会先看现场证据，再给结论——不给猜测' };
+    }
+    if (/删|重启|回滚|改|更新|执行/.test(text)) {
+      return { title: '这是写操作', hint: `会先出 dry-run 预览，你点确认才动（当前${allowWrite ? '允许写' : '只读'}）` };
+    }
+    if (text.length > 80) {
+      return { title: '信息够了', hint: 'Enter 发送，Shift+Enter 换行' };
+    }
+    return { title: '继续说，我在听', hint: '带上集群名或服务名，查得更准' };
+  })();
+
   const pickEffort = (v: Effort) => {
     setEffort(v);
     localStorage.setItem('zb-xiaoma-effort', v);
@@ -761,12 +795,15 @@ ${c?.summary || ''}
                 </div>
               )}
               <div className="relative">
-                {(input.trim() || listening) && (
-                  <div className="zb-xm-bot-float">
-                    <XiaomaMascot state={mascotState} textLength={input.length} />
+                <div className="zb-xm-card">
+                  {/* 机器人固定在卡片左上角，右边一行随状态变化的文案（不是随机乱跳，见 botCopy） */}
+                  <div className="zb-xm-botrow">
+                    <XiaomaMascot state={mascotState} textLength={input.length} size="sm" />
+                    <div className="zb-xm-botcopy">
+                      <div className="zb-xm-botcopy__t">{botCopy.title}</div>
+                      <div className="zb-xm-botcopy__d">{botCopy.hint}</div>
+                    </div>
                   </div>
-                )}
-                <div className="zb-xm-card" style={{ paddingTop: input.trim() || listening ? 66 : undefined }}>
                   <Input.TextArea
                     className="zb-xm-input"
                     value={input}

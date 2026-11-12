@@ -26,28 +26,30 @@ export default function XiaomaMascot({ state = 'idle', textLength = 0, size = 'm
   return (
     <div
       className={`zb-bot zb-bot--${state}`}
-      // 缩放交给 CSS 变量：keyframes 里的 transform 会覆盖内联 transform，
-      // 直接写 transform: scale() 会被呼吸动画顶掉，等于没缩。
-      style={{ ['--bot-scale' as string]: String(scale), pointerEvents: 'none' }}
+      // 缩放用 CSS 变量：外层按 scale 收窄占位，内层再 scale，这样布局高度跟着变小
+      // （只给内层写 transform: scale 的话，占位仍是原尺寸，在左上行里会撑出一大块空白）
+      style={{ ['--bot-scale' as string]: String(scale) }}
       aria-hidden="true"
     >
-      {/* 头顶两个小耳朵 */}
-      <div className="zb-bot__ears">
-        <i />
-        <i />
-      </div>
+      <div className="zb-bot__inner">
+        {/* 头顶两个小耳朵 */}
+        <div className="zb-bot__ears">
+          <i />
+          <i />
+        </div>
 
-      {/* 机身 + 屏幕 */}
-      <div className="zb-bot__body">
-        <span className="zb-bot__side zb-bot__side--l" />
-        <span className="zb-bot__side zb-bot__side--r" />
-        <div className="zb-bot__screen">
-          <div className="zb-bot__eyes">
-            <i style={{ transform: `translateX(${eyeOffset}px)` }} />
-            <i style={{ transform: `translateX(${eyeOffset}px)` }} />
+        {/* 机身 + 屏幕 */}
+        <div className="zb-bot__body">
+          <span className="zb-bot__side zb-bot__side--l" />
+          <span className="zb-bot__side zb-bot__side--r" />
+          <div className="zb-bot__screen">
+            <div className="zb-bot__eyes">
+              <i style={{ transform: `translateX(${eyeOffset}px)` }} />
+              <i style={{ transform: `translateX(${eyeOffset}px)` }} />
+            </div>
+            <span className="zb-bot__scan" />
+            <span className="zb-bot__glare" />
           </div>
-          <span className="zb-bot__scan" />
-          <span className="zb-bot__glare" />
         </div>
       </div>
     </div>
