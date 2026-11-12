@@ -219,9 +219,9 @@ export default function PublishProjects() {
     },
     {
       title: '应用数', dataIndex: 'app_count', width: 100, search: false,
-      render: (val, row) => (
+      render: (_v, row) => (
         <a onClick={() => window.open(`/publish/projects/${row.id}`, '_blank')}>
-          {Number(val ?? 0)} 个
+          {Number(row.app_count ?? 0)} 个
         </a>
       ),
     },

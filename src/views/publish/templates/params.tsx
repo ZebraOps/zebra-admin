@@ -183,6 +183,7 @@ export default function PublishParamTemplates() {
         dataSource={rows}
         columns={columns as any}
         pagination={{ pageSize: 20, showSizeChanger: true }}
+        scroll={{ x: 'max-content' }}
         locale={{ emptyText: '还没有参数模板' }}
       />
 

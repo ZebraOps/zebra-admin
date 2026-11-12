@@ -228,7 +228,7 @@ export default function PublishProjectDetail() {
     },
     {
       title: '环境数', dataIndex: 'deployment_count', width: 90,
-      render: (val: number | undefined) => <Tag color={Number(val) > 0 ? 'processing' : 'default'}>{Number(val ?? 0)}</Tag>,
+      render: (_v: unknown, row: any) => <Tag color={Number(row.deployment_count) > 0 ? 'processing' : 'default'}>{Number(row.deployment_count ?? 0)}</Tag>,
     },
     {
       title: '操作', key: 'actions', width: 220, fixed: 'right' as const,

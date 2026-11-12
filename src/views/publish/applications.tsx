@@ -132,7 +132,7 @@ export default function PublishApplications() {
         );
       },
     },
-    { title: '部署配置数', dataIndex: 'deployment_count', width: 110, search: false, render: (val) => <Tag color={Number(val) > 0 ? 'processing' : 'default'}>{Number(val ?? 0)}</Tag> },
+    { title: '部署配置数', dataIndex: 'deployment_count', width: 110, search: false, render: (_v, row) => <Tag color={Number(row.deployment_count) > 0 ? 'processing' : 'default'}>{Number(row.deployment_count ?? 0)}</Tag> },
     { title: '描述', dataIndex: 'description', ellipsis: true, search: false },
     { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', width: 160, search: false },
     {

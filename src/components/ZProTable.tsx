@@ -22,12 +22,19 @@ function withEllipsis(columns?: AnyColumn[]): AnyColumn[] | undefined {
     }
     const isOption = col.valueType === 'option' || col.key === 'option';
     if (isOption || col.ellipsis !== undefined) return col;
+    // 有自定义 render 的列不加：ProTable 一旦给列套了 ellipsis，render 的第一个参数
+    // 会从「原始值」变成「React 节点」，页面里 `Number(val)` 这种写法会静默变成 NaN
+    // （2026-11-12 项目列表「应用数」就是这么坏掉的）。
+    if (typeof col.render === 'function') return col;
     return { ...col, ellipsis: { showTitle: true } };
   });
 }
 
 function ZProTable(props: Record<string, any>) {
-  return <RawProTable {...props} columns={withEllipsis(props.columns as AnyColumn[]) as any} />;
+  // 表格列宽之和经常超过容器宽度（参数、事件、日志类页面尤甚）：
+  // 不给 scroll.x 时 antd 不生成横向滚动条，右侧「操作」列会被裁掉且看不到。
+  const scroll = props.scroll ?? { x: 'max-content' };
+  return <RawProTable {...props} scroll={scroll} columns={withEllipsis(props.columns as AnyColumn[]) as any} />;
 }
 
 export default ZProTable as unknown as typeof RawProTable;
