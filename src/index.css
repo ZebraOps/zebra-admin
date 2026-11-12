@@ -2041,7 +2041,7 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-xm-inline .zb-xm-composer { padding: 10px 18px 14px; }
 
 /* 输入卡片左上角：机器人 + 两行状态文案 */
-.zb-xm-botrow { display: flex; align-items: center; gap: 10px; padding: 2px 2px 6px; min-width: 0; }
+.zb-xm-botrow { display: flex; align-items: center; gap: 15px; padding: 2px 2px 6px; min-width: 0; }
 .zb-xm-botcopy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .zb-xm-botcopy__t { font-size: 13px; font-weight: 600; color: var(--zb-text-1);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
