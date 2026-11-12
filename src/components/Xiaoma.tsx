@@ -74,6 +74,8 @@ export default function Xiaoma() {
     return saved === null ? true : saved === '1';
   });
   const [showHistory, setShowHistory] = useState(false);
+  // 首页内嵌时没有抽屉标题栏，历史入口得放在输入框上；默认收起
+  const [recentOpen, setRecentOpen] = useState(false);
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const sessionRef = useRef<number | null>(null);
@@ -349,8 +351,8 @@ export default function Xiaoma() {
 
   // 打开历史面板时才拉列表，避免每次开抽屉都发请求
   useEffect(() => {
-    if (showHistory) void loadSessions();
-  }, [showHistory, loadSessions]);
+    if (showHistory || recentOpen) void loadSessions();
+  }, [showHistory, recentOpen, loadSessions]);
 
   const openSession = async (id: number) => {
     try {
@@ -795,6 +797,35 @@ ${c?.summary || ''}
                 </div>
               )}
               <div className="relative">
+                {recentOpen && (
+                  <div className="zb-xm-recent">
+                    <div className="zb-xm-recent__head">
+                      <span>最近 {Math.min(10, sessions.length)} 条对话</span>
+                      <span
+                        className="zb-xm-recent__more"
+                        onClick={() => { setRecentOpen(false); setShowHistory(true); }}
+                      >
+                        全部历史
+                      </span>
+                    </div>
+                    {loadingHistory && <div className="zb-xm-recent__empty">加载中…</div>}
+                    {!loadingHistory && sessions.length === 0 && (
+                      <div className="zb-xm-recent__empty">还没有历史对话，发出第一句之后这里会按时间列出来</div>
+                    )}
+                    {!loadingHistory && sessions.slice(0, 10).map((s) => (
+                      <div
+                        key={s.id}
+                        className={`zb-xm-recent__item${s.id === sessionId ? ' is-cur' : ''}`}
+                        onClick={() => { setRecentOpen(false); void openSession(s.id); }}
+                      >
+                        <span className="zb-xm-recent__t">{s.title || '（未命名）'}</span>
+                        <span className="zb-xm-recent__m">
+                          #{s.id} · {s.message_count} 条 · {String(s.created_at).slice(5, 16).replace('T', ' ')}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div className="zb-xm-card">
                   {/* 机器人固定在卡片左上角，右边一行随状态变化的文案（不是随机乱跳，见 botCopy） */}
                   <div className="zb-xm-botrow">
@@ -833,6 +864,16 @@ ${c?.summary || ''}
                           <DownOutlined style={{ fontSize: 10 }} />
                         </button>
                       </Dropdown>
+                      <Tooltip title="最近 10 条对话（默认收起）">
+                        <Button
+                          className={`zb-xm-tool zb-xm-tool--text${recentOpen ? ' is-on' : ''}`}
+                          icon={<HistoryOutlined />}
+                          onClick={() => setRecentOpen((v) => !v)}
+                          aria-label="最近对话"
+                        >
+                          最近对话
+                        </Button>
+                      </Tooltip>
                       <Tooltip title="上传文件（日志 / YAML / JSON / 代码等文本，≤5MB；PDF、Word、图片暂不支持）">
                         <Button
                           type="text"

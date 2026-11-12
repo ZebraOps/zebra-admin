@@ -2047,3 +2047,22 @@ body.zb-resizing iframe { pointer-events: none; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zb-xm-botcopy__d { font-size: 11px; color: var(--zb-text-3); line-height: 1.45;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 输入卡片上方的「最近 10 条对话」浮层（默认不渲染） */
+.zb-xm-recent { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 20;
+  max-height: 340px; overflow: auto; padding: 6px; border-radius: 12px;
+  background: var(--zb-surface); border: 1px solid var(--zb-border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .12); }
+.zb-xm-recent__head { display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 4px 6px 8px; font-size: 11px; color: var(--zb-text-3); }
+.zb-xm-recent__more { cursor: pointer; color: var(--zb-accent); }
+.zb-xm-recent__more:hover { text-decoration: underline; }
+.zb-xm-recent__empty { padding: 10px 6px; font-size: 12px; color: var(--zb-text-3); }
+.zb-xm-recent__item { display: flex; flex-direction: column; gap: 2px; padding: 7px 8px;
+  border-radius: 8px; cursor: pointer; }
+.zb-xm-recent__item:hover { background: var(--zb-surface2); }
+.zb-xm-recent__item.is-cur { background: var(--zb-acc-bg-softer, var(--zb-surface2)); }
+.zb-xm-recent__t { font-size: 12px; color: var(--zb-text-1); overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.zb-xm-recent__m { font-size: 11px; color: var(--zb-text-3); }
+.zb-xm-tool--text { width: auto; padding: 0 8px; gap: 4px; font-size: 12px; }
