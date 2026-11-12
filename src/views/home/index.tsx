@@ -5,6 +5,7 @@ import {
   CheckCircleFilled, CloseCircleFilled, SyncOutlined, SafetyOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
+import Xiaoma from '@/components/Xiaoma';
 import { useAuthStore } from '@/store/auth';
 import { useRouteStore } from '@/store/route';
 import * as appApi from '@/service/api/publish/applications';
@@ -18,7 +19,7 @@ import * as statsApi from '@/service/api/publish/stats';
 //   SRE  —— 「平台整体健康吗、哪里在告警、谁动了什么」
 // 数据一律来自真实接口，拿不到就显示「—」或空态，绝不编数字。
 
-type View = 'dev' | 'sre';
+type View = 'xiaoma' | 'dev' | 'sre';
 
 type Task = {
   id: number;
@@ -255,18 +256,25 @@ export default function HomePage() {
           value={view}
           onChange={(v) => setView(v as View)}
           options={[
+            { label: '小马', value: 'xiaoma' },
             { label: '研发视角', value: 'dev' },
             { label: 'SRE 视角', value: 'sre' },
           ]}
         />
         <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>
-          {view === 'dev'
+          {view === 'xiaoma'
+            ? '直接问：读的是真实数据，涉及改动的只会提议、要你批'
+            : view === 'dev'
             ? '关心「我发的东西成了没、为什么没成」'
             : '关心「平台整体是否健康、哪里在告警、谁动了什么」'}
         </span>
       </div>
 
-      {view === 'dev' ? (
+      {view === 'xiaoma' ? (
+        <div className="zb-home-xiaoma">
+          <Xiaoma inline />
+        </div>
+      ) : view === 'dev' ? (
         <>
           <Row gutter={[16, 16]}>
             <Col xs={24} sm={12} lg={6}>

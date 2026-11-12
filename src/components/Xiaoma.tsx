@@ -56,7 +56,7 @@ function token(): string {
   }
 }
 
-export default function Xiaoma() {
+export default function Xiaoma({ inline = false }: { inline?: boolean } = {}) {
   const open = useXiaomaStore((s) => s.open);
   const setOpen = useXiaomaStore((s) => s.setOpen);
   const pendingDiagnosis = useXiaomaStore((s) => s.pendingDiagnosis);
@@ -96,7 +96,8 @@ export default function Xiaoma() {
     : defaultModel ? `${defaultModel.model}（默认）` : '默认模型';
 
   useEffect(() => {
-    if (!open || models.length) return;
+    // inline（首页内嵌）没有 open 这个状态，别用 open 当加载条件，否则模型列表永远不拉
+    if ((!open && !inline) || models.length) return;
     void (async () => {
       try {
         const r = await fetch('/assistant/models', { headers: { Authorization: `Bearer ${token()}` } });
@@ -112,7 +113,7 @@ export default function Xiaoma() {
       } catch { /* 拿不到模型列表就按默认模型走，不打扰用户 */ }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, inline]);
 
   const modelMenu: MenuProps['items'] = (() => {
     const byProvider = new Map<string, ModelRow[]>();
@@ -569,43 +570,9 @@ ${c?.summary || ''}
     }
   }, [syncMessages]);
 
-  return (
+  // 抽屉和首页内嵌用的是同一份对话主体：抽成变量，两边都渲染它，逻辑只有一处
+  const content = (
     <>
-      {open && (
-      <Drawer
-        open
-        className="zb-xiaoma-drawer"
-        styles={{ body: { padding: 0 } }}
-        title={
-          <div className="zb-xm-head">
-            <span className="zb-xm-head__name">小马</span>
-            <span className={`zb-xm-state${busy ? ' is-run' : ''}`}>
-              <i /> {busy ? '正在处理' : '待命'}
-            </span>
-          </div>
-        }
-        placement="right"
-        width={width}
-        onClose={() => setOpen(false)}
-        closeIcon={<CloseOutlined />}
-        extra={
-          <div className="flex items-center gap-1">
-            <Button
-              size="small"
-              type={showHistory ? 'primary' : 'text'}
-              icon={<HistoryOutlined />}
-              onClick={() => setShowHistory((v) => !v)}
-            >
-              历史
-            </Button>
-            <Popconfirm title="开一段新对话？当前这轮上下文会清空" okText="新对话" cancelText="取消" onConfirm={newSession}>
-              <Tooltip title="新对话">
-                <Button size="small" type="text" icon={<PlusOutlined />} aria-label="新对话" />
-              </Tooltip>
-            </Popconfirm>
-          </div>
-        }
-      >
         <div className="flex h-full flex-col">
           {showHistory ? (
             <div className="flex-1 overflow-auto zb-xm-hist">
@@ -893,9 +860,51 @@ ${c?.summary || ''}
             </div>
           )}
         </div>
+    </>
+  );
+
+  return (
+    <>
+      {!inline && open && (
+      <Drawer
+        open
+        className="zb-xiaoma-drawer"
+        styles={{ body: { padding: 0 } }}
+        title={
+          <div className="zb-xm-head">
+            <span className="zb-xm-head__name">小马</span>
+            <span className={`zb-xm-state${busy ? ' is-run' : ''}`}>
+              <i /> {busy ? '正在处理' : '待命'}
+            </span>
+          </div>
+        }
+        placement="right"
+        width={width}
+        onClose={() => setOpen(false)}
+        closeIcon={<CloseOutlined />}
+        extra={
+          <div className="flex items-center gap-1">
+            <Button
+              size="small"
+              type={showHistory ? 'primary' : 'text'}
+              icon={<HistoryOutlined />}
+              onClick={() => setShowHistory((v) => !v)}
+            >
+              历史
+            </Button>
+            <Popconfirm title="开一段新对话？当前这轮上下文会清空" okText="新对话" cancelText="取消" onConfirm={newSession}>
+              <Tooltip title="新对话">
+                <Button size="small" type="text" icon={<PlusOutlined />} aria-label="新对话" />
+              </Tooltip>
+            </Popconfirm>
+          </div>
+        }
+      >
+        {content}
       </Drawer>
       )}
-      {open && createPortal(
+      {inline && <div className="zb-xm-inline">{content}</div>}
+      {!inline && open && createPortal(
         <div
           className="zb-xiaoma-resizer"
           style={{ right: width - 6 }}
