@@ -9,6 +9,8 @@ import {
   SendOutlined, StopOutlined,
 } from '@ant-design/icons';
 import XiaomaMascot from './XiaomaMascot';
+import ZbAvatar from './ZbAvatar';
+import { useAuthStore } from '@/store/auth';
 
 import { useXiaomaStore } from '@/store/xiaoma';
 import { fetchDiagnosisContext } from '@/service/api/publish/k8s-cluster';
@@ -77,6 +79,7 @@ export default function Xiaoma() {
   const setPendingDiagnosis = useXiaomaStore((s) => s.setPendingDiagnosis);
   // 首页「小马」页签登记的容器：有它就内嵌渲染，没有就走抽屉
   const inlineEl = useXiaomaStore((s) => s.inlineEl);
+  const userInfo = useAuthStore((s) => s.userInfo);
   const [input, setInput] = useState('');
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [tools, setTools] = useState<ToolActivity[]>([]);
@@ -710,6 +713,12 @@ ${c?.summary || ''}
               <div className="flex flex-col gap-3">
                 {msgs.map((m, i) => (
                   <div key={i} className={`zb-xm-turn ${m.role === 'user' ? 'is-me' : 'is-bot'}`}>
+                    {m.role === 'assistant' && (
+                      <span className="zb-xm-face" aria-hidden="true">
+                        <XiaomaMascot size="xs" state="idle" />
+                      </span>
+                    )}
+                    <div className="zb-xm-turn__body">
                     <div className={m.role === 'user' ? 'zb-xm-bubble' : 'zb-xm-answer zb-markdown'}>
                       {m.role === 'user' ? m.content : (
                         <ReactMarkdown
@@ -756,6 +765,10 @@ ${c?.summary || ''}
                           <Tag key={s} color="purple" className="zb-text-micro">用过技能 {s}</Tag>
                         ))}
                       </div>
+                    )}
+                    </div>
+                    {m.role === 'user' && (
+                      <ZbAvatar size="xs" name={userInfo?.userName || 'Admin'} seed={userInfo?.avatar} />
                     )}
                   </div>
                 ))}

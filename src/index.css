@@ -1577,8 +1577,12 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-xm-state.is-warn i { background: var(--zb-warning); }
 
 .zb-xm-thread { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 16px 16px 10px; display: flex; flex-direction: column; gap: 14px; }
-.zb-xm-turn { display: flex; }
+.zb-xm-turn { display: flex; align-items: flex-start; gap: 10px; }
 .zb-xm-turn.is-me { justify-content: flex-end; }
+/* 头像与气泡分两列：气泡有多行时头像不跟着被压扁 */
+.zb-xm-turn__body { display: flex; flex-direction: column; min-width: 0; align-items: flex-start; }
+.zb-xm-turn.is-me .zb-xm-turn__body { align-items: flex-end; }
+.zb-xm-face { flex: none; margin-top: 3px; }
 
 .zb-xm-bubble {
   max-width: 84%; padding: 8px 12px; border-radius: 12px 12px 4px 12px;
@@ -1926,6 +1930,7 @@ body.zb-resizing iframe { pointer-events: none; }
   font-weight: 600; letter-spacing: 0.01em;
   border: 1px solid color-mix(in srgb, var(--zb-accent) 18%, transparent);
 }
+.zb-avatar--xs { width: 24px; height: 24px; font-size: 11px; }
 .zb-avatar--sm { width: 28px; height: 28px; font-size: 12px; }
 .zb-avatar--lg { width: 44px; height: 44px; font-size: 17px; }
 .zb-avatar > * { transform: translateY(-0.5px); }
@@ -2073,6 +2078,6 @@ body.zb-resizing iframe { pointer-events: none; }
   background: var(--zb-surface); border-bottom: 1px solid var(--zb-border); }
 
 /* 回答下方的用量小字：不抢内容，悬停看说明 */
-.zb-xm-usage { margin-top: 6px; font-size: 11px; line-height: 1.5;
+.zb-xm-usage { align-self: flex-end; text-align: right; margin-top: 6px; font-size: 11px; line-height: 1.5;
   color: var(--zb-text-3); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
 .zb-xm-usage:hover { color: var(--zb-text-2); }

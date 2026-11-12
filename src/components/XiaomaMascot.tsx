@@ -15,11 +15,11 @@ type Props = {
   state?: 'idle' | 'thinking' | 'listening';
   /** 输入的字数：眼睛会随字数轻微左右移动（像在看着你打字） */
   textLength?: number;
-  size?: 'sm' | 'md';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
 };
 
 export default function XiaomaMascot({ state = 'idle', textLength = 0, size = 'md' }: Props) {
-  const scale = size === 'sm' ? 0.62 : 1;
+  const scale = size === 'xs' ? 0.37 : size === 'sm' ? 0.62 : size === 'lg' ? 1.45 : 1;
   // 用 sin 让眼睛移动有惯性感；幅度 3px 足够，过大会像故障
   const eyeOffset = Math.sin(textLength * 0.45) * 3;
 

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import multiavatar from '@multiavatar/multiavatar';
+import ZbAvatar, { isImageUrl } from '@/components/ZbAvatar';
 import { App, Button, Tooltip, Dropdown, Space, Modal, Tag, Typography, Empty, type MenuProps } from 'antd';
 import {
   MenuFoldOutlined,
@@ -32,24 +32,6 @@ const GlobalSearch = lazy(() => import('./GlobalSearch'));
  */
 function randomSeed(): string {
   return Math.random().toString(36).slice(2, 8);
-}
-
-function isImageUrl(v?: string | null): boolean {
-  return Boolean(v && /^(https?:)?\/\//.test(v));
-}
-
-function ZbAvatar({ size = 'sm', name, seed }: { size?: 'sm' | 'lg'; name: string; seed?: string | null }) {
-  const cls = `zb-avatar zb-avatar--${size}`;
-  if (isImageUrl(seed)) {
-    return <span className={cls}><img src={seed as string} alt={name} /></span>;
-  }
-  try {
-    const svg = multiavatar(`${name || 'Admin'}${seed || ''}`);
-    return <span className={cls} dangerouslySetInnerHTML={{ __html: svg }} />;
-  } catch {
-    const ch = (name || '?').trim().slice(0, 1).toUpperCase() || '?';
-    return <span className={cls}>{ch}</span>;
-  }
 }
 
 export default function GlobalHeader() {
