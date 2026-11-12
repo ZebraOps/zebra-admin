@@ -131,6 +131,8 @@ export default function PublishProjects() {
 
   const [languageOptions, setLanguageOptions] = useState<{ label: string; value: string }[]>([]);
   const [orgTreeData, setOrgTreeData] = useState<OrgNode[]>([]);
+  // 归属部门过滤的可选值（组织树 + 库里实际值）
+  const [deptValues, setDeptValues] = useState<string[]>([]);
 
   function toDeptTreeSelectData(nodes: OrgNode[]): any[] {
     return nodes.map(n => ({
@@ -157,7 +159,23 @@ export default function PublishProjects() {
       const data = Array.isArray(res) ? res : (res as any)?.data ?? [];
       setOrgTreeData(data);
     }).catch(() => {});
+    // 组织过滤的候选值：组织树里的部门名 + 项目里实际出现过的值（历史数据可能是手填的）
+    api.fetchDepartments().then((list) => {
+      setDeptValues((prev) => Array.from(new Set([...(prev || []), ...((list as any)?.data ?? list ?? [])])));
+    }).catch(() => {});
   }, []);
+
+  // 组织过滤的选项：组织树全部部门名 + 项目里出现过的值，按拼音序
+  const deptOptions = useMemo(() => {
+    const names: string[] = [];
+    const walk = (nodes: OrgNode[]) => nodes.forEach((n) => {
+      if (n.org_name) names.push(n.org_name);
+      if (n.children?.length) walk(n.children);
+    });
+    walk(orgTreeData || []);
+    const all = Array.from(new Set([...names, ...deptValues].filter(Boolean)));
+    return all.sort((a, b) => a.localeCompare(b, 'zh-Hans-CN')).map((v) => ({ label: v, value: v }));
+  }, [orgTreeData, deptValues]);
 
   const languageEnum = languageOptions.reduce((acc, o) => {
     acc[o.value] = { text: o.label };
@@ -203,6 +221,11 @@ export default function PublishProjects() {
   const renderUserName = useUserName();
 
   const columns: ProColumns<Repo>[] = [
+    {
+      title: '归属部门', dataIndex: 'repo_department', hideInTable: true,
+      valueType: 'select',
+      fieldProps: { options: deptOptions, showSearch: true, allowClear: true, placeholder: '按组织过滤' },
+    },
     {
       title: '项目名称', dataIndex: 'c_name', width: 220,
       render: (_, row) => (

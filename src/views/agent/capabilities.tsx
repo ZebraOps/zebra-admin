@@ -5,7 +5,7 @@ import {
   Alert, Button, Card, Form, Input, Modal, Popconfirm, Popover, Select, Space, Switch,
   Table, Tabs, Tag, Tooltip, message
 } from 'antd';
-import { DeleteOutlined, PlusOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons';
+import { DeleteOutlined, PlusOutlined, ReloadOutlined, SyncOutlined, EditOutlined } from '@ant-design/icons';
 import MarkdownEditor from '@/components/MarkdownEditor';
 
 /**
@@ -74,6 +74,8 @@ export default function Capabilities() {
   const [syncing, setSyncing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [addingTool, setAddingTool] = useState(false);
+  // 正在编辑的工具（null = 新增）
+  const [editingTool, setEditingTool] = useState<Tool | null>(null);
   const [addingSkill, setAddingSkill] = useState(false);
   const [form] = Form.useForm();
   const [toolForm] = Form.useForm();
@@ -226,12 +228,33 @@ export default function Capabilities() {
     }
   };
 
+  const openToolEditor = (row: Tool | null) => {
+    setEditingTool(row);
+    toolForm.resetFields();
+    if (row) {
+      const a = (row.actions || [])[0] as any;
+      toolForm.setFieldsValue({
+        name: row.name, title_zh: row.title_zh || '', descr_zh: row.descr_zh || row.desc || '',
+        service: row.service, method: a?.method || 'GET', risk: row.risk_max || 'read',
+        path: a?.gw_path || a?.path || '', perm: a?.perm || ''
+      });
+    }
+    setAddingTool(true);
+  };
   const addTool = async () => {
     const v = await toolForm.validateFields();
     try {
-      await jsonFetch('/tools', { method: 'POST', body: JSON.stringify(v) });
-      message.success('工具已登记，小马下一次提问就能用');
+      if (editingTool) {
+        // 只有手工工具能改连接信息；catalog 工具改中文名/说明也走这里
+        await jsonFetch(`/tools/${encodeURIComponent(editingTool.name)}`,
+          { method: 'PUT', body: JSON.stringify(v) });
+        message.success('已保存；下一轮提问生效');
+      } else {
+        await jsonFetch('/tools', { method: 'POST', body: JSON.stringify(v) });
+        message.success('工具已登记，小马下一次提问就能用');
+      }
       setAddingTool(false);
+      setEditingTool(null);
       await load();
     } catch (e: any) {
       message.error(e.message);
@@ -389,6 +412,14 @@ export default function Capabilities() {
     {
       title: '启用', dataIndex: 'enabled', width: 80,
       render: (v: boolean, row: Tool) => <Switch size="small" checked={v} onChange={(c) => void toggleTool(row, c)} />
+    },
+    {
+      title: '操作', width: 90, fixed: 'right' as const,
+      render: (_: unknown, row: Tool) => (
+        <Button size="small" type="link" icon={<EditOutlined />} onClick={() => openToolEditor(row)}>
+          编辑
+        </Button>
+      )
     }
   ];
 
@@ -424,7 +455,7 @@ export default function Capabilities() {
         <Space>
           <Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
           <Button icon={<SyncOutlined />} loading={syncing} onClick={() => void sync()}>重新扫描</Button>
-          <Button icon={<PlusOutlined />} onClick={() => { toolForm.resetFields(); setAddingTool(true); }}>新增工具</Button>
+          <Button icon={<PlusOutlined />} onClick={() => openToolEditor(null)}>新增工具</Button>
           <Button icon={<PlusOutlined />} onClick={() => { skillForm.resetFields(); setAddingSkill(true); }}>新增技能</Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>新增绑定</Button>
         </Space>
@@ -571,8 +602,8 @@ export default function Capabilities() {
       )}
 
       {addingTool && (
-        <Modal title="新增工具（映射到网关接口）" open width={620}
-               onCancel={() => setAddingTool(false)} onOk={() => void addTool()} okText="保存">
+        <Modal title={editingTool ? `编辑工具 · ${editingTool.name}` : "新增工具（映射到网关接口）"} open width={620}
+               onCancel={() => { setAddingTool(false); setEditingTool(null); }} onOk={() => void addTool()} okText="保存">
           <Alert type="info" showIcon
                  message="手工工具 = 把一个网关接口包成工具"
                  description="填网关路径（例如 /rbac/users）。权限仍然由 RBAC 决定：这个用户没有对应权限点，调用就是 403。" />

@@ -226,7 +226,8 @@ export default function PermissionAuthor() {
               key: 'components', label: '组件权限',
               children: (
                 <Transfer
-                  dataSource={allComponents.map(c => ({ key: String(c.component_id), title: c.component_name }))}
+                  dataSource={allComponents.map(c => ({ key: String(c.component_id),
+                    title: (c as any).comp_desc || c.component_name }))}
                   targetKeys={assignedComponentIds.map(String)}
                   onChange={(nextKeys) => setAssignedComponentIds(nextKeys.map(Number))}
                   render={item => item.title || ''}

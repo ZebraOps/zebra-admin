@@ -2081,3 +2081,13 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-xm-usage { align-self: flex-end; text-align: right; margin-top: 6px; font-size: 11px; line-height: 1.5;
   color: var(--zb-text-3); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
 .zb-xm-usage:hover { color: var(--zb-text-2); }
+
+/* 代码编辑框：右上角语言标签 + 全屏按钮 */
+.zb-code { position: relative; width: 100%; }
+.zb-code__bar { display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 4px; }
+.zb-code__lang { font-size: 11px; letter-spacing: .04em; color: var(--zb-text-3);
+  text-transform: uppercase; }
+.zb-code .cm-editor { border: 1px solid var(--zb-border) !important; border-radius: 8px; overflow: hidden; }
+.zb-code .cm-editor.cm-focused { outline: 1px solid var(--zb-accent); outline-offset: -1px; }
+.zb-code .cm-scroller { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }

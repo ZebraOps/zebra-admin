@@ -19,6 +19,17 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
   '1': { label: '禁用', color: 'error' },
 };
 
+/**
+ * 去掉空的 children 数组：后端对叶子菜单返回 `children: []` 时，
+ * antd 表格照样给这一行画展开箭头，点下去什么都没有。
+ */
+function pruneEmpty(rows: MenuItem[]): MenuItem[] {
+  return rows.map((r) => {
+    const kids = Array.isArray(r.children) ? pruneEmpty(r.children) : undefined;
+    return { ...r, children: kids && kids.length ? kids : undefined } as MenuItem;
+  });
+}
+
 function buildTreeSelectData(tree: MenuItem[]): any[] {
   return tree.map(node => ({
     title: node.menu_name,
@@ -131,7 +142,7 @@ export default function PermissionMenus() {
             if (params.path) query.path = params.path;
             if (params.status !== undefined && params.status !== '') query.status = params.status;
             const res = await api.fetchMenuTree(query);
-            const tree = Array.isArray(res) ? res : [];
+            const tree = pruneEmpty(Array.isArray(res) ? res : []);
             setTreeData(tree);
             return { data: tree, success: true, total: tree.length };
           } catch { return { data: [], success: false, total: 0 }; }
@@ -159,7 +170,7 @@ export default function PermissionMenus() {
         <ProFormText name="menu_name" label="菜单名称" rules={[{ required: true }]} />
         <ProFormTreeSelect name="parent_id" label="父菜单" allowClear
           fieldProps={{
-            treeData: buildTreeSelectData(treeData),
+            treeData: buildTreeSelectData(pruneEmpty(treeData)),
             allowClear: true,
             placeholder: '选择父菜单',
             treeDefaultExpandAll: true,

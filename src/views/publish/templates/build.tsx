@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ModalForm, ProFormText, ProFormTextArea, ProFormSelect, ProFormDependency, ProForm, type ActionType, type ProColumns } from '@ant-design/pro-components';
+import CodeEditor from '@/components/CodeEditor';
 import ProTable from '@/components/ZProTable';
 import { Button, message, Drawer, Tag, Popconfirm } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
@@ -225,10 +226,15 @@ export default function PublishTemplatesBuild() {
           tooltip="创建人不可手填：服务端按当前登录用户记录，避免写错人"
           initialValue={editRecord?.creator ?? currentUserName}
         />
-        <ProFormTextArea name="dockerfile" label="Dockerfile"
-          tooltip="留空则用基础镜像直接构建；填了就以这里为准"
-          fieldProps={{ rows: 8, placeholder: 'FROM golang:1.25-alpine\nWORKDIR /app\nCOPY . .\nRUN go build -o main .\nCMD ["/app/main"]' }} />
-        <ProFormTextArea name="pipeline" label="Pipeline (Jenkinsfile)" fieldProps={{ rows: 8, placeholder: 'pipeline {\n  agent any\n  stages {\n    stage("Build") { steps { sh "make build" } }\n  }\n}' }} />
+        <ProForm.Item name="dockerfile" label="Dockerfile"
+                       tooltip="留空则用基础镜像直接构建；填了就以这里为准">
+          <CodeEditor language="dockerfile" height={220} title="编辑 Dockerfile"
+                      placeholder={'FROM golang:1.25-alpine\nWORKDIR /app\nCOPY . .\nRUN go build -o main .\nCMD ["/app/main"]'} />
+        </ProForm.Item>
+        <ProForm.Item name="pipeline" label="Pipeline (Jenkinsfile)">
+          <CodeEditor language="groovy" height={220} title="编辑 Pipeline (Jenkinsfile)"
+                      placeholder={'pipeline {\n  agent any\n  stages {\n    stage("Build") { steps { sh "make build" } }\n  }\n}'} />
+        </ProForm.Item>
         <ProFormDependency name={['name', 'language', 'dockerfile', 'pipeline']}>
           {(v) => (
             <PreflightCard

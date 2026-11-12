@@ -446,7 +446,7 @@ export default function PublishTasks() {
     { title: '任务ID', dataIndex: 'id', width: 80 },
     { title: '状态', dataIndex: 'status', width: 100, render: (_, row) => <StatusTag status={row.status} /> },
     {
-      title: '版本', dataIndex: 'image_tag', width: 170, search: false,
+      title: '版本', dataIndex: 'image_tag', width: 260, search: false,
       render: (_, row) => (
         <Space size={4}>
           <Typography.Text code style={{ fontSize: 12 }}>{row.image_tag || '—'}</Typography.Text>

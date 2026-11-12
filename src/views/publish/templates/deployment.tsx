@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ModalForm, ProFormText, ProFormTextArea, ProFormSelect, type ActionType, type ProColumns, ProFormDependency, ProForm } from '@ant-design/pro-components';
+import CodeEditor from '@/components/CodeEditor';
 import ProTable from '@/components/ZProTable';
 import { Button, Tag, message, Drawer, Modal, Space, Popconfirm, Select, Typography, Alert, Spin } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
@@ -367,8 +368,11 @@ export default function PublishTemplatesDeployment() {
           options={[{ label: '激活', value: 'active' }, { label: '停用', value: 'inactive' }]}
           initialValue="active"
         />
-        <ProFormTextArea name="content" label="模板内容 (YAML/JSON)" tooltip="保存时后端会做一次语法校验"
-          fieldProps={{ rows: 10, placeholder: '请输入模板内容' }} />
+        <ProForm.Item name="content" label="模板内容 (YAML/JSON)"
+                       tooltip="保存时后端会做一次语法校验">
+          <CodeEditor language="yaml" height={320} title="编辑部署模板"
+                      placeholder={'apiVersion: apps/v1\nkind: Deployment\n# 支持占位符与条件段'} />
+        </ProForm.Item>
         <ProFormText name="description" label="描述" placeholder="请输入描述" />
         {/* 创建人/修改人由服务端按登录身份写入，页面上只看不改 */}
         <ProForm.Group>
