@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ModalForm, ProFormText, ProFormTextArea, ProFormSelect, ProFormDependency, ProForm, type ActionType, type ProColumns } from '@ant-design/pro-components';
 import CodeEditor from '@/components/CodeEditor';
+import CodeDiff from '@/components/CodeDiff';
 import ProTable from '@/components/ZProTable';
 import { Button, message, Drawer, Tag, Popconfirm } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
@@ -268,18 +269,28 @@ export default function PublishTemplatesBuild() {
           pagination={antdPagination(pageSize)} options={false}
           expandable={{
             expandedRowRender: (record) => (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div>
-                  <div style={{ fontWeight: 600, marginBottom: 4 }}>Dockerfile</div>
-                  <pre style={{ background: '#f5f5f5', padding: 8, borderRadius: 4, maxHeight: 280, overflow: 'auto' }}>
-                    {record.dockerfile || '(无)'}
-                  </pre>
+                  <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 6 }}>Dockerfile</div>
+                  <CodeDiff
+                    oldValue={record.dockerfile || ''}
+                    newValue={historyTpl?.dockerfile || ''}
+                    language="dockerfile"
+                    height={240}
+                    oldLabel={`历史 #${record.id}`}
+                    newLabel="当前模板"
+                  />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 600, marginBottom: 4 }}>Pipeline</div>
-                  <pre style={{ background: '#f5f5f5', padding: 8, borderRadius: 4, maxHeight: 280, overflow: 'auto' }}>
-                    {record.pipeline || '(无)'}
-                  </pre>
+                  <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 6 }}>Pipeline</div>
+                  <CodeDiff
+                    oldValue={record.pipeline || ''}
+                    newValue={historyTpl?.pipeline || ''}
+                    language="groovy"
+                    height={240}
+                    oldLabel={`历史 #${record.id}`}
+                    newLabel="当前模板"
+                  />
                 </div>
               </div>
             ),

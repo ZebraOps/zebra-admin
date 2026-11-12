@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ModalForm, ProFormText, ProFormTextArea, ProFormSelect, type ActionType, type ProColumns, ProFormDependency, ProForm } from '@ant-design/pro-components';
 import CodeEditor from '@/components/CodeEditor';
+import CodeDiff from '@/components/CodeDiff';
 import ProTable from '@/components/ZProTable';
-import { Button, Tag, message, Drawer, Modal, Space, Popconfirm, Select, Typography, Alert, Spin } from 'antd';
+import { Button, Tag, message, Drawer, Modal, Space, Popconfirm, Select, Typography, Alert, Spin, Segmented } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import PreflightCard from '@/components/PreflightCard';
 import { isHandledError } from '@/service/request';
@@ -62,6 +63,8 @@ export default function PublishTemplatesDeployment() {
   const [historyList, setHistoryList] = useState<DeployTemplateHistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [viewingHistory, setViewingHistory] = useState<DeployTemplateHistoryItem | null>(null);
+  // 历史弹窗的两种看法：和当前版本对比（默认）/ 只看这一版
+  const [histMode, setHistMode] = useState<'diff' | 'single'>('diff');
 
   // 关联仓库抽屉
   const [reposOpen, setReposOpen] = useState(false);
@@ -438,13 +441,32 @@ export default function PublishTemplatesDeployment() {
         width={860}
         destroyOnClose
       >
-        <pre style={{
-          background: 'var(--zb-surface2)', border: '1px solid var(--zb-border)', borderRadius: 4,
-          padding: 12, maxHeight: '58vh', overflow: 'auto', fontSize: 12, lineHeight: 1.6,
-          fontFamily: 'var(--zb-font-mono)', margin: 0, whiteSpace: 'pre-wrap',
-        }}>
-          {viewingHistory?.content || '(这一版没有内容快照)'}
-        </pre>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+          <Segmented
+            size="small"
+            value={histMode}
+            onChange={(v: string | number) => setHistMode(v as 'diff' | 'single')}
+            options={[{ label: '和历史对比', value: 'diff' }, { label: '只看这一版', value: 'single' }]}
+          />
+        </div>
+        {histMode === 'diff' ? (
+          <CodeDiff
+            oldValue={viewingHistory?.content || ''}
+            newValue={historyTpl?.content || ''}
+            language="yaml"
+            height={460}
+            oldLabel={`历史 #${viewingHistory?.id ?? ''}`}
+            newLabel="当前模板"
+          />
+        ) : (
+          <CodeEditor
+            value={viewingHistory?.content || '(这一版没有内容快照)'}
+            language="yaml"
+            height={460}
+            readOnly
+            title={`历史版本 #${viewingHistory?.id ?? ''}`}
+          />
+        )}
       </Modal>
 
       {/* 关联仓库抽屉 */}
