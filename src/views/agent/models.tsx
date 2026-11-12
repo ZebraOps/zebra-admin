@@ -26,6 +26,7 @@ const PRESETS: Record<string, { base_url: string; hint: string }> = {
   openai: { base_url: 'https://api.openai.com/v1', hint: 'gpt-4o-mini / gpt-4.1' },
   qwen: { base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1', hint: 'qwen-plus / qwen-max' },
   lkeap: { base_url: 'https://api.lkeap.cloud.tencent.com/coding/v3', hint: 'glm-5 / kimi-k2.5' },
+  zhipu: { base_url: 'https://open.bigmodel.cn/api/paas/v4', hint: 'glm-4.6 / glm-4-plus / glm-4-flash' },
   ollama: { base_url: 'http://127.0.0.1:11434/v1', hint: 'qwen2.5:7b（key 随便填）' },
   stub: { base_url: 'http://127.0.0.1:4199/v1', hint: '本地桩，用于验证链路' },
   custom: { base_url: '', hint: '任何 OpenAI 兼容端点' }
@@ -281,7 +282,25 @@ export default function ModelSettings() {
           <Form.Item name="model" label="模型名" rules={[{ required: true }]}>
             <Input placeholder="deepseek-chat" />
           </Form.Item>
-          <Form.Item name="base_url" label="接入地址（OpenAI 兼容）" rules={[{ required: true }]}>
+          <Form.Item
+            name="base_url"
+            label="接入地址（OpenAI 兼容）"
+            rules={[
+              { required: true },
+              {
+                // 踩过的坑：把网页控制台地址（platform.deepseek.com）当 API 端点填进来，
+                // 那边对 POST /chat/completions 返回 429，看着像「限流」，其实是地址根本不对。
+                validator: (_, v: string) => {
+                  if (!v) return Promise.resolve();
+                  if (!/^https?:\/\//.test(v)) return Promise.reject(new Error('要以 http:// 或 https:// 开头'));
+                  if (!/\/(v\d+|compatible-mode|api|openai)/.test(v)) {
+                    return Promise.reject(new Error('API 端点一般带版本路径（如 /v1、/v4、/compatible-mode/v1），你填的像是网页地址'));
+                  }
+                  return Promise.resolve();
+                },
+              },
+            ]}
+          >
             <Input placeholder="https://api.deepseek.com/v1" />
           </Form.Item>
           <Form.Item
