@@ -123,7 +123,12 @@ export default function BaseLayout() {
 
           <Content
             className="zb-shell__content"
-            style={{ padding: isMobile ? 12 : 18, minHeight: 'calc(100vh - 56px)', background: 'transparent' }}
+            // 这里原来还有 minHeight: calc(100vh - 56px)。它和 .zb-shell__viewport 的
+            // min-height:100vh 重复占了一层：header(56) + (100vh-56) + padding(36) > 100vh，
+            // 于是每个页面都多出约 38px 的可滚高度——首页小马对话里滚到底，滚动链把事件
+            // 传给外层，整页就被推上去又弹回来（「一上一下在动」）。背景由 viewport 的
+            // min-height 撑住，这里不再重复保留高度。
+            style={{ padding: isMobile ? 12 : 18, background: 'transparent' }}
           >
             <div className="zb-shell__content-inner">
               <div className="zb-shell__panel">

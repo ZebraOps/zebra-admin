@@ -109,11 +109,48 @@ export default function HomePage() {
 
   // 小马是全局单实例，「小马」页签只提供一个挂载容器：对话状态在两边共享
   const xiaomaSlot = useRef<HTMLDivElement>(null);
+  // 对话卡片的高度必须按「实际可用高度」算：写死 calc(100vh - 210px) 会留下几十像素的落差，
+  // 滚轮到对话区底部时滚动链把事件传给外层，整页被推上去——这就是「一上一下在动」。
+  const [cardBox, setCardBox] = useState<{ top: number; below: number } | null>(null);
   const setInlineEl = useXiaomaStore((s) => s.setInlineEl);
   useEffect(() => {
     setInlineEl(view === 'xiaoma' ? xiaomaSlot.current : null);
     return () => setInlineEl(null);
   }, [view, setInlineEl]);
+
+  useEffect(() => {
+    if (view !== 'xiaoma') {
+      setCardBox(null);
+      return;
+    }
+    // 只量「卡片上方占了多少」这一件稳定的事；量完就守值不变（避免量高度→高度变→再量的死循环）。
+    // 用 ResizeObserver 盯 body：首屏数据到达后 Segmented 行可能换行、上方会变高。
+    let raf = 0;
+    const measure = () => {
+      const el = xiaomaSlot.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const top = Math.round(rect.top + window.scrollY);
+      // 卡片下方只剩内容区的 padding —— 不能拿 documentElement.scrollHeight 去量：
+      // .zb-shell 有 min-margin 100vh，页面没溢出时 scrollHeight 也是 100vh，
+      // 用它算「下方留白」会得到一个随卡片高度变化的假值，卡片会越算越矮。
+      const shell = el.closest('.zb-shell__content') as HTMLElement | null;
+      const below = shell ? Math.round(parseFloat(getComputedStyle(shell).paddingBottom) || 0) : 0;
+      setCardBox((prev) => (prev && prev.top === top && prev.below === below ? prev : { top, below }));
+    };
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(measure);
+    });
+    ro.observe(document.body);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+      cancelAnimationFrame(raf);
+    };
+  }, [view]);
   const [loading, setLoading] = useState(true);
   const [apps, setApps] = useState<number | string>('—');
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -287,7 +324,13 @@ export default function HomePage() {
       </div>
 
       {view === 'xiaoma' ? (
-        <div className="zb-home-xiaoma" ref={xiaomaSlot} />
+        <div
+          className="zb-home-xiaoma"
+          ref={xiaomaSlot}
+          // -8px：滚动高度里含亚像素与边框取整，量出来总是比真实值小几像素；留 4px 余量
+          // 保证页面不会多出那条「刚好能滚 3 像素」的缝（实测 4px 还差 3px，取 8px）。
+          style={cardBox ? { height: `calc(100vh - ${cardBox.top + cardBox.below + 8}px)` } : undefined}
+        />
       ) : view === 'dev' ? (
         <>
           <Row gutter={[16, 16]}>
