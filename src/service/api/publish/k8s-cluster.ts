@@ -393,6 +393,8 @@ export interface HPAItem {
   target_name: string;
   min_replicas: number;
   max_replicas: number;
+  /** 现有 CPU 利用率阈值；非 CPU 指标时为 0 */
+  cpu_target?: number;
   current_replicas: number;
   desired_replicas: number;
   metrics: string[];
@@ -411,6 +413,26 @@ export interface ScaleResult {
   hpa_warning: string;
   message: string;
 }
+
+export interface HPAUpdateResult {
+  name: string;
+  namespace: string;
+  min_replicas: number;
+  max_replicas: number;
+  cpu_target: number;
+  prev_min: number;
+  prev_max: number;
+  prev_cpu: number;
+  applied: boolean;
+  message: string;
+}
+
+/** 调整 HPA：min/max 副本 + CPU 阈值（dry_run 只做服务端校验） */
+export const updateHPA = (
+  clusterId: number,
+  name: string,
+  body: { namespace: string; min_replicas?: number; max_replicas?: number; cpu_target?: number; dry_run?: boolean },
+) => http.put<HPAUpdateResult>(`/cicd/api/k8s/clusters/${clusterId}/hpas/${name}`, body);
 
 export const listHPAs = (clusterId: number, namespace?: string) =>
   http.get<HPAItem[]>(`/cicd/api/k8s/clusters/${clusterId}/hpas`, { namespace });

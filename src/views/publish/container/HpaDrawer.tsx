@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Drawer, Table, Tag, Space, Select, Button, Empty, message, Typography, Alert } from 'antd';
-import { ReloadOutlined } from '@ant-design/icons';
+import { Drawer, Table, Tag, Space, Select, Button, Empty, message, Typography, Alert, Modal, InputNumber, Form, Descriptions } from 'antd';
+import { ReloadOutlined, SlidersOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, HPAItem } from '@/service/api/publish/k8s-cluster';
 import { isHandledError } from '@/service/request';
 import EmbeddableDrawer from './EmbeddableDrawer';
+
+// 空命名空间在 K8s 客户端里就是「跨命名空间列举」
+const NS_ALL = '__all__';
 
 /**
  * 自动伸缩：谁被 HPA 管着、现在几个副本、指标到没到阈值。
@@ -15,16 +18,22 @@ import EmbeddableDrawer from './EmbeddableDrawer';
 export default function HpaDrawer({
   open, embedded, cluster, onClose,
 }: { open: boolean; embedded?: boolean; cluster?: K8sCluster | null; onClose: () => void }) {
-  const [namespace, setNamespace] = useState('');
+  const [namespace, setNamespace] = useState(NS_ALL);
   const [namespaces, setNamespaces] = useState<string[]>([]);
   const [rows, setRows] = useState<HPAItem[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // 调整弹窗：min/max + CPU 阈值。只改这三个值，不换指标类型。
+  const [editRow, setEditRow] = useState<HPAItem | null>(null);
+  const [editBusy, setEditBusy] = useState(false);
+  const [dryResult, setDryResult] = useState<api.HPAUpdateResult | null>(null);
+  const [form] = Form.useForm<{ min: number; max: number; cpu: number }>();
 
   const load = () => {
     if (!cluster?.id) return;
     setLoading(true);
     // 首屏 namespace 还没 set 时用集群默认值，避免先拉一次全量
-    api.listHPAs(cluster.id, namespace || cluster.namespace || 'default')
+    api.listHPAs(cluster.id, namespace === NS_ALL ? undefined : namespace)
       .then((l) => setRows(Array.isArray(l) ? l : []))
       .catch((e) => {
         if (!isHandledError(e)) message.error(e?.message || '加载失败');
@@ -36,11 +45,45 @@ export default function HpaDrawer({
   useEffect(() => {
     if (!(open || embedded) || !cluster?.id) return;
     api.listNamespaces(cluster.id).then((l) => setNamespaces(Array.isArray(l) ? l : [])).catch(() => setNamespaces([]));
-    setNamespace(cluster.namespace || 'default');
+    setNamespace(NS_ALL);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, embedded, cluster?.id]);
 
   useEffect(() => { if (open || embedded) load(); /* eslint-disable-next-line */ }, [open, namespace]);
+
+  const openEdit = (row: HPAItem) => {
+    setEditRow(row);
+    setDryResult(null);
+    // 优先用现有 CPU 阈值；非 CPU 指标（返回 0）时给 70，保存时才真正写进去
+    form.setFieldsValue({ min: row.min_replicas, max: row.max_replicas, cpu: row.cpu_target || 70 });
+  };
+
+  const submitEdit = async (dryRun: boolean) => {
+    if (!editRow || !cluster?.id) return;
+    const v = await form.validateFields();
+    setEditBusy(true);
+    try {
+      const r = await api.updateHPA(cluster.id, editRow.name, {
+        namespace: editRow.namespace,
+        min_replicas: v.min,
+        max_replicas: v.max,
+        cpu_target: v.cpu,
+        dry_run: dryRun,
+      });
+      if (dryRun) {
+        setDryResult(r);
+        message.info(r.message);
+      } else {
+        message.success(r.message);
+        setEditRow(null);
+        load();
+      }
+    } catch (e: any) {
+      if (!isHandledError(e)) message.error(e?.message || '调整 HPA 失败');
+    } finally {
+      setEditBusy(false);
+    }
+  };
 
   return (
     <EmbeddableDrawer
@@ -53,8 +96,9 @@ export default function HpaDrawer({
     >
       <Space wrap style={{ marginBottom: 12 }}>
         <Select
-          showSearch style={{ width: 200 }} value={namespace} onChange={setNamespace}
-          options={namespaces.map((n) => ({ label: n, value: n }))} placeholder="命名空间"
+          showSearch style={{ width: 220 }} value={namespace} onChange={setNamespace}
+          options={[{ label: '全部命名空间', value: NS_ALL },
+            ...namespaces.map((n) => ({ label: n, value: n }))]} placeholder="命名空间"
         />
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
           被 HPA 管理的工作负载，手动改副本数会被它覆盖回去
@@ -77,7 +121,8 @@ export default function HpaDrawer({
         pagination={{ pageSize: 20, showTotal: (t) => `共 ${t} 条` }}
         scroll={{ x: 1000 }}
         columns={[
-          { title: '名称', dataIndex: 'name', width: 220, ellipsis: true },
+          { title: '名称', dataIndex: 'name', width: 200, ellipsis: true },
+          { title: '命名空间', dataIndex: 'namespace', width: 130 },
           {
             title: '目标', key: 'target', width: 240,
             render: (_: unknown, r: HPAItem) => <Space size={6}><Tag>{r.target_kind}</Tag>{r.target_name}</Space>,
@@ -116,9 +161,79 @@ export default function HpaDrawer({
               ),
           },
           { title: '已存在', dataIndex: 'age', width: 90 },
+          {
+            title: '操作', key: 'actions', width: 110, fixed: 'right',
+            render: (_: unknown, r: HPAItem) => (
+              <Button type="link" size="small" icon={<SlidersOutlined />} onClick={() => openEdit(r)}>调整</Button>
+            ),
+          },
         ]}
         locale={{ emptyText: <Empty description="没有自动伸缩配置" /> }}
       />
+
+      <Modal
+        open={Boolean(editRow)}
+        title={editRow ? `调整自动伸缩 · ${editRow.namespace}/${editRow.name}` : ''}
+        onCancel={() => setEditRow(null)}
+        destroyOnClose
+        footer={[
+          <Button key="cancel" onClick={() => setEditRow(null)}>取消</Button>,
+          <Button key="dry" onClick={() => void submitEdit(true)} loading={editBusy}>校验</Button>,
+          <Button key="ok" type="primary" onClick={() => void submitEdit(false)} loading={editBusy}>保存</Button>,
+        ]}
+      >
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message="只改副本区间和 CPU 阈值"
+          description="指标类型（CPU / 内存 / 自定义）不在这里换；改完 HPA 立即生效，正在跑的副本不会被重启。"
+        />
+        {editRow && (
+          <Descriptions size="small" column={3} style={{ marginBottom: 12 }}
+            items={[
+              { key: 'target', label: '目标', children: `${editRow.target_kind} ${editRow.target_name}` },
+              { key: 'cur', label: '当前副本', children: `${editRow.current_replicas} / 期望 ${editRow.desired_replicas}` },
+              { key: 'range', label: '现有区间', children: `${editRow.min_replicas}–${editRow.max_replicas}` },
+            ]}
+          />
+        )}
+        <Form form={form} layout="vertical">
+          <Space size={16} align="start">
+            <Form.Item name="min" label="最小副本" rules={[{ required: true, message: '填最小副本' }]}>
+              <InputNumber min={0} max={500} precision={0} style={{ width: 140 }} />
+            </Form.Item>
+            <Form.Item
+              name="max"
+              label="最大副本"
+              dependencies={['min']}
+              rules={[
+                { required: true, message: '填最大副本' },
+                ({ getFieldValue }) => ({
+                  validator(_, value) {
+                    const min = getFieldValue('min');
+                    if (value === undefined || min === undefined || value >= min) return Promise.resolve();
+                    return Promise.reject(new Error('最大副本不能小于最小副本'));
+                  },
+                }),
+              ]}
+            >
+              <InputNumber min={1} max={500} precision={0} style={{ width: 140 }} />
+            </Form.Item>
+            <Form.Item name="cpu" label="CPU 阈值(%)" rules={[{ required: true, message: '填 CPU 阈值' }]}>
+              <InputNumber min={1} max={100} precision={0} style={{ width: 140 }} />
+            </Form.Item>
+          </Space>
+        </Form>
+        {dryResult && (
+          <Alert
+            type="success"
+            showIcon
+            message={dryResult.message}
+            description={`当前区间 ${dryResult.prev_min}–${dryResult.prev_max}、CPU ${dryResult.prev_cpu || '未配置'}% → 提交后 ${dryResult.min_replicas}–${dryResult.max_replicas}、CPU ${dryResult.cpu_target}%`}
+          />
+        )}
+      </Modal>
     </EmbeddableDrawer>
   );
 }
