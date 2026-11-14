@@ -7,6 +7,14 @@ import {
   PoweroffOutlined, ExpandOutlined, CompressOutlined, DashboardOutlined, DeleteOutlined,
 } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
+
+// 「全部命名空间」不是真实命名空间：接口传空串就是跨命名空间列举。
+// 用真实名字当默认值会让刚发布到新命名空间的服务看起来「不存在」。
+const NS_ALL = '__all__';
+
+// 列全部命名空间时把 kube-system 这类系统组件排到最后：不是不让看，
+// 而是用户上来找的是自己刚发的服务，前面十条全是 coredns/kindnet 会以为没发上去。
+const SYSTEM_NS = new Set(['kube-system', 'kube-public', 'kube-node-lease', 'local-path-storage']);
 import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, WorkloadPod, WorkloadSummary } from '@/service/api/publish/k8s-cluster';
 import PodTerminal from './PodTerminal';
@@ -317,7 +325,7 @@ interface Props {
 export default function WorkloadDrawer({ open, embedded, cluster, onClose }: Props) {
   const can = useCapabilities();
   const { hasComp } = usePermission();
-  const [namespace, setNamespace] = useState('default');
+  const [namespace, setNamespace] = useState(NS_ALL);
   const [namespaces, setNamespaces] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [workloads, setWorkloads] = useState<WorkloadSummary[]>([]);
@@ -359,13 +367,24 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose }: Pro
       setLoading(true);
       try {
         const res = await api.listWorkloadsPaged(cluster.id, {
-          namespace: ns,
+          namespace: ns === NS_ALL ? undefined : ns,
           keyword: (opts?.keyword ?? debouncedKw) || undefined,
           status: (opts?.status ?? statusFilter) || undefined,
           page: opts?.page ?? page,
           size: opts?.size ?? pageSize,
         });
-        setWorkloads(Array.isArray(res?.records) ? res.records : []);
+        const rows = Array.isArray(res?.records) ? [...res.records] : [];
+        if (ns === NS_ALL) {
+          // 业务命名空间在前，系统组件在后（组内按命名空间、名称）
+          rows.sort((a, b) => {
+            const sa = SYSTEM_NS.has(a.namespace) ? 1 : 0;
+            const sb = SYSTEM_NS.has(b.namespace) ? 1 : 0;
+            if (sa !== sb) return sa - sb;
+            if (a.namespace !== b.namespace) return String(a.namespace).localeCompare(String(b.namespace));
+            return String(a.name).localeCompare(String(b.name));
+          });
+        }
+        setWorkloads(rows);
         setTotal(res?.total ?? 0);
         setStats(res?.stats ?? null);
         setLoadError(null);
@@ -470,10 +489,9 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose }: Pro
 
   useEffect(() => {
     if (!(open || embedded) || !cluster) return;
-    const ns = cluster.namespace || 'default';
-    setNamespace(ns);
+    setNamespace(NS_ALL);
     void loadNamespaces();
-    void loadWorkloads(ns);
+    void loadWorkloads(NS_ALL);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, embedded, cluster?.id]);
 
@@ -523,6 +541,11 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose }: Pro
           <Tag>{row.kind}</Tag>
         </Space>
       ),
+    },
+    // 列全部命名空间时，不知道这条在哪个 ns 就没法排查
+    {
+      title: '命名空间', dataIndex: 'namespace', width: 130,
+      render: (v: string) => <span style={{ fontSize: 12, color: 'var(--zb-text-2)' }}>{v || '—'}</span>,
     },
     {
       title: '就绪', dataIndex: 'ready', width: 90,
@@ -656,7 +679,8 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose }: Pro
                 setNamespace(v);
                 void loadWorkloads(v);
               }}
-              options={namespaces.map((n) => ({ label: n, value: n }))}
+              options={[{ label: '全部命名空间', value: NS_ALL },
+                ...namespaces.map((n) => ({ label: n, value: n }))]}
             />
             <Input.Search
               allowClear
@@ -721,7 +745,7 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose }: Pro
                 ? `连不上集群或读取失败：${loadError}`
                 : debouncedKw || statusFilter
                   ? '没有匹配的服务，换个关键字或状态试试'
-                  : `命名空间 ${namespace} 下没有工作负载`
+                  : `${namespace === NS_ALL ? '所有命名空间' : `命名空间 ${namespace}`} 下没有工作负载`
             }
           />
         ) : (
@@ -751,7 +775,8 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose }: Pro
                   <PodsPanel
                     cluster={cluster}
                     workload={row}
-                    namespace={namespace}
+                    // 列「全部命名空间」时不能用选择的那个值，否则 Pod 列表会串到别的 ns
+                    namespace={row.namespace || (namespace === NS_ALL ? '' : namespace)}
                     refreshToken={refreshToken}
                     onLogs={(p) => void openLogs(p)}
                     onEvents={(p) => void openEvents(p)}
