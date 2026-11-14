@@ -3,7 +3,7 @@ import { ModalForm, ProFormText, ProFormSelect, ProFormDependency, ProForm, ProF
 import ProTable from '@/components/ZProTable';
 import {
   Button, Tag, message, Space, Alert, Tooltip, Drawer, Timeline, Descriptions, Table, Card,
-  Select, Empty, Spin, Typography, Popconfirm, Modal, Switch, Collapse,
+  Select, Empty, Spin, Typography, Popconfirm, Modal, Switch, Collapse, Tabs,
 } from 'antd';
 import { isHandledError } from '@/service/request';
 import type { ProFormInstance } from '@ant-design/pro-components';
@@ -74,6 +74,63 @@ const fmtTime = (v?: string) => {
   if (!d.isValid() || d.year() < 2000) return '—';
   return d.format('YYYY-MM-DD HH:mm:ss');
 };
+
+/**
+ * 任务详情里的「本次参数」：构建参数 / 部署参数各一页。
+ *
+ * 数据是建任务那一刻拍下的快照（后端 deploy_tasks.build_params / deploy_params），
+ * 不是现读模板——模板后来改了，历史任务显示的仍是当时那套值。
+ */
+const PARAM_ORDER = [
+  'REPLICAS', 'CPU_REQUEST', 'CPU_LIMIT', 'MEM_REQUEST', 'MEM_LIMIT',
+  'ENABLE_HPA', 'HPA_MIN', 'HPA_MAX', 'HPA_CPU_TARGET',
+  'SERVICE_PORT', 'HEALTH_PATH',
+  'READINESS_INITIAL_DELAY', 'READINESS_PERIOD', 'READINESS_TIMEOUT', 'READINESS_FAILURE', 'READINESS_SUCCESS',
+  'LIVENESS_INITIAL_DELAY', 'LIVENESS_PERIOD', 'LIVENESS_TIMEOUT', 'LIVENESS_FAILURE', 'LIVENESS_SUCCESS',
+];
+
+function parseParams(raw?: string): { k: string; v: string }[] {
+  if (!raw) return [];
+  let obj: Record<string, unknown> = {};
+  try {
+    obj = JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    return [];
+  }
+  const keys = Object.keys(obj);
+  const rank = (k: string) => {
+    const i = PARAM_ORDER.indexOf(k);
+    return i === -1 ? PARAM_ORDER.length + 1 : i;
+  };
+  return keys
+    .sort((a, b) => (rank(a) - rank(b)) || a.localeCompare(b))
+    .map((k) => ({ k, v: obj[k] === null || obj[k] === undefined ? '' : String(obj[k]) }));
+}
+
+function ParamTable({ rows, hint }: { rows: { k: string; v: string }[]; hint: string }) {
+  if (rows.length === 0) {
+    return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={hint} />;
+  }
+  return (
+    <>
+      <div style={{ fontSize: 12, color: 'var(--zb-text-3)', marginBottom: 8 }}>{hint}</div>
+      <Table
+        rowKey="k"
+        size="small"
+        pagination={false}
+        dataSource={rows}
+        scroll={{ y: 260 }}
+        columns={[
+          {
+            title: '参数', dataIndex: 'k', width: 240,
+            render: (v: string) => <Typography.Text code style={{ fontSize: 12 }}>{v}</Typography.Text>,
+          },
+          { title: '值', dataIndex: 'v', ellipsis: true },
+        ]}
+      />
+    </>
+  );
+}
 
 export default function PublishTasks() {
   const [pageSize] = usePageSize();
@@ -267,6 +324,11 @@ export default function PublishTasks() {
   // 打开详情：拉状态时间线
   const openDetail = async (row: DeployTask) => {
     setDetail(row);
+    // 列表行是精简过的（没有参数快照），详情要用接口那份：构建参数 / 部署参数只在详情里返回
+    void api
+      .getDeployTask(row.id)
+      .then((fresh) => { if (fresh) setDetail(fresh as DeployTask); })
+      .catch(() => undefined);
     setPrevSuccess(null);
     void api
       .fetchPreviousSuccess(row.id)
@@ -692,6 +754,39 @@ export default function PublishTasks() {
                 <Button icon={<RedoOutlined />} loading={redeploying === detail.id}>重新发布</Button>
               </Popconfirm>
             </Space>
+
+            <Typography.Title level={5} style={{ marginTop: 24 }}>本次参数</Typography.Title>
+            {(() => {
+              const buildRows = parseParams(detail.build_params);
+              const deployRows = parseParams(detail.deploy_params);
+              return (
+                <Tabs
+                  size="small"
+                  items={[
+                    {
+                      key: 'build',
+                      label: `构建参数（${buildRows.length}）`,
+                      children: (
+                        <ParamTable
+                          rows={buildRows}
+                          hint="Jenkins 构建时传给 pipeline 的参数（BUILD_PATH / DOCKERFILE / BUILD_ARGS 等）"
+                        />
+                      ),
+                    },
+                    {
+                      key: 'deploy',
+                      label: `部署参数（${deployRows.length}）`,
+                      children: (
+                        <ParamTable
+                          rows={deployRows}
+                          hint="渲染 K8s 清单时用的参数（副本 / 资源 / HPA / 探针），含应用上的端口与探活路径"
+                        />
+                      ),
+                    },
+                  ]}
+                />
+              );
+            })()}
 
             <Typography.Title level={5} style={{ marginTop: 24 }}>历史版本</Typography.Title>
             {versions.length === 0 ? (

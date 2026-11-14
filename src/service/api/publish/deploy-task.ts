@@ -32,6 +32,10 @@ export interface DeployTask {
   changes?: string;
   /** 非 0 表示这是一次回滚，值是源任务 id */
   rollback_from?: number;
+  /** 这次发布实际生效的构建参数快照（JSON 字符串，键值对） */
+  build_params?: string;
+  /** 这次发布实际生效的部署参数快照（JSON 字符串，键值对） */
+  deploy_params?: string;
   /** 回滚任务跳过 Jenkins 构建 */
   skip_build?: boolean;
 }
