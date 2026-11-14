@@ -81,6 +81,10 @@ export default function Xiaoma() {
   const inlineEl = useXiaomaStore((s) => s.inlineEl);
   const userInfo = useAuthStore((s) => s.userInfo);
   const [input, setInput] = useState('');
+  // 机器人只在「对话框被激活」时出现：指针落进输入框、正在输入、正在听、正在回。
+  // 一直杵在那儿反而抢注意力，也显得页面是空的还在说话。
+  const [inputFocused, setInputFocused] = useState(false);
+  const blurTimer = useRef<number | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [tools, setTools] = useState<ToolActivity[]>([]);
   const [busy, setBusy] = useState(false);
@@ -225,6 +229,7 @@ export default function Xiaoma() {
   const baseInputRef = useRef('');
 
   const mascotState: 'idle' | 'thinking' | 'listening' = busy ? 'thinking' : listening ? 'listening' : 'idle';
+  const botVisible = inputFocused || input.trim() !== '' || listening || busy;
 
   /**
    * 机器人旁边的两行字。
@@ -889,14 +894,17 @@ ${c?.summary || ''}
                   </div>
                 )}
                 <div className="zb-xm-card">
-                  {/* 机器人固定在卡片左上角，右边一行随状态变化的文案（不是随机乱跳，见 botCopy） */}
-                  <div className="zb-xm-botrow">
-                    <XiaomaMascot state={mascotState} textLength={input.length} size="sm" />
-                    <div className="zb-xm-botcopy">
-                      <div className="zb-xm-botcopy__t">{botCopy.title}</div>
-                      <div className="zb-xm-botcopy__d">{botCopy.hint}</div>
+                  {/* 机器人固定在卡片左上角，右边一行随状态变化的文案（不是随机乱跳，见 botCopy）。
+                      只有对话框被激活才出现：聚焦 / 有输入 / 正在听 / 正在回。 */}
+                  {botVisible && (
+                    <div className="zb-xm-botrow">
+                      <XiaomaMascot state={mascotState} textLength={input.length} size="sm" />
+                      <div className="zb-xm-botcopy">
+                        <div className="zb-xm-botcopy__t">{botCopy.title}</div>
+                        <div className="zb-xm-botcopy__d">{botCopy.hint}</div>
+                      </div>
                     </div>
-                  </div>
+                  )}
                   <Input.TextArea
                     className="zb-xm-input"
                     value={input}
@@ -905,6 +913,16 @@ ${c?.summary || ''}
                       ? "正在听…（说完再点一次麦克风）"
                       : sessionId ? `接着会话 #${sessionId} 说…` : "输入问题，Enter 发送，Shift+Enter 换行"}
                     autoSize={{ minRows: 1, maxRows: 5 }}
+                    onFocus={() => {
+                      // 取消挂起的失焦动作，否则「点回来」之后又被那一次定时器关掉
+                      if (blurTimer.current) window.clearTimeout(blurTimer.current);
+                      setInputFocused(true);
+                    }}
+                    // 点「发送」会先 blur 再 click，立刻置 false 会让机器人闪一下再回来
+                    onBlur={() => {
+                      if (blurTimer.current) window.clearTimeout(blurTimer.current);
+                      blurTimer.current = window.setTimeout(() => setInputFocused(false), 150);
+                    }}
                     onPressEnter={(e) => {
                       if (!e.shiftKey) {
                         e.preventDefault();
