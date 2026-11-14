@@ -5,6 +5,7 @@ import {
 import {
   ReloadOutlined, RobotOutlined, FileTextOutlined, BellOutlined, CodeOutlined,
   PoweroffOutlined, ExpandOutlined, CompressOutlined, DashboardOutlined, DeleteOutlined,
+  CopyOutlined,
 } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 
@@ -15,6 +16,55 @@ const NS_ALL = '__all__';
 // 列全部命名空间时把 kube-system 这类系统组件排到最后：不是不让看，
 // 而是用户上来找的是自己刚发的服务，前面十条全是 coredns/kindnet 会以为没发上去。
 const SYSTEM_NS = new Set(['kube-system', 'kube-public', 'kube-node-lease', 'local-path-storage']);
+
+/**
+ * 可复制的单元格：点右侧小图标把完整值写进剪贴板。
+ *
+ * 为什么不用 Typography.Text copyable：它在 ellipsis 的单元格里会被一起裁掉，
+ * 而 IP / 节点名恰恰是又长又要复制的。这里自己控制省略与图标。
+ * 非安全上下文（http 访问）没有 navigator.clipboard，退回 execCommand。
+ */
+function CopyCell({ value, label, width = 150 }: { value?: string; label: string; width?: number }) {
+  if (!value) return <span style={{ color: 'var(--zb-text-3)' }}>—</span>;
+  const copy = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(value);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = value;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      message.success(`已复制 ${label}：${value}`);
+    } catch {
+      message.error('复制失败，请手动选中复制');
+    }
+  };
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, maxWidth: width }}>
+      <Tooltip title={value}>
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 12 }}>
+          {value}
+        </span>
+      </Tooltip>
+      <Tooltip title={`复制 ${label}`}>
+        <Button
+          type="text"
+          size="small"
+          icon={<CopyOutlined style={{ fontSize: 11 }} />}
+          style={{ padding: 0, height: 18, minWidth: 18, flex: '0 0 auto' }}
+          onClick={copy}
+        />
+      </Tooltip>
+    </span>
+  );
+}
 import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, WorkloadPod, WorkloadSummary } from '@/service/api/publish/k8s-cluster';
 import PodTerminal from './PodTerminal';
@@ -193,8 +243,14 @@ function PodsPanel({
         );
       },
     },
-    { title: 'IP', dataIndex: 'pod_ip', width: 130 },
-    { title: '节点', dataIndex: 'node_name', width: 150, ellipsis: true },
+    {
+      title: 'IP', dataIndex: 'pod_ip', width: 160,
+      render: (v: string) => <CopyCell value={v} label="IP" width={125} />,
+    },
+    {
+      title: '节点', dataIndex: 'node_name', width: 190,
+      render: (v: string) => <CopyCell value={v} label="节点" width={160} />,
+    },
     {
       title: '容器',
       dataIndex: 'containers',
