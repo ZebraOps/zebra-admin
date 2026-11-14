@@ -125,6 +125,9 @@ function PodsPanel({
     {
       title: 'Pod',
       dataIndex: 'name',
+      // 必须给宽度：antd 会把没写宽的列压到最小（实测 26px），
+      // 表头文字直接压到「状态」列上，看着就是列重叠。
+      width: 220,
       render: (v: string, row) => (
         <Space size={6}>
           <span>{v}</span>
@@ -195,6 +198,7 @@ function PodsPanel({
     {
       title: '容器',
       dataIndex: 'containers',
+      width: 110,
       render: (v: WorkloadPod['containers']) => (
         <Space size={4} wrap>
           {v?.map((c) => (
@@ -309,7 +313,8 @@ function PodsPanel({
             setSize(s2);
           },
         }}
-        scroll={{ x: 1150 }}
+        // 列宽合计已经超过容器，用 max-content 让表格自己撑开并横向滚动
+        scroll={{ x: 'max-content' }}
       />
     </div>
   );
