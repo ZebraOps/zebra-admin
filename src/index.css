@@ -1987,9 +1987,17 @@ body.zb-resizing iframe { pointer-events: none; }
 /* 字段下方的说明：讲"会发生什么"，不复述标签 */
 .zb-field-hint { display: block; font-size: 12px; line-height: 1.5; color: var(--zb-text-3); }
 
-/* 空表格不该出现横向滚动条：scroll.x=max-content 在没有数据时会把容器撑出滚动条 */
+/* 空表格不该出现横向滚动条 —— 但也不能一刀切 hidden：
+   告警事件那种表列宽固定 758px，容器只有 550px，hidden 会把「次数/消息」两列
+   连同表头一起裁掉，且没有任何办法滚过去（页面体检就是这么抓出来的）。
+   改成 overflow-x:auto 但隐藏滚动条视觉：不出现丑横条，需要时仍能滑。 */
 .ant-table-body:has(.ant-table-placeholder),
-.ant-table-content:has(.ant-table-placeholder) { overflow-x: hidden !important; }
+.ant-table-content:has(.ant-table-placeholder) {
+  overflow-x: auto !important;
+  scrollbar-width: none;
+}
+.ant-table-body:has(.ant-table-placeholder)::-webkit-scrollbar,
+.ant-table-content:has(.ant-table-placeholder)::-webkit-scrollbar { height: 0; }
 
 /* 检查卡在弹窗里必须留在文档流里。
    之前用 position: sticky + bottom: 0 让它常驻视口底部，结果它浮在最后一行字段
