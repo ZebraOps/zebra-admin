@@ -119,7 +119,9 @@ export default function HpaDrawer({
         loading={loading}
         dataSource={rows}
         pagination={{ pageSize: 20, showTotal: (t) => `共 ${t} 条` }}
-        scroll={{ x: 1000 }}
+        // 列宽合计已经超过容器：用 max-content 让表格撑开并横向滚动，
+        // 写死 1000 会把没写宽的「指标」列压到很窄，标签换行成一坨
+        scroll={{ x: 'max-content' }}
         columns={[
           { title: '名称', dataIndex: 'name', width: 200, ellipsis: true },
           { title: '命名空间', dataIndex: 'namespace', width: 130 },
@@ -137,7 +139,7 @@ export default function HpaDrawer({
             ),
           },
           {
-            title: '指标', dataIndex: 'metrics',
+            title: '指标', dataIndex: 'metrics', width: 260,
             render: (v: string[]) =>
               v?.length ? (
                 <Space size={4} wrap>
