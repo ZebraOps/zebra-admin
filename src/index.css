@@ -109,6 +109,9 @@
 /* ── Base ───────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; padding: 0; }
+/* 竖向滚动条始终占位：页面高度刚好卡在 100vh 时，滚动条会反复出现/消失，
+   内容区宽度在 1600↔1597 之间来回切，看着就是「左右闪动」。 */
+html { scrollbar-gutter: stable; }
 
 body {
   font-size: var(--zb-fs-ui);

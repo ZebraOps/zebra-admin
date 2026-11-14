@@ -112,6 +112,11 @@ export default function HomePage() {
   // 对话卡片的高度必须按「实际可用高度」算：写死 calc(100vh - 210px) 会留下几十像素的落差，
   // 滚轮到对话区底部时滚动链把事件传给外层，整页被推上去——这就是「一上一下在动」。
   const [cardBox, setCardBox] = useState<{ top: number; below: number } | null>(null);
+  // 可视高度单独存一份：100vh 含滚动条，滚动条有无会让卡片高度跳，
+  // 卡片一变高又挤出/缩回滚动条 → 自激抖动。clientHeight 是真实可用高度。
+  const [viewH, setViewH] = useState<number>(() =>
+    typeof document === 'undefined' ? 0 : document.documentElement.clientHeight
+  );
   const setInlineEl = useXiaomaStore((s) => s.setInlineEl);
   useEffect(() => {
     setInlineEl(view === 'xiaoma' ? xiaomaSlot.current : null);
@@ -138,6 +143,9 @@ export default function HomePage() {
       const below = shell ? Math.round(parseFloat(getComputedStyle(shell).paddingBottom) || 0) : 0;
       setCardBox((prev) => (prev && prev.top === top && prev.below === below ? prev : { top, below }));
     };
+    const onViewport = () => setViewH(document.documentElement.clientHeight);
+    onViewport();
+    window.addEventListener('resize', onViewport);
     const ro = new ResizeObserver(() => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(measure);
@@ -148,6 +156,7 @@ export default function HomePage() {
     return () => {
       ro.disconnect();
       window.removeEventListener('resize', measure);
+      window.removeEventListener('resize', onViewport);
       cancelAnimationFrame(raf);
     };
   }, [view]);
@@ -329,7 +338,7 @@ export default function HomePage() {
           ref={xiaomaSlot}
           // -8px：滚动高度里含亚像素与边框取整，量出来总是比真实值小几像素；留 4px 余量
           // 保证页面不会多出那条「刚好能滚 3 像素」的缝（实测 4px 还差 3px，取 8px）。
-          style={cardBox ? { height: `calc(100vh - ${cardBox.top + cardBox.below + 8}px)` } : undefined}
+          style={cardBox && viewH ? { height: `${Math.max(420, viewH - cardBox.top - cardBox.below - 8)}px` } : undefined}
         />
       ) : view === 'dev' ? (
         <>
