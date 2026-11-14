@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Drawer, Table, Tag, Space, Select, Input, Button, Empty, message, Typography, Modal } from 'antd';
 import { ReloadOutlined, LockOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/publish/k8s-cluster';
+
+// 空命名空间 = 跨命名空间列举
+const NS_ALL = '__all__';
 import type { K8sCluster, ConfigMapItem, SecretItem, PVCItem } from '@/service/api/publish/k8s-cluster';
 import { isHandledError } from '@/service/request';
 import { ConfigMapEditor, SecretEditor } from './ConfigEditors';
@@ -23,7 +26,7 @@ export default function ConfigStorageDrawer({
   open, embedded, cluster, onClose,
 }: { open: boolean; embedded?: boolean; cluster?: K8sCluster | null; onClose: () => void }) {
   const [tab, setTab] = useState<Tab>('configmaps');
-  const [namespace, setNamespace] = useState<string>('');
+  const [namespace, setNamespace] = useState<string>(NS_ALL);
   const [namespaces, setNamespaces] = useState<string[]>([]);
   const [keyword, setKeyword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -39,7 +42,7 @@ export default function ConfigStorageDrawer({
 
   // namespace 状态要等 effect 里 set 才有值；首屏直接用它会让第一次请求落在「全部命名空间」上，
   // 列表里混进 kube-system/kube-public 的东西，看着像串了。
-  const effectiveNs = namespace || cluster?.namespace || 'default';
+  const effectiveNs = namespace === NS_ALL ? '' : namespace;
   const load = (nsArg?: string) => {
     if (!cluster?.id) return;
     setLoading(true);
@@ -65,12 +68,12 @@ export default function ConfigStorageDrawer({
     api.listNamespaces(cluster.id)
       .then((l) => setNamespaces(Array.isArray(l) ? l : []))
       .catch(() => setNamespaces([]));
-    setNamespace(cluster.namespace || 'default');
+    setNamespace(NS_ALL);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, embedded, cluster?.id]);
 
   useEffect(() => {
-    if (open || embedded) load(namespace || cluster?.namespace || 'default');
+    if (open || embedded) load(namespace === NS_ALL ? '' : namespace);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, tab, namespace]);
 
@@ -221,7 +224,8 @@ export default function ConfigStorageDrawer({
           style={{ width: 200 }}
           value={namespace}
           onChange={setNamespace}
-          options={namespaces.map((n) => ({ label: n, value: n }))}
+          options={[{ label: '全部命名空间', value: NS_ALL },
+            ...namespaces.map((n) => ({ label: n, value: n }))]}
           placeholder="命名空间"
         />
         <Input.Search allowClear placeholder="按名称过滤" style={{ width: 240 }} value={keyword} onChange={(e) => setKeyword(e.target.value)} />

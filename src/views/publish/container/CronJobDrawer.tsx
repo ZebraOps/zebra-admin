@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { Drawer, Table, Tag, Space, Select, Input, Button, Empty, message, Typography } from 'antd';
 import { ReloadOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/publish/k8s-cluster';
+
+// 空命名空间 = 跨命名空间列举
+const NS_ALL = '__all__';
 import type { K8sCluster, CronJobItem, JobItem } from '@/service/api/publish/k8s-cluster';
 import { isHandledError } from '@/service/request';
 import EmbeddableDrawer from './EmbeddableDrawer';
@@ -17,7 +20,7 @@ import EmbeddableDrawer from './EmbeddableDrawer';
 export default function CronJobDrawer({
   open, embedded, cluster, onClose,
 }: { open: boolean; embedded?: boolean; cluster?: K8sCluster | null; onClose: () => void }) {
-  const [namespace, setNamespace] = useState('');
+  const [namespace, setNamespace] = useState(NS_ALL);
   const [namespaces, setNamespaces] = useState<string[]>([]);
   const [keyword, setKeyword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -32,7 +35,7 @@ export default function CronJobDrawer({
     if (!cluster?.id) return;
     setLoading(true);
     // 首屏 namespace 还没 set 时用集群默认值，避免先拉一次全量
-    api.listCronJobs(cluster.id, namespace || cluster.namespace || 'default')
+    api.listCronJobs(cluster.id, namespace === NS_ALL ? undefined : namespace)
       .then((l) => {
         const list = Array.isArray(l) ? l : [];
         setRows(list);
@@ -57,7 +60,7 @@ export default function CronJobDrawer({
   useEffect(() => {
     if (!(open || embedded) || !cluster?.id) return;
     api.listNamespaces(cluster.id).then((l) => setNamespaces(Array.isArray(l) ? l : [])).catch(() => setNamespaces([]));
-    setNamespace(cluster.namespace || 'default');
+    setNamespace(NS_ALL);
     setExpanded({});
     setOpenKeys([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -96,8 +99,9 @@ export default function CronJobDrawer({
     >
       <Space wrap style={{ marginBottom: 12 }}>
         <Select
-          showSearch style={{ width: 200 }} value={namespace} onChange={setNamespace}
-          options={namespaces.map((n) => ({ label: n, value: n }))} placeholder="命名空间"
+          showSearch style={{ width: 220 }} value={namespace} onChange={setNamespace}
+          options={[{ label: '全部命名空间', value: NS_ALL },
+            ...namespaces.map((n) => ({ label: n, value: n }))]} placeholder="命名空间"
         />
         <Input.Search allowClear placeholder="按名称过滤" style={{ width: 240 }} value={keyword} onChange={(e) => setKeyword(e.target.value)} />
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -111,7 +115,7 @@ export default function CronJobDrawer({
         loading={loading}
         dataSource={data}
         pagination={{ pageSize: 20, showTotal: (t) => `共 ${t} 条` }}
-        scroll={{ x: 1000 }}
+        scroll={{ x: 'max-content' }}
         expandable={{
           onExpand: (willExpand, row) => {
             const key = `${row.namespace}/${row.name}`;

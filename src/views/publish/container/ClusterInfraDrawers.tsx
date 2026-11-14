@@ -35,6 +35,7 @@ export function ClusterNodesDrawer({
       .finally(() => setLoading(false));
   };
 
+
   useEffect(() => {
     if (open || embedded) load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -146,6 +147,7 @@ export function ClusterNodesDrawer({
 }
 
 /** 集群事件中心：可按命名空间、类型、工作负载过滤 */
+export const NS_ALL_EVENTS = '__all__';
 export function ClusterEventsDrawer({
   open, embedded, cluster, onClose,
 }: { open: boolean; embedded?: boolean; cluster?: K8sCluster | null; onClose: () => void }) {
@@ -153,13 +155,20 @@ export function ClusterEventsDrawer({
   const [loading, setLoading] = useState(false);
   const [type, setType] = useState<'' | 'Warning' | 'Normal'>('');
   const [workload, setWorkload] = useState('');
-  const [namespace, setNamespace] = useState<string>('');
+  const [namespace, setNamespace] = useState<string>(NS_ALL_EVENTS);
+  const [namespaces, setNamespaces] = useState<string[]>([]);
 
   const load = () => {
     if (!cluster?.id) return;
     setLoading(true);
     api
-      .listClusterEvents(cluster.id, { namespace: namespace || cluster.namespace || undefined, workload: workload.trim() || undefined, type: type || undefined })
+      .listClusterEvents(cluster.id, {
+        // 默认全部命名空间：只看集群的 default 会漏掉业务命名空间里的事件，
+        // 而「为什么起不来」恰恰就在那些 ns 里
+        namespace: namespace === NS_ALL_EVENTS ? undefined : namespace,
+        workload: workload.trim() || undefined,
+        type: type || undefined,
+      })
       .then((list) => setEvents(Array.isArray(list) ? list : []))
       .catch((e) => {
         if (!isHandledError(e)) message.error(e?.message || '获取事件失败');
@@ -167,6 +176,13 @@ export function ClusterEventsDrawer({
       })
       .finally(() => setLoading(false));
   };
+
+  // 命名空间下拉要列出集群里全部 ns：只看 default 会漏业务 ns 的事件
+  useEffect(() => {
+    if (!(open || embedded) || !cluster?.id) return;
+    api.listNamespaces(cluster.id).then((l) => setNamespaces(Array.isArray(l) ? l : [])).catch(() => setNamespaces([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, embedded, cluster?.id]);
 
   useEffect(() => {
     if (open || embedded) load();
@@ -214,10 +230,11 @@ export function ClusterEventsDrawer({
           allowClear
           showSearch
           placeholder="命名空间（全部）"
-          style={{ width: 200 }}
-          value={namespace || undefined}
-          options={(cluster?.namespace ? [cluster.namespace] : []).map((n) => ({ label: n, value: n }))}
-          onChange={(v) => setNamespace(v || '')}
+          style={{ width: 220 }}
+          value={namespace}
+          options={[{ label: '全部命名空间', value: NS_ALL_EVENTS },
+            ...namespaces.map((n) => ({ label: n, value: n }))]}
+          onChange={(v) => setNamespace(v || NS_ALL_EVENTS)}
         />
         <Input.Search
           allowClear
@@ -235,7 +252,8 @@ export function ClusterEventsDrawer({
         dataSource={events}
         columns={columns as never}
         pagination={{ pageSize: 20, showSizeChanger: true, pageSizeOptions: [20, 50, 100], showTotal: (t) => `共 ${t} 条` }}
-        scroll={{ x: 1150 }}
+        // 列宽合计超过容器：max-content 让表格撑开并横向滚动
+        scroll={{ x: 'max-content' }}
         locale={{ emptyText: <Empty description="没有事件" /> }}
         rowClassName={(r) => (r.type === 'Warning' ? 'zb-row-warning' : '')}
       />
