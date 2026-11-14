@@ -177,10 +177,10 @@ function PodsPanel({
       dataIndex: 'name',
       // 必须给宽度：antd 会把没写宽的列压到最小（实测 26px），
       // 表头文字直接压到「状态」列上，看着就是列重叠。
-      width: 220,
+      width: 250,
       render: (v: string, row) => (
         <Space size={6}>
-          <span>{v}</span>
+          <CopyCell value={v} label="Pod" width={row.restarts > 0 ? 150 : 185} />
           {row.restarts > 0 && <Tag color="warning">重启 {row.restarts}</Tag>}
         </Space>
       ),
