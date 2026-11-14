@@ -381,9 +381,11 @@ interface Props {
   embedded?: boolean;
   cluster: K8sCluster | null;
   onClose: () => void;
+  /** 跳到「自动伸缩」tab：被 HPA 管着时手改副本会被覆盖，直接把人送过去 */
+  onOpenHpa?: () => void;
 }
 
-export default function WorkloadDrawer({ open, embedded, cluster, onClose }: Props) {
+export default function WorkloadDrawer({ open, embedded, cluster, onClose, onOpenHpa }: Props) {
   const can = useCapabilities();
   const { hasComp } = usePermission();
   const [namespace, setNamespace] = useState(NS_ALL);
@@ -975,7 +977,19 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose }: Pro
               description="副本数 0 会让所有 Pod 退出（工作负载本身还在，随时可以扩回来）。对外提供服务的应用请不要填 0。"
             />
           )}
-          {scaleResult?.hpa_warning && <Alert type="warning" showIcon message={scaleResult.hpa_warning} />}
+          {scaleResult?.hpa_warning && (
+            <Alert
+              type="warning"
+              showIcon
+              message={scaleResult.hpa_warning}
+              description="要改副本区间或阈值，去「自动伸缩」页点「调整」——那里改的是 HPA 本身，不会被覆盖。"
+              action={
+                <Button size="small" type="link" onClick={() => { setScaleRow(null); onOpenHpa?.(); }}>
+                  去调整 HPA
+                </Button>
+              }
+            />
+          )}
           {scaleResult && (
             <div style={{ padding: 10, borderRadius: 6, background: 'var(--zb-surface2)', fontSize: 12 }}>
               校验结果：{scaleResult.message}

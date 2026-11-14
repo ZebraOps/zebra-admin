@@ -130,7 +130,7 @@ export default function ClusterDetail() {
   const tabs = [
     hasComp('infra_k8s_workload_view') && {
       key: 'workload', label: '工作负载',
-      children: <WorkloadDrawer open embedded cluster={cluster} onClose={() => {}} />,
+      children: <WorkloadDrawer open embedded cluster={cluster} onClose={() => {}} onOpenHpa={() => setTab('hpa')} />,
     },
     hasComp('infra_k8s_node_view') && {
       key: 'nodes', label: '节点',
