@@ -573,6 +573,33 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose, onOpe
     setScaleResult(null);
   };
 
+  // 目标值落在 HPA 区间外时，先把 HPA 边界改过去，再改副本——
+  // 不然「改成 1 副本」这种诉求永远会被 HPA 拉回 2。
+  const doScaleWithHpa = async () => {
+    if (!scaleRow || !cluster?.id || !scaleRow.hpa_name) return;
+    const min = scaleRow.hpa_min ?? 1;
+    const max = scaleRow.hpa_max ?? 10;
+    if (scaleValue >= min && scaleValue <= max) {
+      await doScale(false);
+      return;
+    }
+    setScaleBusy(true);
+    try {
+      const body: { namespace: string; min_replicas?: number; max_replicas?: number } = { namespace: scaleRow.namespace };
+      if (scaleValue < min) body.min_replicas = scaleValue;
+      if (scaleValue > max) body.max_replicas = scaleValue;
+      const r = await api.updateHPA(cluster.id, scaleRow.hpa_name, body);
+      message.success(`HPA 已调整：${r.message}`);
+      setScaleRow(null);
+      void loadWorkloads(namespace);
+      void loadNamespaces();
+    } catch (e: any) {
+      if (!isHandledError(e)) message.error(e?.message || '调整 HPA 失败');
+    } finally {
+      setScaleBusy(false);
+    }
+  };
+
   const doScale = async (dryRun: boolean) => {
     if (!scaleRow || !cluster?.id) return;
     setScaleBusy(true);
@@ -617,6 +644,17 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose, onOpe
           {v}/{row.desired}
         </span>
       ),
+    },
+    {
+      title: '副本区间', key: 'hpa', width: 120,
+      render: (_: unknown, row) =>
+        row.hpa_name ? (
+          <Tooltip title={`由 HPA ${row.hpa_name} 管理：直接改副本会被拉回 ${row.hpa_min}–${row.hpa_max}，要改区间请去「自动伸缩」`}>
+            <Tag color="blue">HPA {row.hpa_min}–{row.hpa_max}</Tag>
+          </Tooltip>
+        ) : (
+          <span style={{ color: 'var(--zb-text-3)', fontSize: 12 }}>手动</span>
+        ),
     },
     { title: 'CPU', dataIndex: 'cpu_milli', width: 100, render: (v: number) => fmtCPU(v) },
     { title: '内存', dataIndex: 'mem_bytes', width: 120, render: (v: number) => fmtMem(v) },
@@ -975,6 +1013,33 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose, onOpe
               type="warning" showIcon
               message="填 0 等于停止服务"
               description="副本数 0 会让所有 Pod 退出（工作负载本身还在，随时可以扩回来）。对外提供服务的应用请不要填 0。"
+            />
+          )}
+          {scaleRow?.hpa_name && (
+            <Alert
+              type="warning"
+              showIcon
+              message={`这个工作负载由 HPA ${scaleRow.hpa_name} 管着（${scaleRow.hpa_min}–${scaleRow.hpa_max} 副本）`}
+              description="改副本数会生效，但 HPA 会按 CPU 把它拉回区间内——把副本固定在某个值的正确做法是改 HPA 的下限/上限。"
+              action={
+                <Button size="small" type="link" onClick={() => { setScaleRow(null); onOpenHpa?.(); }}>
+                  去调整 HPA
+                </Button>
+              }
+            />
+          )}
+          {scaleRow?.hpa_name && scaleValue > 0 && (scaleValue < (scaleRow.hpa_min ?? 0) || scaleValue > (scaleRow.hpa_max ?? 0)) && (
+            <Alert
+              type="info"
+              showIcon
+              message={`${scaleValue} 不在 ${scaleRow.hpa_min}–${scaleRow.hpa_max} 之间，只改副本会被 HPA 拉回去`}
+              action={
+                <Button size="small" type="link" loading={scaleBusy} onClick={() => void doScaleWithHpa()}>
+                  {scaleValue < (scaleRow.hpa_min ?? 0)
+                    ? `把 HPA 下限改成 ${scaleValue}`
+                    : `把 HPA 上限改成 ${scaleValue}`}
+                </Button>
+              }
             />
           )}
           {scaleResult?.hpa_warning && (

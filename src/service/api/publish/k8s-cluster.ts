@@ -67,6 +67,10 @@ export interface WorkloadSummary {
   status: 'Healthy' | 'Degraded' | 'Down';
   issues: string[] | null;
   age_seconds: number;
+  /** 被 HPA 接管时：HPA 名字 + 副本区间，用于提示「手改副本会被拉回」 */
+  hpa_name?: string;
+  hpa_min?: number;
+  hpa_max?: number;
   // 没有 metrics-server 时后端不返回这些字段（不是 0）
   cpu_milli?: number;
   mem_bytes?: number;
