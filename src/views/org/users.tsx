@@ -5,8 +5,9 @@ import multiavatar from '@multiavatar/multiavatar';
 import { Button, Popconfirm, Tag, Space, Row, Col, message, Modal, Input } from 'antd';
 import PreflightCard from '@/components/PreflightCard';
 import CountdownButton from '@/components/CountdownButton';
+import UserGrantDrawer from '@/components/UserGrantDrawer';
 import { isHandledError } from '@/service/request';
-import { PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined, SafetyOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/rbac/user';
 import type { User, UserForm } from '@/service/api/rbac/user';
 import * as orgApi from '@/service/api/rbac/org';
@@ -33,6 +34,8 @@ export default function OrgUsers() {
   const [editRecord, setEditRecord] = useState<User | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
+  // 用户级单独授权抽屉（角色之外追加，只加不减）
+  const [grantUser, setGrantUser] = useState<User | null>(null);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [orgTreeData, setOrgTreeData] = useState<OrgNode[]>([]);
   const { initUserInfo } = useAuthStore();
@@ -94,9 +97,12 @@ export default function OrgUsers() {
       render: (_, row) => { const m = STATUS_MAP[String((row as any).status)] ?? { label: String((row as any).status), color: 'default' }; return <Tag color={m.color}>{m.label}</Tag>; }
     },
     { title: '创建时间', dataIndex: 'ctime', width: 160, search: false },
-    { title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 140,
+    { title: '操作', key: 'actions', valueType: 'option', fixed: 'right', width: 210,
       render: (_, row) => [
         hasComp('org_user_edit') && <Button key="edit" type="link" size="small" icon={<EditOutlined />} onClick={() => { setEditRecord(row); setModalOpen(true); }}>编辑</Button>,
+        // 粒度细化：角色太大时，给这个人单独追加几项，不用拆新角色
+        hasComp('org_user_edit') && <Button key="grant" type="link" size="small" icon={<SafetyOutlined />}
+          onClick={() => setGrantUser(row)}>单独授权</Button>,
         hasComp('org_user_delete') && <CountdownButton key="del" icon={<DeleteOutlined />}
           onConfirm={async () => { await api.deleteUser(row.user_id); message.success('删除成功'); actionRef.current?.reload(); }}
         />
@@ -244,6 +250,11 @@ export default function OrgUsers() {
           </ProFormDependency>
         </ProForm>
       </Modal>
+      <UserGrantDrawer
+        open={!!grantUser}
+        user={grantUser ? { user_id: grantUser.user_id, username: grantUser.username } : null}
+        onClose={() => setGrantUser(null)}
+      />
     </>
   );
 }

@@ -58,6 +58,17 @@ export const updateUser = (id: number, data: Partial<UserForm>) =>
 export const deleteUser = (id: number) =>
   http.delete(`/rbac/users/${id}`);
 
+/** 用户级单独授权：在角色之外追加（只加不减） */
+export type GrantType = 'repo' | 'function' | 'menu' | 'component';
+export type UserGrants = Record<GrantType, number[]>;
+
+export const fetchUserGrants = (id: number) =>
+  http.get<UserGrants>(`/rbac/users/${id}/grants`);
+
+/** 某一类整体覆盖：传什么就是什么（空数组=收回） */
+export const setUserGrants = (id: number, targetType: GrantType, targetIds: number[]) =>
+  http.put<UserGrants>(`/rbac/users/${id}/grants`, { target_type: targetType, target_ids: targetIds });
+
 /**
  * 改自己的头像（种子）。
  * 走独立接口 /rbac/users/me/avatar：普通用户没有 rbac:users:update 权限，
