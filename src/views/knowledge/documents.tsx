@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Button, Drawer, Form, Input, Modal, Popconfirm, Select, Space, Table, Tag, Tooltip, Typography, Upload, message,
+  Alert, Button, Drawer, Form, Input, List, Modal, Popconfirm, Select, Space, Spin, Table, Tag, Tooltip, Typography, Upload, message,
 } from 'antd';
-import { EditOutlined, DeleteOutlined, PlusOutlined, ReloadOutlined, CloudUploadOutlined, InboxOutlined, UploadOutlined } from '@ant-design/icons';
+import { EditOutlined, DeleteOutlined, PlusOutlined, ReloadOutlined, CloudUploadOutlined, InboxOutlined, UploadOutlined, ProfileOutlined } from '@ant-design/icons';
 import * as docsApi from '@/service/api/knowledge/documents';
 import * as collApi from '@/service/api/knowledge/collections';
 import { usePermission } from '@/hooks/usePermission';
@@ -52,6 +52,13 @@ export default function KnowledgeDocuments() {
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadForm] = Form.useForm<{ collection_id: number; doc_type: string; title?: string }>();
   const [keyword, setKeyword] = useState('');
+  // 切片预览：解释「录进去了为什么搜不到」
+  const [chunkDoc, setChunkDoc] = useState<docsApi.Document | null>(null);
+  const [chunks, setChunks] = useState<docsApi.ChunkInfo[]>([]);
+  const [chunkLoading, setChunkLoading] = useState(false);
+  const [chunkDetail, setChunkDetail] = useState<{ chunk_index: number; content: string } | null>(null);
+  // zip 批量导入的逐文件结果
+  const [zipResult, setZipResult] = useState<docsApi.ZipResult | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -163,11 +170,46 @@ export default function KnowledgeDocuments() {
     }
   };
 
+  const openChunks = async (row: docsApi.Document) => {
+    setChunkDoc(row);
+    setChunkDetail(null);
+    setChunkLoading(true);
+    setChunks([]);
+    try {
+      const list = await docsApi.listChunks(row.doc_id);
+      setChunks(list ?? []);
+    } catch (e: unknown) {
+      message.error((e as { message?: string })?.message || '读取切片失败');
+    } finally {
+      setChunkLoading(false);
+    }
+  };
+
+  const showChunk = async (chunkId: number) => {
+    if (!chunkDoc) return;
+    try {
+      const c = await docsApi.getChunk(chunkDoc.doc_id, chunkId);
+      setChunkDetail({ chunk_index: c.chunk_index, content: c.content });
+    } catch {
+      message.error('读取切片内容失败');
+    }
+  };
+
   const doUpload = async () => {
     const v = await uploadForm.validateFields();
     if (!uploadFile) { message.warning('先选一个文件'); return; }
     setUploading(true);
+    const isZip = /\.zip$/i.test(uploadFile.name);
     try {
+      if (isZip) {
+        setZipResult(null);
+        const res = await docsApi.uploadZip(uploadFile, { collection_id: v.collection_id, doc_type: v.doc_type });
+        setZipResult(res);
+        message.success(`导入 ${res?.ok ?? 0}/${res?.total ?? 0} 个文件，共 ${res?.chunks ?? 0} 个切片`);
+        await load();
+        setUploading(false);
+        return;
+      }
       const res = await docsApi.uploadDocument(uploadFile, {
         collection_id: v.collection_id,
         doc_type: v.doc_type,
@@ -211,7 +253,7 @@ export default function KnowledgeDocuments() {
     },
     { title: '更新时间', dataIndex: 'utime', width: 170, render: (v?: string) => v?.replace('T', ' ').slice(0, 19) || '-' },
     {
-      title: '操作', key: 'actions', width: 260, fixed: 'right' as const,
+      title: '操作', key: 'actions', width: 320, fixed: 'right' as const,
       render: (_: unknown, row: docsApi.Document) => (
         <Space size={0} wrap>
           {hasComp('knowledge_doc_update') && (
@@ -228,6 +270,7 @@ export default function KnowledgeDocuments() {
               <Button type="link" size="small" icon={<InboxOutlined />}>归档</Button>
             </Popconfirm>
           )}
+          <Button type="link" size="small" icon={<ProfileOutlined />} onClick={() => void openChunks(row)}>切片</Button>
           {hasComp('knowledge_doc_delete') && (
             <Popconfirm
               title={`删除「${row.title}」？`}
@@ -280,7 +323,65 @@ export default function KnowledgeDocuments() {
           <>
             <Button icon={<UploadOutlined />} onClick={() => setUploadOpen(true)}>上传文件</Button>
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>新建文档</Button>
+      
+      <Drawer
+        title={chunkDoc ? `切片预览 · ${chunkDoc.title}` : '切片预览'}
+        width={820}
+        open={Boolean(chunkDoc)}
+        onClose={() => { setChunkDoc(null); setChunkDetail(null); }}
+        destroyOnClose
+      >
+        {chunkDetail ? (
+          <>
+            <Button size="small" onClick={() => setChunkDetail(null)} style={{ marginBottom: 12 }}>← 返回列表</Button>
+            <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
+              片段 #{chunkDetail.chunk_index}（{chunkDetail.content.length} 字）
+            </Typography.Paragraph>
+            <pre style={{ whiteSpace: 'pre-wrap', fontSize: 13, background: 'var(--zb-fill-2, #fafafa)', padding: 12, borderRadius: 6 }}>
+              {chunkDetail.content}
+            </pre>
           </>
+        ) : (
+          <Spin spinning={chunkLoading}>
+            {chunks.length === 0 && !chunkLoading ? (
+              <Alert
+                type="warning"
+                showIcon
+                message="这篇文档还没有切片，所以检索不到它"
+                description="点「发布」会重建切片；或者确认文档正文不为空、集合的 chunk_size 不是 0。"
+              />
+            ) : (
+              <List
+                size="small"
+                dataSource={chunks}
+                renderItem={(c) => (
+                  <List.Item
+                    actions={[
+                      <Button key="view" type="link" size="small" onClick={() => void showChunk(c.chunk_id)}>看全文</Button>,
+                    ]}
+                  >
+                    <List.Item.Meta
+                      title={(
+                        <Space size={6}>
+                          <Tag>#{c.chunk_index}</Tag>
+                          <Typography.Text type="secondary" style={{ fontSize: 12 }}>{c.chars} 字</Typography.Text>
+                          {c.has_embedding ? <Tag color="green">已向量化</Tag> : <Tag color="red">无向量</Tag>}
+                        </Space>
+                      )}
+                      description={(
+                        <Typography.Text style={{ fontSize: 12 }} ellipsis={{ tooltip: c.preview }}>
+                          {c.preview || '（空片段）'}
+                        </Typography.Text>
+                      )}
+                    />
+                  </List.Item>
+                )}
+              />
+            )}
+          </Spin>
+        )}
+      </Drawer>
+    </>
         )}
       </Space>
 
@@ -309,7 +410,7 @@ export default function KnowledgeDocuments() {
         destroyOnClose
       >
         <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-          支持 PDF / Markdown / TXT / Word（.docx），上限 20MB。上传后立刻切片入库；扫描版 PDF 需要先 OCR。
+          支持 PDF / Markdown / TXT / Word（.docx）/ ZIP（批量，最多 50 个文件），上限 20MB。上传后立刻切片入库；扫描版 PDF 需要先 OCR。
         </Typography.Paragraph>
         <Form form={uploadForm} layout="vertical" initialValues={{ doc_type: 'sop' }}>
           <Form.Item label="文件" required>
@@ -328,10 +429,31 @@ export default function KnowledgeDocuments() {
           <Form.Item name="doc_type" label="类型" rules={[{ required: true }]}>
             <Select options={DOC_TYPES} />
           </Form.Item>
-          <Form.Item name="title" label="标题（默认取文件名）">
+          <Form.Item name="title" label="标题（默认取文件名，ZIP 时忽略）">
             <Input placeholder="留空则用文件名" />
           </Form.Item>
         </Form>
+        {zipResult ? (
+          <Alert
+            type={zipResult.ok === zipResult.total ? 'success' : 'warning'}
+            showIcon
+            message={`导入结果：成功 ${zipResult.ok}/${zipResult.total}，切片 ${zipResult.chunks}`}
+            description={(
+              <List
+                size="small"
+                dataSource={zipResult.results}
+                renderItem={(r) => (
+                  <List.Item>
+                    <Typography.Text type={r.ok ? undefined : 'danger'} style={{ fontSize: 12 }}>
+                      {r.ok ? '✓' : '✗'} {r.file}
+                      {r.ok ? ` · ${r.chunks} 片 / ${r.chars} 字` : ` · ${r.error}`}
+                    </Typography.Text>
+                  </List.Item>
+                )}
+              />
+            )}
+          />
+        ) : null}
       </Modal>
 
       <Drawer

@@ -82,3 +82,34 @@ export const uploadDocument = (file: File, opts: { collection_id: number; doc_ty
 /** 重新切片入库：发布时调用，否则「发布」只是改了状态，检索不到 */
 export const processDocument = (id: number) =>
   http.post<{ doc_id: number; chunks: number }>(`/rag/documents/${id}/process`);
+
+/** 某文档的切片清单：用来解释「录进去了为什么搜不到」 */
+export interface ChunkInfo {
+  chunk_id: number;
+  chunk_index: number;
+  chars: number;
+  has_embedding: boolean;
+  preview: string;
+}
+
+export const listChunks = (docId: number) =>
+  http.get<ChunkInfo[]>(`/rag/documents/${docId}/chunks`);
+
+export const getChunk = (docId: number, chunkId: number) =>
+  http.get<{ chunk_id: number; chunk_index: number; content: string; chars: number; has_embedding: boolean }>(
+    `/rag/documents/${docId}/chunks/${chunkId}`,
+  );
+
+/** ZIP 批量导入：只认 md/txt/pdf/docx，单文件失败不影响整批 */
+export interface ZipResult {
+  total: number; ok: number; chunks: number;
+  results: { file: string; ok: boolean; doc_id?: number; chunks?: number; chars?: number; error?: string }[];
+}
+
+export const uploadZip = (file: File, opts: { collection_id: number; doc_type?: string }) => {
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('collection_id', String(opts.collection_id));
+  fd.append('doc_type', opts.doc_type || 'sop');
+  return http.post<ZipResult>('/rag/documents/upload-zip', fd);
+};
