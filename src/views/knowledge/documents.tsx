@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Button, Drawer, Form, Input, Popconfirm, Select, Space, Table, Tag, Tooltip, Typography, message,
+  Button, Drawer, Form, Input, Modal, Popconfirm, Select, Space, Table, Tag, Tooltip, Typography, Upload, message,
 } from 'antd';
-import { EditOutlined, DeleteOutlined, PlusOutlined, ReloadOutlined, CloudUploadOutlined, InboxOutlined } from '@ant-design/icons';
+import { EditOutlined, DeleteOutlined, PlusOutlined, ReloadOutlined, CloudUploadOutlined, InboxOutlined, UploadOutlined } from '@ant-design/icons';
 import * as docsApi from '@/service/api/knowledge/documents';
 import * as collApi from '@/service/api/knowledge/collections';
 import { usePermission } from '@/hooks/usePermission';
@@ -46,6 +46,12 @@ export default function KnowledgeDocuments() {
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<docsApi.Document | null>(null);
   const [form] = Form.useForm<docsApi.DocumentForm>();
+  // 上传：文件 + 目标集合（集合是权限单位，必须显式选）
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploadForm] = Form.useForm<{ collection_id: number; doc_type: string; title?: string }>();
+  const [keyword, setKeyword] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -64,6 +70,15 @@ export default function KnowledgeDocuments() {
   }, [filters, page, pageSize]);
 
   useEffect(() => { void load(); }, [load]);
+
+  // 关键字输入 400ms 后生效，避免每敲一个字就打一次接口
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setPage(1);
+      setFilters((f) => ({ ...f, q: keyword.trim() || undefined }));
+    }, 400);
+    return () => clearTimeout(t);
+  }, [keyword]);
 
   useEffect(() => {
     void collApi.listCollections({ page: 1, size: 100 })
@@ -125,7 +140,13 @@ export default function KnowledgeDocuments() {
   const changeStatus = async (row: docsApi.Document, status: docsApi.DocStatus, tip: string) => {
     try {
       await docsApi.updateDocument(row.doc_id, { status });
-      message.success(tip);
+      // 发布 = 让它可被检索：必须真的重建切片，否则只是改了个状态字段
+      if (status === 'published') {
+        const res = await docsApi.processDocument(row.doc_id);
+        message.success(`${tip}，已重建 ${res?.chunks ?? 0} 个切片`);
+      } else {
+        message.success(tip);
+      }
       await load();
     } catch (e: unknown) {
       message.error((e as { message?: string })?.message || '状态更新失败');
@@ -139,6 +160,29 @@ export default function KnowledgeDocuments() {
       await load();
     } catch (e: unknown) {
       message.error((e as { message?: string })?.message || '删除失败');
+    }
+  };
+
+  const doUpload = async () => {
+    const v = await uploadForm.validateFields();
+    if (!uploadFile) { message.warning('先选一个文件'); return; }
+    setUploading(true);
+    try {
+      const res = await docsApi.uploadDocument(uploadFile, {
+        collection_id: v.collection_id,
+        doc_type: v.doc_type,
+        title: v.title,
+        status: 'published',
+      });
+      message.success(`已入库：${res?.chunks ?? 0} 个切片（${res?.chars ?? 0} 字）`);
+      setUploadOpen(false);
+      setUploadFile(null);
+      uploadForm.resetFields();
+      await load();
+    } catch (e: unknown) {
+      message.error((e as { message?: string })?.message || '上传失败');
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -201,6 +245,13 @@ export default function KnowledgeDocuments() {
   return (
     <div style={{ padding: 16 }}>
       <Space wrap style={{ marginBottom: 12 }}>
+        <Input.Search
+          allowClear
+          placeholder="搜索标题或正文"
+          style={{ width: 240 }}
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+        />
         <Select
           allowClear placeholder="类型" style={{ width: 130 }}
           options={DOC_TYPES}
@@ -226,7 +277,10 @@ export default function KnowledgeDocuments() {
           后端暂无关键字搜索，筛选只按类型/状态/级别/集合
         </Typography.Text>
         {hasComp('knowledge_doc_create') && (
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>新建文档</Button>
+          <>
+            <Button icon={<UploadOutlined />} onClick={() => setUploadOpen(true)}>上传文件</Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>新建文档</Button>
+          </>
         )}
       </Space>
 
@@ -244,6 +298,41 @@ export default function KnowledgeDocuments() {
           onChange: (p) => setPage(p),
         }}
       />
+
+      <Modal
+        title="上传文件并入库"
+        open={uploadOpen}
+        onCancel={() => setUploadOpen(false)}
+        onOk={() => void doUpload()}
+        okText="上传并切片"
+        confirmLoading={uploading}
+        destroyOnClose
+      >
+        <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
+          支持 PDF / Markdown / TXT / Word（.docx），上限 20MB。上传后立刻切片入库；扫描版 PDF 需要先 OCR。
+        </Typography.Paragraph>
+        <Form form={uploadForm} layout="vertical" initialValues={{ doc_type: 'sop' }}>
+          <Form.Item label="文件" required>
+            <Upload
+              beforeUpload={(f) => { setUploadFile(f as File); return false; }}
+              onRemove={() => setUploadFile(null)}
+              maxCount={1}
+              fileList={uploadFile ? [{ uid: '-1', name: uploadFile.name } as never] : []}
+            >
+              <Button icon={<UploadOutlined />}>选择文件</Button>
+            </Upload>
+          </Form.Item>
+          <Form.Item name="collection_id" label="目标集合" rules={[{ required: true, message: '集合是权限单位，必须选' }]}>
+            <Select options={collections.map((c) => ({ label: c.name, value: c.collection_id }))} />
+          </Form.Item>
+          <Form.Item name="doc_type" label="类型" rules={[{ required: true }]}>
+            <Select options={DOC_TYPES} />
+          </Form.Item>
+          <Form.Item name="title" label="标题（默认取文件名）">
+            <Input placeholder="留空则用文件名" />
+          </Form.Item>
+        </Form>
+      </Modal>
 
       <Drawer
         title={editing ? `编辑文档 · ${editing.title}` : '新建文档'}

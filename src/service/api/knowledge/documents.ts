@@ -38,6 +38,8 @@ export interface DocumentForm {
 export interface DocumentQuery {
   page?: number;
   size?: number;
+  /** 关键字：标题或正文包含（P2 新增，后端 ILIKE） */
+  q?: string;
   doc_type?: string;
   status?: string;
   severity?: string;
@@ -65,3 +67,18 @@ export const updateDocument = (id: number, body: Partial<DocumentForm>) =>
 
 export const deleteDocument = (id: number) =>
   http.delete(`/rag/documents/${id}`);
+
+/** 上传文件并立即切片入库（PDF / MD / TXT / DOCX）。返回切片数。 */
+export const uploadDocument = (file: File, opts: { collection_id: number; doc_type?: string; title?: string; status?: string }) => {
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('collection_id', String(opts.collection_id));
+  fd.append('doc_type', opts.doc_type || 'sop');
+  if (opts.title) fd.append('title', opts.title);
+  fd.append('status', opts.status || 'published');
+  return http.post<{ doc_id: number; title: string; chunks: number; chars: number; status: string }>('/rag/documents/upload', fd);
+};
+
+/** 重新切片入库：发布时调用，否则「发布」只是改了状态，检索不到 */
+export const processDocument = (id: number) =>
+  http.post<{ doc_id: number; chunks: number }>(`/rag/documents/${id}/process`);
