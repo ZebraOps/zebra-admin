@@ -1,0 +1,294 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Button, Drawer, Form, Input, Popconfirm, Select, Space, Table, Tag, Tooltip, Typography, message,
+} from 'antd';
+import { EditOutlined, DeleteOutlined, PlusOutlined, ReloadOutlined, CloudUploadOutlined, InboxOutlined } from '@ant-design/icons';
+import * as docsApi from '@/service/api/knowledge/documents';
+import * as collApi from '@/service/api/knowledge/collections';
+import { usePermission } from '@/hooks/usePermission';
+import usePageSize, { antdPagination } from '@/hooks/usePageSize';
+import type { Collection } from '@/service/api/knowledge/collections';
+
+const DOC_TYPES = [
+  { label: 'SOP', value: 'sop' },
+  { label: '故障复盘', value: 'incident' },
+  { label: '操作指南', value: 'guide' },
+  { label: '最佳实践', value: 'best_practice' },
+];
+
+/**
+ * 状态字典按**库里的实际值**列，不是按 schema 枚举。
+ * RAG 的 pipeline 会写入 `processed`，schema 却只允许 draft/published/archived；
+ * 只认三个值的话，那批文档在列表里会没有徽标可显示。
+ */
+const DOC_STATUS: Record<string, { label: string; color: string }> = {
+  draft: { label: '草稿', color: 'default' },
+  processing: { label: '处理中', color: 'processing' },
+  processed: { label: '已切片', color: 'cyan' },
+  published: { label: '已发布', color: 'green' },
+  archived: { label: '已归档', color: 'default' },
+};
+
+const SEVERITIES = ['P0', 'P1', 'P2', 'P3'].map((v) => ({ label: v, value: v }));
+
+const typeLabel = (v?: string) => DOC_TYPES.find((t) => t.value === v)?.label || v || '-';
+
+export default function KnowledgeDocuments() {
+  const { hasComp } = usePermission();
+  const [pageSize] = usePageSize();
+  const [rows, setRows] = useState<docsApi.Document[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [filters, setFilters] = useState<docsApi.DocumentQuery>({});
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState<docsApi.Document | null>(null);
+  const [form] = Form.useForm<docsApi.DocumentForm>();
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await docsApi.listDocuments({ ...filters, page, size: pageSize });
+      setRows(res?.records ?? []);
+      setTotal(res?.total ?? 0);
+    } catch (e: unknown) {
+      const msg = (e as { message?: string })?.message || '';
+      message.error(msg.includes('未被分配') ? '当前账号未被分配任何知识库集合' : '加载文档失败');
+      setRows([]);
+      setTotal(0);
+    } finally {
+      setLoading(false);
+    }
+  }, [filters, page, pageSize]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    void collApi.listCollections({ page: 1, size: 100 })
+      .then((res) => setCollections(res?.records ?? []))
+      .catch(() => setCollections([]));
+  }, []);
+
+  const collName = (id?: number | null) =>
+    (id ? collections.find((c) => c.collection_id === id)?.name : '') || (id ? `#${id}` : '-');
+
+  const openCreate = () => {
+    setEditing(null);
+    form.resetFields();
+    form.setFieldsValue({ doc_type: 'sop', status: 'draft', collection_id: collections[0]?.collection_id });
+    setOpen(true);
+  };
+
+  const openEdit = async (row: docsApi.Document) => {
+    setEditing(row);
+    setOpen(true);
+    // 列表接口已经带 content，但详情更完整；用详情回填
+    try {
+      const doc = await docsApi.getDocument(row.doc_id);
+      form.setFieldsValue({
+        title: doc.title,
+        content: doc.content,
+        doc_type: doc.doc_type as docsApi.DocType,
+        severity: doc.severity ?? undefined,
+        collection_id: doc.collection_id ?? undefined,
+        tags: doc.tags ?? [],
+        affected_systems: doc.affected_systems ?? [],
+      });
+    } catch {
+      message.error('读取文档失败');
+    }
+  };
+
+  const save = async () => {
+    const values = await form.validateFields();
+    setSaving(true);
+    try {
+      if (editing) {
+        // 不传 status：库里可能是 schema 不认的 processed，带上会被 422
+        await docsApi.updateDocument(editing.doc_id, values);
+        message.success('已保存');
+      } else {
+        await docsApi.createDocument(values);
+        message.success('已创建（草稿）');
+      }
+      setOpen(false);
+      await load();
+    } catch (e: unknown) {
+      message.error((e as { message?: string })?.message || '保存失败');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const changeStatus = async (row: docsApi.Document, status: docsApi.DocStatus, tip: string) => {
+    try {
+      await docsApi.updateDocument(row.doc_id, { status });
+      message.success(tip);
+      await load();
+    } catch (e: unknown) {
+      message.error((e as { message?: string })?.message || '状态更新失败');
+    }
+  };
+
+  const remove = async (row: docsApi.Document) => {
+    try {
+      await docsApi.deleteDocument(row.doc_id);
+      message.success('已删除（向量里仍保留旧片段，直到重建索引）');
+      await load();
+    } catch (e: unknown) {
+      message.error((e as { message?: string })?.message || '删除失败');
+    }
+  };
+
+  const columns = [
+    {
+      title: '标题', dataIndex: 'title', width: 300,
+      render: (v: string) => (
+        <Typography.Text ellipsis={{ tooltip: v }} style={{ maxWidth: 280 }}>{v}</Typography.Text>
+      ),
+    },
+    { title: '类型', dataIndex: 'doc_type', width: 110, render: (v: string) => <Tag>{typeLabel(v)}</Tag> },
+    {
+      title: '状态', dataIndex: 'status', width: 100,
+      render: (v: string) => {
+        const s = DOC_STATUS[v];
+        return <Tag color={s?.color || 'default'}>{s?.label || v || '-'}</Tag>;
+      },
+    },
+    { title: '级别', dataIndex: 'severity', width: 80, render: (v?: string) => v || '-' },
+    { title: '集合', dataIndex: 'collection_id', width: 160, render: (v?: number) => collName(v) },
+    {
+      title: '标签', dataIndex: 'tags', width: 180,
+      render: (tags?: string[]) => (tags?.length
+        ? <Space size={4} wrap>{tags.slice(0, 3).map((t) => <Tag key={t}>{t}</Tag>)}</Space>
+        : '-'),
+    },
+    { title: '更新时间', dataIndex: 'utime', width: 170, render: (v?: string) => v?.replace('T', ' ').slice(0, 19) || '-' },
+    {
+      title: '操作', key: 'actions', width: 260, fixed: 'right' as const,
+      render: (_: unknown, row: docsApi.Document) => (
+        <Space size={0} wrap>
+          {hasComp('knowledge_doc_update') && (
+            <Button type="link" size="small" icon={<EditOutlined />} onClick={() => void openEdit(row)}>编辑</Button>
+          )}
+          {hasComp('knowledge_doc_publish') && row.status !== 'published' && (
+            <Tooltip title="发布后这条内容才会被检索到（需已切片）">
+              <Button type="link" size="small" icon={<CloudUploadOutlined />}
+                onClick={() => void changeStatus(row, 'published', '已发布')}>发布</Button>
+            </Tooltip>
+          )}
+          {hasComp('knowledge_doc_publish') && row.status === 'published' && (
+            <Popconfirm title="归档后不再出现在检索结果里，确认？" onConfirm={() => void changeStatus(row, 'archived', '已归档')}>
+              <Button type="link" size="small" icon={<InboxOutlined />}>归档</Button>
+            </Popconfirm>
+          )}
+          {hasComp('knowledge_doc_delete') && (
+            <Popconfirm
+              title={`删除「${row.title}」？`}
+              description="文档会立刻消失；向量库里的旧片段要等重建索引才清理"
+              onConfirm={() => void remove(row)}
+            >
+              <Button type="link" size="small" danger icon={<DeleteOutlined />}>删除</Button>
+            </Popconfirm>
+          )}
+        </Space>
+      ),
+    },
+  ];
+
+  return (
+    <div style={{ padding: 16 }}>
+      <Space wrap style={{ marginBottom: 12 }}>
+        <Select
+          allowClear placeholder="类型" style={{ width: 130 }}
+          options={DOC_TYPES}
+          onChange={(v) => { setPage(1); setFilters((f) => ({ ...f, doc_type: v })); }}
+        />
+        <Select
+          allowClear placeholder="状态" style={{ width: 130 }}
+          options={Object.entries(DOC_STATUS).map(([value, v]) => ({ label: v.label, value }))}
+          onChange={(v) => { setPage(1); setFilters((f) => ({ ...f, status: v })); }}
+        />
+        <Select
+          allowClear placeholder="级别" style={{ width: 110 }}
+          options={SEVERITIES}
+          onChange={(v) => { setPage(1); setFilters((f) => ({ ...f, severity: v })); }}
+        />
+        <Select
+          allowClear placeholder="集合" style={{ width: 180 }}
+          options={collections.map((c) => ({ label: c.name, value: c.collection_id }))}
+          onChange={(v) => { setPage(1); setFilters((f) => ({ ...f, collection_id: v })); }}
+        />
+        <Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
+        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          后端暂无关键字搜索，筛选只按类型/状态/级别/集合
+        </Typography.Text>
+        {hasComp('knowledge_doc_create') && (
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>新建文档</Button>
+        )}
+      </Space>
+
+      <Table
+        rowKey="doc_id"
+        size="small"
+        loading={loading}
+        columns={columns}
+        dataSource={rows}
+        scroll={{ x: 'max-content' }}
+        pagination={{
+          ...antdPagination(pageSize),
+          current: page,
+          total,
+          onChange: (p) => setPage(p),
+        }}
+      />
+
+      <Drawer
+        title={editing ? `编辑文档 · ${editing.title}` : '新建文档'}
+        width={820}
+        open={open}
+        onClose={() => setOpen(false)}
+        destroyOnClose
+        extra={(
+          <Space>
+            <Button onClick={() => setOpen(false)}>取消</Button>
+            <Button type="primary" loading={saving} onClick={() => void save()}>保存</Button>
+          </Space>
+        )}
+      >
+        <Form form={form} layout="vertical" initialValues={{ doc_type: 'sop', tags: [], affected_systems: [] }}>
+          <Form.Item name="title" label="标题" rules={[{ required: true, message: '标题必填' }, { max: 200 }]}>
+            <Input placeholder="例如：服务重启 SOP" />
+          </Form.Item>
+          <Space wrap>
+            <Form.Item name="doc_type" label="类型" rules={[{ required: true }]} style={{ width: 180 }}>
+              <Select options={DOC_TYPES} />
+            </Form.Item>
+            <Form.Item name="severity" label="严重级别" style={{ width: 140 }}>
+              <Select allowClear options={SEVERITIES} placeholder="仅故障复盘相关" />
+            </Form.Item>
+            <Form.Item name="collection_id" label="所属集合" style={{ width: 200 }}>
+              <Select allowClear options={collections.map((c) => ({ label: c.name, value: c.collection_id }))} />
+            </Form.Item>
+            {!editing && (
+              <Form.Item name="status" label="初始状态" style={{ width: 150 }}>
+                <Select options={[{ label: '草稿', value: 'draft' }, { label: '已发布', value: 'published' }]} />
+              </Form.Item>
+            )}
+          </Space>
+          <Form.Item name="tags" label="标签">
+            <Select mode="tags" placeholder="回车添加，例如：重启 / JVM / 灰度" />
+          </Form.Item>
+          <Form.Item name="affected_systems" label="影响系统">
+            <Select mode="tags" placeholder="例如：order-service" />
+          </Form.Item>
+          <Form.Item name="content" label="正文（Markdown）" rules={[{ required: true, message: '正文必填' }]}>
+            <Input.TextArea autoSize={{ minRows: 14, maxRows: 30 }} placeholder={'# 标题\n\n1. 步骤一…'} />
+          </Form.Item>
+        </Form>
+      </Drawer>
+    </div>
+  );
+}

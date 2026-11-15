@@ -83,6 +83,19 @@ export const staticMenus: MenuNode[] = [
     ]
   },
   {
+    key: 'knowledge',
+    label: 'route.knowledge',
+    icon: 'mdi:book-open-page-variant',
+    path: '/knowledge',
+    order: 5,
+    children: [
+      // 检索是值班人天天用的，放第一个
+      { key: 'knowledge_search', label: 'route.knowledge_search', icon: 'mdi:magnify', path: '/knowledge/search', order: 1 },
+      { key: 'knowledge_documents', label: 'route.knowledge_documents', icon: 'mdi:file-document-multiple', path: '/knowledge/documents', order: 2 },
+      { key: 'knowledge_collections', label: 'route.knowledge_collections', icon: 'mdi:database', path: '/knowledge/collections', order: 3 }
+    ]
+  },
+  {
     key: 'infra',
     label: 'route.infra',
     icon: 'carbon:data-center',

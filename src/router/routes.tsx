@@ -26,6 +26,11 @@ const PermissionGroups = lazy(() => import('@/views/permission/groups'));
 const PermissionMenus = lazy(() => import('@/views/permission/menus'));
 const PermissionRoles = lazy(() => import('@/views/permission/roles'));
 
+// Knowledge module（知识库：检索 / 文档 / 集合）
+const KnowledgeSearch = lazy(() => import('@/views/knowledge/search'));
+const KnowledgeDocuments = lazy(() => import('@/views/knowledge/documents'));
+const KnowledgeCollections = lazy(() => import('@/views/knowledge/collections'));
+
 // Publish module
 const PublishApplications = lazy(() => import('@/views/publish/applications'));
 const PublishProjects = lazy(() => import('@/views/publish/projects'));
@@ -86,6 +91,12 @@ const routeConfig: RouteObject[] = [
       { path: '/permission/groups', element: <RouteOutlet><PermissionGroups /></RouteOutlet> },
       { path: '/permission/menus', element: <RouteOutlet><PermissionMenus /></RouteOutlet> },
       { path: '/permission/roles', element: <RouteOutlet><PermissionRoles /></RouteOutlet> },
+      // Knowledge
+      // 菜单表里 /knowledge 是父节点，没有独立页面：给它一个重定向，否则点父节点 404
+      { path: '/knowledge', element: <Navigate to="/knowledge/search" replace /> },
+      { path: '/knowledge/search', element: <RouteOutlet><KnowledgeSearch /></RouteOutlet> },
+      { path: '/knowledge/documents', element: <RouteOutlet><KnowledgeDocuments /></RouteOutlet> },
+      { path: '/knowledge/collections', element: <RouteOutlet><KnowledgeCollections /></RouteOutlet> },
       // Publish
       // 应用不再有独立页面：统一进「项目详情」管
       { path: '/publish/applications', element: <Navigate to="/publish/projects" replace /> },
