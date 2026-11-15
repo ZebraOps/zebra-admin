@@ -12,6 +12,7 @@ import * as componentApi from '@/service/api/rbac/component';
 import * as functionApi from '@/service/api/rbac/function';
 import * as groupApi from '@/service/api/rbac/group';
 import * as userApi from '@/service/api/rbac/user';
+import { fetchRepos, type Repo } from '@/service/api/publish/repos';
 import type { Role, RoleForm } from '@/service/api/rbac/role';
 import type { MenuItem } from '@/service/api/rbac/menu';
 import type { Component } from '@/service/api/rbac/component';
@@ -66,29 +67,36 @@ export default function PermissionAuthor() {
   const [origComponentIds, setOrigComponentIds] = useState<number[]>([]);
   const [origFunctionIds, setOrigFunctionIds] = useState<number[]>([]);
   const [assignedUserIds, setAssignedUserIds] = useState<number[]>([]);
+  // 项目分配：角色能看哪些项目（用户最终能看到的 = 其角色并集）
+  const [allProjects, setAllProjects] = useState<Repo[]>([]);
+  const [assignedRepoIds, setAssignedRepoIds] = useState<number[]>([]);
+  const [origRepoIds, setOrigRepoIds] = useState<number[]>([]);
   const [origUserIds, setOrigUserIds] = useState<number[]>([]);
 
   const loadAllResources = useCallback(async () => {
-    const [menuRes, compRes, funcRes, userRes] = await Promise.all([
+    const [menuRes, compRes, funcRes, userRes, repoRes] = await Promise.all([
       menuApi.fetchMenuTree(),
       componentApi.fetchComponents({ size: 500 }),
       functionApi.fetchFunctions({ size: 500 }),
       userApi.fetchUsers({ size: 500 }),
+      fetchRepos({ size: 500 }),
     ]);
     setMenuTree(Array.isArray(menuRes) ? menuRes : []);
     setAllComponents((compRes as any)?.records ?? []);
     setAllFunctions((funcRes as any)?.records ?? []);
     setAllUsers((userRes as any)?.records ?? []);
+    setAllProjects((repoRes as any)?.records ?? []);
   }, []);
 
   const loadRoleResources = useCallback(async (roleId: number) => {
     setLoading(true);
     try {
-      const [menus, components, functions, users] = await Promise.all([
+      const [menus, components, functions, users, repos] = await Promise.all([
         roleApi.fetchRoleMenus(roleId),
         roleApi.fetchRoleComponents(roleId),
         roleApi.fetchRoleFunctions(roleId),
         roleApi.fetchRoleUsers(roleId),
+        roleApi.fetchRoleRepos(roleId),
       ]);
       const mIds = (Array.isArray(menus) ? menus : []).map((m: any) => m.menu_id);
       const cIds = (Array.isArray(components) ? components : []).map((c: any) => c.component_id);
@@ -98,6 +106,9 @@ export default function PermissionAuthor() {
       setAssignedComponentIds(cIds); setOrigComponentIds([...cIds]);
       setAssignedFunctionIds(fIds); setOrigFunctionIds([...fIds]);
       setAssignedUserIds(uIds); setOrigUserIds([...uIds]);
+      // 项目是整体覆盖语义，直接记原始集合，保存时比对一次写回
+      const rIds = ((repos as any)?.repo_ids ?? []) as number[];
+      setAssignedRepoIds(rIds); setOrigRepoIds([...rIds]);
     } catch { /* empty */ }
     setLoading(false);
   }, []);
@@ -133,6 +144,10 @@ export default function PermissionAuthor() {
       if (funcToRemove.length) promises.push(roleApi.removeRoleFunctions(roleId, funcToRemove));
       if (userToAdd.length) promises.push(roleApi.addRoleUsers(roleId, userToAdd));
       if (userToRemove.length) promises.push(roleApi.removeRoleUsers(roleId, userToRemove));
+      // 项目分配：整体覆盖，集合变了才写
+      const repoChanged = assignedRepoIds.length !== origRepoIds.length
+        || assignedRepoIds.some((id) => !origRepoIds.includes(id));
+      if (repoChanged) promises.push(roleApi.setRoleRepos(roleId, assignedRepoIds));
       await Promise.all(promises);
       message.success('保存成功');
       setDrawerOpen(false);
@@ -249,6 +264,28 @@ export default function PermissionAuthor() {
                   listStyle={{ width: 260, height: 400 }}
                   showSearch
                 />
+              ),
+            },
+            {
+              key: 'projects', label: '项目分配',
+              children: (
+                <>
+                  <div style={{ fontSize: 12, color: 'var(--zb-text-3)', marginBottom: 8 }}>
+                    分配给这个角色的项目，用户登录后只能看到自己角色名下的项目；超级管理员不受限。
+                  </div>
+                  <Transfer
+                    dataSource={allProjects.map((r) => ({
+                      key: String(r.id),
+                      title: `${r.c_name}（${r.e_name}）`,
+                    }))}
+                    targetKeys={assignedRepoIds.map(String)}
+                    onChange={(nextKeys) => setAssignedRepoIds(nextKeys.map(Number))}
+                    render={(item) => item.title || ''}
+                    titles={['可选项目', '已授权']}
+                    listStyle={{ width: 260, height: 400 }}
+                    showSearch
+                  />
+                </>
               ),
             },
             {

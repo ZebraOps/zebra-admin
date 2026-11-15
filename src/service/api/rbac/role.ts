@@ -35,6 +35,14 @@ export const deleteRole = (id: number) =>
 export const fetchRoleUsers = (id: number) =>
   http.get<import('./user').User[]>(`/rbac/roles/${id}/users`);
 
+/** 角色能看见哪些项目（仓库）：项目本体在 CICD 库，这里只存 id */
+export const fetchRoleRepos = (id: number) =>
+  http.get<{ repo_ids: number[] }>(`/rbac/roles/${id}/repos`);
+
+/** 整体覆盖：传什么就是什么（空数组 = 收回全部项目） */
+export const setRoleRepos = (id: number, repoIds: number[]) =>
+  http.put<{ repo_ids: number[] }>(`/rbac/roles/${id}/repos`, { repo_ids: repoIds });
+
 export const addRoleUsers = (id: number, userIds: number[]) =>
   http.post(`/rbac/roles/${id}/users`, userIds);
 
