@@ -65,3 +65,10 @@ export const deleteUser = (id: number) =>
  */
 export const updateMyAvatar = (avatar: string | null) =>
   http.put<{ avatar: string | null }>('/rbac/users/me/avatar', { avatar });
+
+/** 个人中心改密码：必须带原密码（token 被借走时也不该能改密码） */
+export const changeMyPassword = (oldPassword: string, newPassword: string) =>
+  http.post<{ user_id: number }>('/rbac/users/me/password', {
+    old_password: oldPassword,
+    new_password: newPassword,
+  });

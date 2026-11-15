@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import ZbAvatar, { isImageUrl } from '@/components/ZbAvatar';
-import { App, Button, Tooltip, Dropdown, Space, Modal, Tag, Typography, Empty, type MenuProps } from 'antd';
+import { App, Button, Tooltip, Dropdown, Space, Modal, Tag, Typography, Empty, Form, Input, type MenuProps } from 'antd';
 import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
@@ -19,7 +19,7 @@ import { useAppStore } from '@/store/app';
 import { useAuthStore } from '@/store/auth';
 import { useThemeStore } from '@/store/theme';
 import { localStg } from '@/utils/storage';
-import { updateMyAvatar } from '@/service/api/rbac/user';
+import { updateMyAvatar, changeMyPassword } from '@/service/api/rbac/user';
 
 const GlobalSearch = lazy(() => import('./GlobalSearch'));
 
@@ -57,6 +57,22 @@ export default function GlobalHeader() {
   useEffect(() => {
     if (permissionModalOpen) setAvatarDraft(userInfo?.avatar ?? null);
   }, [permissionModalOpen, userInfo?.avatar]);
+
+  const submitPassword = async () => {
+    try {
+      const v = await pwdForm.validateFields();
+      setPwdBusy(true);
+      await changeMyPassword(v.oldPassword, v.newPassword);
+      message.success('密码已修改，下次登录请用新密码');
+      setPwdOpen(false);
+      pwdForm.resetFields();
+    } catch (e: any) {
+      // 校验失败（表单）不发请求；接口错误由请求层弹提示
+      if (e?.errorFields) return;
+    } finally {
+      setPwdBusy(false);
+    }
+  };
 
   const saveAvatar = async () => {
     setSavingAvatar(true);
@@ -131,6 +147,13 @@ export default function GlobalHeader() {
     : (userInfo?.roles?.data ?? []);
 
   const isAllPermissions = userInfo?.permissions?.all ?? false;
+  // 组件权限显示中文名：后端在 authorization 里给了 component_labels（code → 描述）
+  const componentLabels = (userInfo?.permissions as { component_labels?: Record<string, string> } | undefined)?.component_labels ?? {};
+
+  // 改密码弹窗
+  const [pwdOpen, setPwdOpen] = useState(false);
+  const [pwdBusy, setPwdBusy] = useState(false);
+  const [pwdForm] = Form.useForm<{ oldPassword: string; newPassword: string; confirm: string }>();
   const componentNames = Object.entries(userInfo?.permissions?.components ?? {})
     .filter(([, enabled]) => Boolean(enabled))
     .map(([name]) => name);
@@ -252,6 +275,9 @@ export default function GlobalHeader() {
                     保存头像
                   </Button>
                 )}
+                <Button size="small" onClick={() => { pwdForm.resetFields(); setPwdOpen(true); }}>
+                  修改密码
+                </Button>
               </div>
               <span className="zb-field-hint">头像按用户名 + 种子生成，随时可以换；保存后对这个账号生效。</span>
             </div>
@@ -269,15 +295,66 @@ export default function GlobalHeader() {
           <div>
             <Typography.Text strong>{t('common.myComponents', { defaultValue: '我的组件权限' })}</Typography.Text>
             <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {isAllPermissions && (
-                <Tag color="gold">{t('common.allComponents', { defaultValue: '全部组件权限' })}</Tag>
+              {isAllPermissions ? (
+                // 管理员本来就是全部权限，逐条列 72 个名字只是噪音
+                <Tag color="gold">全部组件权限（{Object.keys(componentLabels).length || Object.keys(userInfo?.permissions?.components ?? {}).length} 个）</Tag>
+              ) : componentNames.length > 0 ? (
+                componentNames.map((name) => (
+                  <Tag color="processing" key={name}>{componentLabels[name] || name}</Tag>
+                ))
+              ) : (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('common.noComponentData', { defaultValue: '暂无组件权限数据' })} />
               )}
-              {componentNames.length > 0
-                ? componentNames.map(name => <Tag color="processing" key={name}>{name}</Tag>)
-                : !isAllPermissions && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('common.noComponentData', { defaultValue: '暂无组件权限数据' })} />}
             </div>
           </div>
         </div>
+      </Modal>
+
+      <Modal
+        title="修改登录密码"
+        open={pwdOpen}
+        onCancel={() => setPwdOpen(false)}
+        destroyOnClose
+        width={420}
+        footer={[
+          <Button key="cancel" onClick={() => setPwdOpen(false)}>取消</Button>,
+          <Button key="ok" type="primary" loading={pwdBusy} onClick={() => void submitPassword()}>确认修改</Button>,
+        ]}
+      >
+        <Form form={pwdForm} layout="vertical" requiredMark={false}>
+          <Form.Item name="oldPassword" label="原密码" rules={[{ required: true, message: '请输入原密码' }]}>
+            <Input.Password placeholder="当前登录密码" autoComplete="current-password" />
+          </Form.Item>
+          <Form.Item
+            name="newPassword"
+            label="新密码"
+            rules={[
+              { required: true, message: '请输入新密码' },
+              { min: 6, message: '新密码至少 6 位' },
+            ]}
+          >
+            <Input.Password placeholder="至少 6 位" autoComplete="new-password" />
+          </Form.Item>
+          <Form.Item
+            name="confirm"
+            label="确认新密码"
+            dependencies={['newPassword']}
+            rules={[
+              { required: true, message: '请再输入一次新密码' },
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (!value || value === getFieldValue('newPassword')) return Promise.resolve();
+                  return Promise.reject(new Error('两次输入不一致'));
+                },
+              }),
+            ]}
+          >
+            <Input.Password placeholder="再输入一次" autoComplete="new-password" />
+          </Form.Item>
+        </Form>
+        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          改完立即生效，当前会话不会掉线；下次登录用新密码。
+        </Typography.Text>
       </Modal>
     </>
   );
