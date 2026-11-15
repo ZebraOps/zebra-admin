@@ -17,6 +17,10 @@ export interface Source {
 export interface QueryResult {
   answer: string;
   sources: Source[];
+  /** 拒答：所有片段都低于相似度阈值，服务端没调模型 */
+  refused?: boolean;
+  /** 拒答时的最高相似度（0–1），用来提示「差多少」 */
+  best_score?: number | null;
   query_id: number;
 }
 
@@ -25,6 +29,8 @@ export interface QueryRequest {
   collection_ids?: number[];
   doc_types?: string[];
   top_k?: number;
+  /** 相似度下限覆盖，仅调试/评测用；不传走服务端配置 */
+  min_score?: number;
 }
 
 /** 知识检索：问题进、答案 + 出处出。耗时为模型生成时间，可能十几秒，前端要给 loading。 */

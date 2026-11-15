@@ -194,21 +194,37 @@ export default function KnowledgeSearch() {
             />
           </Card>
         ) : (
-          <Card
-            title="答案"
-            extra={
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                出处 {result.sources?.length ?? 0} 条 · #{result.query_id}
-              </Typography.Text>
-            }
-          >
-            <div style={{ maxHeight: '40vh', overflowY: 'auto', fontSize: 14, lineHeight: 1.75 }}>
-              <ReactMarkdown>{result.answer || '未检索到相关内容'}</ReactMarkdown>
-            </div>
-            <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 12, marginBottom: 0 }}>
-              原始问题：{asked}
-            </Typography.Paragraph>
-          </Card>
+          <>
+            {result.refused ? (
+              <Alert
+                type="warning"
+                showIcon
+                message="知识库里没有相关内容，已拒绝作答"
+                description={
+                  <span>
+                    最相关片段的相似度只有 {((result.best_score ?? 0) * 100).toFixed(0)}%，低于阈值 ——
+                    为避免给出编造的操作步骤，这里不生成答案。可以补充相关文档，或换一种问法。
+                  </span>
+                }
+              />
+            ) : null}
+            <Card
+              style={{ marginTop: result.refused ? 16 : 0 }}
+              title={result.refused ? '服务端说明' : '答案'}
+              extra={
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  出处 {result.sources?.length ?? 0} 条 · #{result.query_id}
+                </Typography.Text>
+              }
+            >
+              <div style={{ maxHeight: '40vh', overflowY: 'auto', fontSize: 14, lineHeight: 1.75 }}>
+                <ReactMarkdown>{result.answer || '未检索到相关内容'}</ReactMarkdown>
+              </div>
+              <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 12, marginBottom: 0 }}>
+                原始问题：{asked}
+              </Typography.Paragraph>
+            </Card>
+          </>
         )}
       </div>
 
