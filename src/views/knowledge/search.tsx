@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Card, Collapse, Drawer, Empty, Form, Input, Select, Space, Spin, Tag, Typography, message } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Collapse, Drawer, Empty, Form, Input, Progress, Select, Space, Spin, Table, Tabs, Tag, Typography, message } from 'antd';
+import { BugOutlined, SearchOutlined } from '@ant-design/icons';
 import ReactMarkdown from 'react-markdown';
 import * as queryApi from '@/service/api/knowledge/query';
 import * as docsApi from '@/service/api/knowledge/documents';
@@ -21,6 +21,9 @@ const DOC_TYPE_LABEL: Record<string, string> = {
   best_practice: '最佳实践',
 };
 
+/** 相似度配色：≥0.5 绿、≥0.25 黄、其余灰。余弦相似度，越大越像。 */
+const scoreColor = (v: number) => (v >= 0.5 ? '#16a34a' : v >= 0.25 ? '#d97706' : '#94a3b8');
+
 export default function KnowledgeSearch() {
   const [form] = Form.useForm<{ question: string; collection_ids?: number[]; top_k: number }>();
   const [loading, setLoading] = useState(false);
@@ -32,6 +35,10 @@ export default function KnowledgeSearch() {
   const [docOpen, setDocOpen] = useState(false);
   const [docDetail, setDocDetail] = useState<docsApi.Document | null>(null);
   const [docLoading, setDocLoading] = useState(false);
+  // 召回调试：只检索不生成，看相似度
+  const [debugForm] = Form.useForm<{ q: string; collection_id?: number; top_k: number }>();
+  const [debugLoading, setDebugLoading] = useState(false);
+  const [debug, setDebug] = useState<queryApi.DebugResult | null>(null);
 
   const loadCollections = useCallback(async () => {
     setCollLoading(true);
@@ -79,6 +86,26 @@ export default function KnowledgeSearch() {
     }
   };
 
+  const runDebug = async () => {
+    const v = await debugForm.validateFields();
+    if (!v.q?.trim()) return;
+    setDebugLoading(true);
+    try {
+      // 只召回、不生成：调 top_k 时不必每次都等模型
+      const res = await queryApi.debugSearch({
+        q: v.q.trim(),
+        collection_id: v.collection_id,
+        top_k: v.top_k ?? 10,
+      });
+      setDebug(res);
+    } catch (e: unknown) {
+      message.error((e as { message?: string })?.message || '召回失败');
+      setDebug(null);
+    } finally {
+      setDebugLoading(false);
+    }
+  };
+
   const openSource = async (src: Source) => {
     if (!src.doc_id) return;
     setDocOpen(true);
@@ -95,8 +122,8 @@ export default function KnowledgeSearch() {
     }
   };
 
-  return (
-    <div style={{ padding: 16 }}>
+  const qaPane = (
+    <>
       <Card
         title={<Space><SearchOutlined /><span>知识检索</span></Space>}
         extra={
@@ -199,6 +226,11 @@ export default function KnowledgeSearch() {
                   {src.doc_type ? <Tag>{DOC_TYPE_LABEL[src.doc_type] || src.doc_type}</Tag> : null}
                   {src.collection_id ? <Tag color="blue">{collName[src.collection_id] || `集合 #${src.collection_id}`}</Tag> : null}
                   {typeof src.chunk_index === 'number' ? <Tag color="default">片段 {src.chunk_index}</Tag> : null}
+                  {typeof src.score === 'number' ? (
+                    <Tag color={src.score >= 0.5 ? 'green' : src.score >= 0.25 ? 'gold' : 'default'}>
+                      相似度 {(src.score * 100).toFixed(0)}%
+                    </Tag>
+                  ) : null}
                 </Space>
               ),
               children: (
@@ -238,6 +270,106 @@ export default function KnowledgeSearch() {
           ) : null}
         </Spin>
       </Drawer>
+    </>
+  );
+
+  const debugPane = (
+    <>
+      <Card
+        title={<Space><BugOutlined /><span>召回调试</span></Space>}
+        extra={
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            只做向量检索、不调用模型 —— 用来回答「为什么这条没被召回」
+          </Typography.Text>
+        }
+      >
+        <Form form={debugForm} layout="inline" initialValues={{ top_k: 10 }}>
+          <Form.Item name="q" rules={[{ required: true, message: '输入要检索的内容' }]} style={{ flex: 1, minWidth: 280 }}>
+            <Input placeholder="输入一句话，看它会召回哪些片段" onPressEnter={() => void runDebug()} allowClear />
+          </Form.Item>
+          <Form.Item name="collection_id">
+            <Select
+              allowClear
+              placeholder="全部集合"
+              style={{ width: 180 }}
+              options={collections.map((c) => ({ label: c.name, value: c.collection_id }))}
+            />
+          </Form.Item>
+          <Form.Item name="top_k">
+            <Select style={{ width: 150 }} options={TOP_K_OPTIONS} />
+          </Form.Item>
+          <Form.Item>
+            <Button type="primary" loading={debugLoading} onClick={() => void runDebug()}>召回</Button>
+          </Form.Item>
+        </Form>
+        <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 8, marginBottom: 0 }}>
+          相似度 = 1 − 余弦距离（0–100%）。调大 top_k 后仍然不出现，说明问题不在条数，而在语料或切片。
+        </Typography.Paragraph>
+      </Card>
+
+      <Card
+        style={{ marginTop: 16 }}
+        title={debug ? `命中 ${debug.hits.length} 条` : '命中列表'}
+        extra={debug ? (
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            耗时 {debug.took_ms} ms · top_k={debug.top_k}
+          </Typography.Text>
+        ) : null}
+      >
+        {!debug ? (
+          <Empty description="输入内容后点「召回」" />
+        ) : debug.hits.length === 0 ? (
+          <Alert
+            type="warning"
+            showIcon
+            message="一条都没召回"
+            description="先确认这个集合里确实有已切片的文档（文档管理 → 切片 看有没有块），再看相似度是不是全都太低。"
+          />
+        ) : (
+          <Table
+            rowKey={(r) => `${r.doc_id}-${r.chunk_index}`}
+            size="small"
+            dataSource={debug.hits}
+            pagination={false}
+            columns={[
+              {
+                title: '相似度', dataIndex: 'score', width: 180,
+                sorter: (a, b) => a.score - b.score,
+                defaultSortOrder: 'descend' as const,
+                render: (v: number) => (
+                  <Space size={6}>
+                    <Progress
+                      percent={Math.round(v * 100)}
+                      size="small"
+                      strokeColor={scoreColor(v)}
+                      style={{ width: 90 }}
+                      showInfo={false}
+                    />
+                    <Typography.Text style={{ fontSize: 12 }}>{(v * 100).toFixed(1)}%</Typography.Text>
+                  </Space>
+                ),
+              },
+              { title: '文档', dataIndex: 'title', width: 240, ellipsis: true },
+              { title: '集合', dataIndex: 'collection_id', width: 130, render: (v?: number) => (v ? collName[v] || `#${v}` : '-') },
+              { title: '片段', dataIndex: 'chunk_index', width: 80, render: (v?: number) => (typeof v === 'number' ? `#${v}` : '-') },
+              { title: '字数', dataIndex: 'chars', width: 90 },
+              { title: '内容预览', dataIndex: 'preview', ellipsis: { showTitle: true } },
+            ]}
+          />
+        )}
+      </Card>
+    </>
+  );
+
+  return (
+    <div style={{ padding: 16 }}>
+      <Tabs
+        defaultActiveKey="qa"
+        items={[
+          { key: 'qa', label: '问答', children: qaPane },
+          { key: 'debug', label: '召回调试', children: debugPane },
+        ]}
+      />
     </div>
   );
 }

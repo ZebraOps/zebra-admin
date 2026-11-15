@@ -30,3 +30,25 @@ export interface QueryRequest {
 /** 知识检索：问题进、答案 + 出处出。耗时为模型生成时间，可能十几秒，前端要给 loading。 */
 export const askKnowledge = (body: QueryRequest) =>
   http.post<QueryResult>('/rag/query', body);
+
+/** 召回调试：只检索不生成，返回相似度（1 - 余弦距离），用来解释「为什么这条没召回」 */
+export interface DebugHit {
+  doc_id: number;
+  title: string;
+  collection_id?: number | null;
+  chunk_index?: number;
+  /** 余弦相似度，0–1，越大越像 */
+  score: number;
+  chars: number;
+  preview: string;
+}
+
+export interface DebugResult {
+  question: string;
+  took_ms: number;
+  top_k: number;
+  hits: DebugHit[];
+}
+
+export const debugSearch = (params: { q: string; collection_id?: number; top_k?: number }) =>
+  http.get<DebugResult>('/rag/search', params as Record<string, unknown>);
