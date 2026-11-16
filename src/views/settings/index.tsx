@@ -216,6 +216,7 @@ export default function PlatformSettings() {
                   <Typography.Text strong>{it.label}</Typography.Text>
                   {it.source === '平台配置' ? <Tag color="blue">已改</Tag> : null}
                   {it.secret ? <Tag color="orange">敏感</Tag> : null}
+                  {it.restart_required ? <Tag color="red">需重启</Tag> : null}
                 </Space>
                 <div>
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>{it.key}</Typography.Text>
@@ -224,6 +225,11 @@ export default function PlatformSettings() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Space align="start" size={12} wrap>
                   {control(it)}
+                  {it.restart_required ? (
+                    <Typography.Text type="danger" style={{ fontSize: 12, lineHeight: '32px' }}>
+                      保存后需重启服务才生效
+                    </Typography.Text>
+                  ) : null}
                   {!it.secret ? (
                     <Typography.Text type="secondary" style={{ fontSize: 12, lineHeight: '32px' }}>
                       默认 {it.default_value ?? '（空）'}

@@ -15,6 +15,8 @@ export interface SettingItem {
   default_value?: string | null;
   /** 当前值来自哪里：平台配置 / 默认值 */
   source: string;
+  /** 改了必须重启服务才生效（如僵死任务阈值） */
+  restart_required?: boolean;
   updated_by?: string | null;
   updated_at?: string | null;
 }
