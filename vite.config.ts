@@ -39,6 +39,13 @@ export default defineConfig(({ mode }) => {
           // 表现就是「本地终端连不上、线上却好的」
           ws: true
         },
+        // 知识库（RAG）—— 走网关 /rag，网关 rewrite 到 4124 的 /api。
+        // 不加这条时，dev 下 /rag/* 会被 SPA 回退成 index.html（HTTP 200！），
+        // 前端报 Unexpected token '<'，看起来像后端坏了。
+        '/rag': {
+          target: env.VITE_BASE_URL,
+          changeOrigin: true
+        },
         // 小马（平台内置助手）—— 独立进程 4126
         '/assistant': {
           target: 'http://127.0.0.1:4126',
