@@ -113,3 +113,35 @@ export const uploadZip = (file: File, opts: { collection_id: number; doc_type?: 
   fd.append('doc_type', opts.doc_type || 'sop');
   return http.post<ZipResult>('/rag/documents/upload-zip', fd);
 };
+
+/** 版本快照：列表项不带正文（列表页不需要几百 KB 的正文） */
+export interface DocumentVersionItem {
+  version: number;
+  source: 'create' | 'update' | 'backfill' | 'restore' | string;
+  change_note?: string | null;
+  title?: string | null;
+  status?: string | null;
+  collection_id?: number | null;
+  chars: number;
+  created_by?: string | null;
+  created_at?: string | null;
+}
+
+export interface DocumentVersionDetail extends DocumentVersionItem {
+  content: string;
+  doc_type?: string | null;
+  severity?: string | null;
+  tags?: string[] | null;
+}
+
+/** 版本历史（倒序，最新在前） */
+export const fetchDocumentVersions = (docId: number) =>
+  http.get<DocumentVersionItem[]>(`/rag/documents/${docId}/versions`);
+
+/** 某个版本的完整内容 */
+export const fetchDocumentVersion = (docId: number, version: number) =>
+  http.get<DocumentVersionDetail>(`/rag/documents/${docId}/versions/${version}`);
+
+/** 回滚到某个版本（会重新切片，并新增一条 restore 快照） */
+export const restoreDocumentVersion = (docId: number, version: number) =>
+  http.post<Document>(`/rag/documents/${docId}/versions/${version}/restore`, {});

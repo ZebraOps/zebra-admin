@@ -58,3 +58,79 @@ export interface DebugResult {
 
 export const debugSearch = (params: { q: string; collection_id?: number; top_k?: number }) =>
   http.get<DebugResult>('/rag/search', params as Record<string, unknown>);
+
+/**
+ * 流式问答（SSE）。
+ *
+ * 为什么不用 axios：axios 的浏览器适配不做流式读取，拿不到「逐字出现」的效果。
+ * 这里用 fetch + ReadableStream 手工解 SSE，事件与服务端约定：
+ *   sources → 出处（先给，用户能立刻看到在查什么）
+ *   delta   → 文本片段
+ *   refused → 拒答（没有资料）
+ *   done    → 结束（带 query_id）
+ *   error   → 失败
+ */
+export interface StreamHandlers {
+  onSources?: (sources: Source[]) => void;
+  onDelta?: (text: string) => void;
+  onRefused?: (payload: { answer?: string; best_score?: number }) => void;
+  onDone?: (payload: { query_id?: number | null }) => void;
+  onError?: (message: string) => void;
+}
+
+export const askKnowledgeStream = async (
+  body: QueryRequest,
+  handlers: StreamHandlers,
+  signal?: AbortSignal
+) => {
+  const token = (window.localStorage.getItem('zebra_admin_token') || '').replace(/^"|"$/g, '');
+  const resp = await fetch('/rag/query/stream', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify(body),
+    signal
+  });
+  if (!resp.ok || !resp.body) {
+    handlers.onError?.(`HTTP ${resp.status}`);
+    return;
+  }
+
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  // SSE 用空行分隔事件；这里用 String.fromCharCode(10) 而不是字面量，避免被转义搞坏
+  const NL = String.fromCharCode(10);
+  const SEP = NL + NL;
+  let buf = '';
+
+  const dispatch = (event: string, data: string) => {
+    let payload: any = {};
+    try { payload = data ? JSON.parse(data) : {}; } catch { return; }
+    if (event === 'sources') handlers.onSources?.(payload.sources || []);
+    else if (event === 'delta') handlers.onDelta?.(payload.text || '');
+    else if (event === 'refused') handlers.onRefused?.(payload);
+    else if (event === 'done') handlers.onDone?.(payload);
+    else if (event === 'error') handlers.onError?.(payload.message || '生成失败');
+  };
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    let idx = buf.indexOf(SEP);
+    while (idx >= 0) {
+      const raw = buf.slice(0, idx);
+      buf = buf.slice(idx + SEP.length);
+      let event = 'message';
+      const dataLines: string[] = [];
+      raw.split(NL).forEach((line) => {
+        if (line.startsWith('event:')) event = line.slice(6).trim();
+        else if (line.startsWith('data:')) dataLines.push(line.slice(5).replace(/^ /, ''));
+      });
+      dispatch(event, dataLines.join(NL));
+      idx = buf.indexOf(SEP);
+    }
+  }
+};

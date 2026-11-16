@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Alert, Button, Drawer, Form, Input, List, Modal, Popconfirm, Select, Space, Spin, Table, Tag, Tooltip, Typography, Upload, message,
 } from 'antd';
+import { HistoryOutlined } from '@ant-design/icons';
 import { EditOutlined, DeleteOutlined, PlusOutlined, ReloadOutlined, CloudUploadOutlined, InboxOutlined, UploadOutlined, ProfileOutlined } from '@ant-design/icons';
 import * as docsApi from '@/service/api/knowledge/documents';
 import * as collApi from '@/service/api/knowledge/collections';
@@ -59,6 +60,11 @@ export default function KnowledgeDocuments() {
   const [chunkDetail, setChunkDetail] = useState<{ chunk_index: number; content: string } | null>(null);
   // zip 批量导入的逐文件结果
   const [zipResult, setZipResult] = useState<docsApi.ZipResult | null>(null);
+  // 版本历史
+  const [versionDoc, setVersionDoc] = useState<docsApi.Document | null>(null);
+  const [versions, setVersions] = useState<docsApi.DocumentVersionItem[]>([]);
+  const [versionLoading, setVersionLoading] = useState(false);
+  const [versionDetail, setVersionDetail] = useState<docsApi.DocumentVersionDetail | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -185,6 +191,42 @@ export default function KnowledgeDocuments() {
     }
   };
 
+  const openVersions = async (row: docsApi.Document) => {
+    setVersionDoc(row);
+    setVersionDetail(null);
+    setVersionLoading(true);
+    setVersions([]);
+    try {
+      const list = await docsApi.fetchDocumentVersions(row.doc_id);
+      setVersions(list ?? []);
+    } catch (e: unknown) {
+      message.error((e as { message?: string })?.message || '读取版本历史失败');
+    } finally {
+      setVersionLoading(false);
+    }
+  };
+
+  const showVersion = async (version: number) => {
+    if (!versionDoc) return;
+    try {
+      setVersionDetail(await docsApi.fetchDocumentVersion(versionDoc.doc_id, version));
+    } catch (e: unknown) {
+      message.error((e as { message?: string })?.message || '读取版本内容失败');
+    }
+  };
+
+  const restoreVersion = async (version: number) => {
+    if (!versionDoc) return;
+    try {
+      await docsApi.restoreDocumentVersion(versionDoc.doc_id, version);
+      message.success(`已回滚到 v${version}，切片已重建`);
+      await openVersions(versionDoc);
+      await load();
+    } catch (e: unknown) {
+      message.error((e as { message?: string })?.message || '回滚失败');
+    }
+  };
+
   const showChunk = async (chunkId: number) => {
     if (!chunkDoc) return;
     try {
@@ -271,6 +313,7 @@ export default function KnowledgeDocuments() {
             </Popconfirm>
           )}
           <Button type="link" size="small" icon={<ProfileOutlined />} onClick={() => void openChunks(row)}>切片</Button>
+          <Button type="link" size="small" icon={<HistoryOutlined />} onClick={() => void openVersions(row)}>版本</Button>
           {hasComp('knowledge_doc_delete') && (
             <Popconfirm
               title={`删除「${row.title}」？`}
@@ -324,6 +367,60 @@ export default function KnowledgeDocuments() {
             <Button icon={<UploadOutlined />} onClick={() => setUploadOpen(true)}>上传文件</Button>
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>新建文档</Button>
       
+      <Drawer
+        title={versionDoc ? `版本历史 · ${versionDoc.title}` : '版本历史'}
+        width={880}
+        open={Boolean(versionDoc)}
+        onClose={() => { setVersionDoc(null); setVersionDetail(null); }}
+        destroyOnClose
+      >
+        {versionDetail ? (
+          <>
+            <Button size="small" onClick={() => setVersionDetail(null)} style={{ marginBottom: 12 }}>← 返回版本列表</Button>
+            <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
+              v{versionDetail.version} · {versionDetail.source} · {versionDetail.created_by || '-'} ·{' '}
+              {(versionDetail.created_at || '').replace('T', ' ').slice(0, 19)} · {versionDetail.chars} 字
+            </Typography.Paragraph>
+            <pre style={{ whiteSpace: 'pre-wrap', fontSize: 13, background: 'var(--zb-fill-2, #fafafa)', padding: 12, borderRadius: 6 }}>
+              {versionDetail.content}
+            </pre>
+          </>
+        ) : (
+          <Spin spinning={versionLoading}>
+            {versions.length === 0 && !versionLoading ? (
+              <Alert type="info" showIcon message="还没有历史版本"
+                description="每次保存正文/标题/集合都会自动存一份快照；第一版是改动前的原始内容（backfill）。" />
+            ) : (
+              <List
+                size="small"
+                dataSource={versions}
+                renderItem={(v) => (
+                  <List.Item
+                    actions={[
+                      <Button key="view" type="link" size="small" onClick={() => void showVersion(v.version)}>看内容</Button>,
+                      <Popconfirm key="restore" title={`回滚到 v${v.version}？会覆盖当前内容并重建切片`}
+                        onConfirm={() => void restoreVersion(v.version)}>
+                        <Button type="link" size="small" danger>回滚</Button>
+                      </Popconfirm>,
+                    ]}
+                  >
+                    <List.Item.Meta
+                      title={(
+                        <Space size={6} wrap>
+                          <Tag color={v.source === 'restore' ? 'red' : v.source === 'backfill' ? 'default' : 'blue'}>v{v.version}</Tag>
+                          <Typography.Text>{v.change_note || '无说明'}</Typography.Text>
+                        </Space>
+                      )}
+                      description={`${v.chars} 字 · ${v.created_by || '-'} · ${(v.created_at || '').replace('T', ' ').slice(0, 19)}`}
+                    />
+                  </List.Item>
+                )}
+              />
+            )}
+          </Spin>
+        )}
+      </Drawer>
+
       <Drawer
         title={chunkDoc ? `切片预览 · ${chunkDoc.title}` : '切片预览'}
         width={820}

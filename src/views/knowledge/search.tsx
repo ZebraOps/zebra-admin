@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, Collapse, Drawer, Empty, Form, Input, Progress, Select, Space, Spin, Table, Tabs, Tag, Typography, message } from 'antd';
 import { BugOutlined, SearchOutlined } from '@ant-design/icons';
 import ReactMarkdown from 'react-markdown';
@@ -28,6 +28,25 @@ export default function KnowledgeSearch() {
   const [form] = Form.useForm<{ question: string; collection_ids?: number[]; top_k: number }>();
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<queryApi.QueryResult | null>(null);
+  // 流式：答案边生成边显示；sources 先到，用户能立刻看出在查什么
+  const [streaming, setStreaming] = useState(false);
+  const [streamText, setStreamText] = useState('');
+  const [streamFirstAt, setStreamFirstAt] = useState<number | null>(null);
+  const [sources, setSources] = useState<queryApi.Source[]>([]);
+  const [refused, setRefused] = useState(false);
+  const ctrlRef = useRef<AbortController | null>(null);
+
+  // 展示用的统一视图：流式过程中 result 还是空的，但已经有 sources 和逐字答案了。
+  // 这样渲染逻辑不用写两套（一次性返回 / 流式），少一半分支就少一半 bug。
+  const view = useMemo<queryApi.QueryResult | null>(() => {
+    if (result) return result;
+    if (!streaming && !streamText && sources.length === 0) return null;
+    return {
+      answer: streamText,
+      sources,
+      refused,
+    } as queryApi.QueryResult;
+  }, [result, streaming, streamText, sources, refused]);
   const [asked, setAsked] = useState('');
   const [collections, setCollections] = useState<Collection[]>([]);
   const [collLoading, setCollLoading] = useState(true);
@@ -65,24 +84,56 @@ export default function KnowledgeSearch() {
     return map;
   }, [collections]);
 
+  // 流式问答：先拿出处，再逐字吐答案。
+  // 保留 ctrlRef 是为了切页/重新提问时能中断上一条流，避免两段答案叠在一起。
   const ask = async () => {
     const values = await form.validateFields();
     if (!values.question?.trim()) return;
-    setLoading(true);
+    if (ctrlRef.current) ctrlRef.current.abort();
+    const controller = new AbortController();
+    ctrlRef.current = controller;
+    const t0 = performance.now();
+    setStreaming(true);
+    setStreamText('');
+    setStreamFirstAt(null);
+    setResult(null);
+    setSources([]);
+    setRefused(false);
     setAsked(values.question.trim());
+    let acc = '';
+    let firstAt: number | null = null;
     try {
-      const res = await queryApi.askKnowledge({
-        question: values.question.trim(),
-        collection_ids: values.collection_ids?.length ? values.collection_ids : undefined,
-        top_k: values.top_k ?? 10,
-      });
-      setResult(res);
+      await queryApi.askKnowledgeStream(
+        {
+          question: values.question.trim(),
+          collection_ids: values.collection_ids?.length ? values.collection_ids : undefined,
+          top_k: values.top_k ?? 10,
+        },
+        {
+          onSources: (srcs) => setSources(srcs ?? []),
+          onDelta: (text) => {
+            if (firstAt === null) {
+              firstAt = performance.now();
+              setStreamFirstAt(Math.round((firstAt - t0) / 100) / 10);
+            }
+            acc += text;
+            setStreamText(acc);
+          },
+          onRefused: (payload) => {
+            setRefused(true);
+            setStreamText(payload.answer || '');
+          },
+          onDone: () => setStreaming(false),
+          onError: (msg) => { setStreaming(false); message.error(msg); },
+        },
+        controller.signal
+      );
     } catch (e: unknown) {
-      const msg = (e as { message?: string })?.message || '检索失败';
-      message.error(msg);
-      setResult(null);
+      if ((e as { name?: string })?.name !== 'AbortError') {
+        message.error((e as { message?: string })?.message || '检索失败');
+      }
     } finally {
-      setLoading(false);
+      setStreaming(false);
     }
   };
 
@@ -181,9 +232,9 @@ export default function KnowledgeSearch() {
       </Card>
 
       <div style={{ marginTop: 16 }}>
-        {loading ? (
+        {loading || (streaming && !streamText) ? (
           <Card><Spin tip="检索中，模型生成答案通常需要几秒…"><div style={{ height: 120 }} /></Spin></Card>
-        ) : !result ? (
+        ) : !view ? (
           <Card>
             <Empty
               description={
@@ -195,30 +246,33 @@ export default function KnowledgeSearch() {
           </Card>
         ) : (
           <>
-            {result.refused ? (
+            {view.refused ? (
               <Alert
                 type="warning"
                 showIcon
                 message="知识库里没有相关内容，已拒绝作答"
                 description={
                   <span>
-                    最相关片段的相似度只有 {((result.best_score ?? 0) * 100).toFixed(0)}%，低于阈值 ——
+                    最相关片段的相似度只有 {((view.best_score ?? 0) * 100).toFixed(0)}%，低于阈值 ——
                     为避免给出编造的操作步骤，这里不生成答案。可以补充相关文档，或换一种问法。
                   </span>
                 }
               />
             ) : null}
             <Card
-              style={{ marginTop: result.refused ? 16 : 0 }}
-              title={result.refused ? '服务端说明' : '答案'}
+              style={{ marginTop: view.refused ? 16 : 0 }}
+              title={view.refused ? '服务端说明' : '答案'}
               extra={
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  出处 {result.sources?.length ?? 0} 条 · #{result.query_id}
+                  出处 {view.sources?.length ?? 0} 条
+                  {view.query_id ? ` · #${view.query_id}` : ''}
+                  {streamFirstAt !== null ? ` · 首字 ${streamFirstAt}s` : ''}
+                  {streaming ? ' · 生成中…' : ''}
                 </Typography.Text>
               }
             >
               <div style={{ maxHeight: '40vh', overflowY: 'auto', fontSize: 14, lineHeight: 1.75 }}>
-                <ReactMarkdown>{result.answer || '未检索到相关内容'}</ReactMarkdown>
+                <ReactMarkdown>{view.answer || '未检索到相关内容'}</ReactMarkdown>
               </div>
               <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 12, marginBottom: 0 }}>
                 原始问题：{asked}
@@ -228,11 +282,11 @@ export default function KnowledgeSearch() {
         )}
       </div>
 
-      {result?.sources?.length ? (
-        <Card title={`出处（${result.sources.length}）`} style={{ marginTop: 16 }} size="small">
+      {view?.sources?.length ? (
+        <Card title={`出处（${view.sources.length}）`} style={{ marginTop: 16 }} size="small">
           <Collapse
-            defaultActiveKey={result.sources.slice(0, 3).map((_, i) => String(i))}
-            items={result.sources.map((src, i) => ({
+            defaultActiveKey={view.sources.slice(0, 3).map((_, i) => String(i))}
+            items={view.sources.map((src, i) => ({
               key: String(i),
               label: (
                 <Space wrap size={6}>
