@@ -22,6 +22,17 @@ export interface QueryResult {
   /** 拒答时的最高相似度（0–1），用来提示「差多少」 */
   best_score?: number | null;
   query_id: number;
+  /** 本次回答的模型用量（流式与非流式都返回） */
+  usage?: QueryUsage;
+}
+
+/** 模型用量：用来核对成本，也用来解释「为什么这次回答慢」 */
+export interface QueryUsage {
+  prompt_tokens?: number | null;
+  completion_tokens?: number | null;
+  total_tokens?: number | null;
+  model?: string;
+  stream?: boolean;
 }
 
 export interface QueryRequest {
@@ -74,7 +85,7 @@ export interface StreamHandlers {
   onSources?: (sources: Source[]) => void;
   onDelta?: (text: string) => void;
   onRefused?: (payload: { answer?: string; best_score?: number }) => void;
-  onDone?: (payload: { query_id?: number | null }) => void;
+  onDone?: (payload: { query_id?: number | null; usage?: QueryUsage }) => void;
   onError?: (message: string) => void;
 }
 
@@ -134,3 +145,27 @@ export const askKnowledgeStream = async (
     }
   }
 };
+
+/** 问答反馈：rating 1=有用 -1=没用。query_id 来自流式 done 事件 */
+export const submitQueryFeedback = (queryId: number, rating: 1 | -1, comment?: string) =>
+  http.post<{ query_id: number; rating: number }>(`/rag/query/${queryId}/feedback`, { rating, comment });
+
+export interface FeedbackCase {
+  query_id: number;
+  question: string;
+  answer: string;
+  rating: number;
+  comment?: string | null;
+  expect_docs: string[];
+  tokens?: { prompt?: number | null; completion?: number | null };
+  asked_at?: string | null;
+}
+
+/** 把反馈导出成评测用例候选（差评默认） */
+export const getFeedbackCases = (rating: 1 | -1 = -1, limit = 50) =>
+  http.get<FeedbackCase[]>('/rag/query/feedback/cases', { params: { rating, limit } });
+
+export const getFeedbackStats = () =>
+  http.get<{ total_queries: number; rated: number; up: number; down: number; up_rate: number | null; tokens_total: number; tokens_avg: number | null }>(
+    '/rag/query/feedback/stats',
+  );

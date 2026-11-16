@@ -52,3 +52,17 @@ export const resetSetting = (key: string) =>
 
 export const getSettingAudit = (key?: string, limit = 30) =>
   http.get<{ items: SettingAudit[] }>('/agent/api/settings/audit', { params: { key, limit } });
+
+/** RAG 服务自报的生效状态：配置版本号 / 向量模型一致性 / 待重建切片数 */
+export interface ServiceHealth {
+  status: string;
+  config_source?: string;
+  config_version?: number | null;
+  config_error?: string | null;
+  embedding_model?: string;
+  embedding_dim?: number;
+  stale_chunks?: number;
+  embedding_consistent?: boolean;
+}
+
+export const getRagHealth = () => http.get<ServiceHealth>('/rag/health');

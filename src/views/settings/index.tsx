@@ -4,8 +4,8 @@ import {
 } from 'antd';
 import { HistoryOutlined, ReloadOutlined, SaveOutlined, SettingOutlined } from '@ant-design/icons';
 import {
-  getSettingAudit, getSettings, resetSetting, saveSettings,
-  type SettingAudit, type SettingItem, type SettingsPayload,
+  getRagHealth, getSettingAudit, getSettings, resetSetting, saveSettings,
+  type ServiceHealth, type SettingAudit, type SettingItem, type SettingsPayload,
 } from '@/service/api/settings';
 
 /**
@@ -23,6 +23,9 @@ export default function PlatformSettings() {
   const [data, setData] = useState<SettingsPayload | null>(null);
   const [draft, setDraft] = useState<Record<string, string | null>>({});
   const [audit, setAudit] = useState<SettingAudit[] | null>(null);
+  // 服务自报的生效状态：配置页改完只能证明「库里改了」，服务有没有吃到要看这里
+  const [health, setHealth] = useState<ServiceHealth | null>(null);
+  const [healthErr, setHealthErr] = useState<string | null>(null);
   const [auditOpen, setAuditOpen] = useState(false);
 
   const load = useCallback(async () => {
@@ -39,7 +42,18 @@ export default function PlatformSettings() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  const loadHealth = useCallback(async () => {
+    try {
+      const res = await getRagHealth();
+      setHealth((res as unknown as { data?: ServiceHealth })?.data ?? (res as unknown as ServiceHealth));
+      setHealthErr(null);
+    } catch (e) {
+      setHealth(null);
+      setHealthErr((e as Error)?.message || '读取失败');
+    }
+  }, []);
+
+  useEffect(() => { void load(); void loadHealth(); }, [load, loadHealth]);
 
   const dirty = useMemo(() => Object.keys(draft).length, [draft]);
 
@@ -181,6 +195,41 @@ export default function PlatformSettings() {
           />
         ) : null}
       </Card>
+
+      {health || healthErr ? (
+        <Card
+          size="small"
+          title="服务生效状态（RAG）"
+          style={{ marginBottom: 16 }}
+          extra={<Button size="small" icon={<ReloadOutlined />} onClick={() => void loadHealth()}>刷新</Button>}
+        >
+          {healthErr ? (
+            <Alert type="warning" showIcon message={`读不到 RAG 服务状态：${healthErr}`}
+              description="服务可能没起来，或网关 /rag 路由不通；此时页面上的改动不会生效。" />
+          ) : (
+            <Space size={24} wrap>
+              <span>
+                配置版本 <Typography.Text strong>{health?.config_version ?? '—'}</Typography.Text>
+                {health?.config_version === data.version
+                  ? <Tag color="green" style={{ marginLeft: 8 }}>已生效</Tag>
+                  : <Tag color="orange" style={{ marginLeft: 8 }}>待生效（约 30 秒）</Tag>}
+              </span>
+              <span>
+                向量模型 <Typography.Text code>{health?.embedding_model || '—'}</Typography.Text>
+                {health?.embedding_dim ? `（${health.embedding_dim} 维）` : ''}
+              </span>
+              <span>
+                一致性 {health?.embedding_consistent
+                  ? <Tag color="green">一致</Tag>
+                  : <Tag color="red">不一致（{health?.stale_chunks ?? '?'} 块待重建）</Tag>}
+              </span>
+              <span>
+                来源 <Typography.Text type="secondary">{health?.config_source === 'platform' ? '平台配置' : '环境变量'}</Typography.Text>
+              </span>
+            </Space>
+          )}
+        </Card>
+      ) : null}
 
       {data.groups.map((g) => (
         <Card

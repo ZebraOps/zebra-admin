@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, Collapse, Drawer, Empty, Form, Input, Progress, Select, Space, Spin, Table, Tabs, Tag, Typography, message } from 'antd';
-import { BugOutlined, SearchOutlined } from '@ant-design/icons';
+import { BugOutlined, DislikeOutlined, LikeOutlined, SearchOutlined } from '@ant-design/icons';
 import ReactMarkdown from 'react-markdown';
 import * as queryApi from '@/service/api/knowledge/query';
 import * as docsApi from '@/service/api/knowledge/documents';
@@ -28,6 +28,12 @@ export default function KnowledgeSearch() {
   const [form] = Form.useForm<{ question: string; collection_ids?: number[]; top_k: number }>();
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<queryApi.QueryResult | null>(null);
+  // 反馈状态按 query_id 记：换了问题必须重置，否则会显示上一条的「已反馈」
+  const [feedback, setFeedback] = useState<{ queryId: number; rating: 1 | -1 } | null>(null);
+  const [streamId, setStreamId] = useState<number | null>(null);
+  const [streamUsage, setStreamUsage] = useState<queryApi.QueryUsage | null>(null);
+  const [fbCases, setFbCases] = useState<queryApi.FeedbackCase[] | null>(null);
+  const [fbOpen, setFbOpen] = useState(false);
   // 流式：答案边生成边显示；sources 先到，用户能立刻看出在查什么
   const [streaming, setStreaming] = useState(false);
   const [streamText, setStreamText] = useState('');
@@ -45,8 +51,10 @@ export default function KnowledgeSearch() {
       answer: streamText,
       sources,
       refused,
+      query_id: streamId ?? 0,
+      usage: streamUsage ?? undefined,
     } as queryApi.QueryResult;
-  }, [result, streaming, streamText, sources, refused]);
+  }, [result, streaming, streamText, sources, refused, streamId, streamUsage]);
   const [asked, setAsked] = useState('');
   const [collections, setCollections] = useState<Collection[]>([]);
   const [collLoading, setCollLoading] = useState(true);
@@ -58,6 +66,42 @@ export default function KnowledgeSearch() {
   const [debugForm] = Form.useForm<{ q: string; collection_id?: number; top_k: number }>();
   const [debugLoading, setDebugLoading] = useState(false);
   const [debug, setDebug] = useState<queryApi.DebugResult | null>(null);
+
+  const openFbCases = async () => {
+    setFbCases(null);
+    setFbOpen(true);
+    try {
+      const res = await queryApi.getFeedbackCases(-1, 100);
+      setFbCases(res ?? []);
+    } catch (e) {
+      setFbCases([]);
+      message.error('读取评测候选失败：' + ((e as Error)?.message || '未知错误'));
+    }
+  };
+
+  const copyCases = async () => {
+    const rows = (fbCases ?? []).map((c) => ({
+      question: c.question,
+      expect_docs: c.expect_docs,
+      note: c.comment || '',
+    }));
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(rows, null, 2));
+      message.success(`已复制 ${rows.length} 条候选用例，粘进 kb-eval 的用例集后人工确认 expect_docs`);
+    } catch {
+      message.error('复制失败，请手动选择文本');
+    }
+  };
+
+  const sendFeedback = async (queryId: number, rating: 1 | -1) => {
+    try {
+      await queryApi.submitQueryFeedback(queryId, rating);
+      setFeedback({ queryId, rating });
+      message.success(rating === 1 ? '已记录：有用' : '已记录：没用（可导出为评测候选）');
+    } catch (e) {
+      message.error('反馈提交失败：' + ((e as Error)?.message || '未知错误'));
+    }
+  };
 
   const loadCollections = useCallback(async () => {
     setCollLoading(true);
@@ -123,7 +167,15 @@ export default function KnowledgeSearch() {
             setRefused(true);
             setStreamText(payload.answer || '');
           },
-          onDone: () => setStreaming(false),
+          onDone: (payload) => {
+            setStreaming(false);
+            // done 里才有 query_id 和 token 用量：反馈按钮要靠 query_id 才能落库
+            if (payload?.query_id) {
+              setFeedback(null);
+              setStreamId(payload.query_id);
+              setStreamUsage(payload.usage ?? null);
+            }
+          },
           onError: (msg) => { setStreaming(false); message.error(msg); },
         },
         controller.signal
@@ -268,8 +320,33 @@ export default function KnowledgeSearch() {
                   {view.query_id ? ` · #${view.query_id}` : ''}
                   {streamFirstAt !== null ? ` · 首字 ${streamFirstAt}s` : ''}
                   {streaming ? ' · 生成中…' : ''}
+                  {view.usage?.total_tokens ? ` · ${view.usage.total_tokens} tokens` : ''}
                 </Typography.Text>
               }
+              actions={[
+                <Typography.Text key="fb-hint" type="secondary" style={{ fontSize: 12 }}>
+                  {feedback?.queryId === view.query_id
+                    ? (feedback.rating === 1 ? '已记为「有用」，谢谢' : '已记为「没用」，导出到「评测候选」后可补充入集')
+                    : '这条回答对你有用吗？'}
+                </Typography.Text>,
+                <Button
+                  key="up"
+                  size="small"
+                  type={feedback?.queryId === view.query_id && feedback.rating === 1 ? 'primary' : 'text'}
+                  icon={<LikeOutlined />}
+                  disabled={!view.query_id || streaming}
+                  onClick={() => view.query_id && void sendFeedback(view.query_id, 1)}
+                >有用</Button>,
+                <Button
+                  key="down"
+                  size="small"
+                  type={feedback?.queryId === view.query_id && feedback.rating === -1 ? 'primary' : 'text'}
+                  danger={feedback?.queryId === view.query_id && feedback.rating === -1}
+                  icon={<DislikeOutlined />}
+                  disabled={!view.query_id || streaming}
+                  onClick={() => view.query_id && void sendFeedback(view.query_id, -1)}
+                >没用</Button>,
+              ]}
             >
               <div style={{ maxHeight: '40vh', overflowY: 'auto', fontSize: 14, lineHeight: 1.75 }}>
                 <ReactMarkdown>{view.answer || '未检索到相关内容'}</ReactMarkdown>
@@ -457,8 +534,48 @@ export default function KnowledgeSearch() {
 
   return (
     <div style={{ padding: 16 }}>
+      <Drawer
+        title="差评 → 评测候选"
+        width={720}
+        open={fbOpen}
+        onClose={() => setFbOpen(false)}
+        extra={<Button size="small" onClick={() => void copyCases()} disabled={!fbCases?.length}>复制 JSON</Button>}
+      >
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message="这些是用户标了「没用」的真实提问"
+          description="expect_docs 是当时系统引用的文档，导出后请人工确认「期望文档到底该是哪篇」再入集——自动入集会污染 Recall 指标。"
+        />
+        {fbCases === null ? <Spin /> : fbCases.length === 0 ? (
+          <Empty description="还没有差评，或者还没人用过反馈按钮" />
+        ) : (
+          <Table
+            rowKey="query_id"
+            size="small"
+            pagination={{ pageSize: 10 }}
+            dataSource={fbCases}
+            columns={[
+              { title: '#', dataIndex: 'query_id', width: 70 },
+              { title: '提问', dataIndex: 'question', ellipsis: true },
+              {
+                title: '当时引用', dataIndex: 'expect_docs', width: 220,
+                render: (v: string[]) => (v?.length ? v.join('、') : '—'),
+              },
+              { title: '备注', dataIndex: 'comment', width: 160, ellipsis: true, render: (v?: string) => v || '—' },
+            ]}
+          />
+        )}
+      </Drawer>
+
       <Tabs
         defaultActiveKey="qa"
+        tabBarExtraContent={
+          <Button size="small" icon={<DislikeOutlined />} onClick={() => void openFbCases()}>
+            评测候选
+          </Button>
+        }
         items={[
           { key: 'qa', label: '问答', children: qaPane },
           { key: 'debug', label: '召回调试', children: debugPane },
