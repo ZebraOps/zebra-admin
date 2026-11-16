@@ -356,9 +356,15 @@ export default function KnowledgeSearch() {
             pagination={false}
             columns={[
               {
+                // 最终排名 = 后端返回顺序（向量/关键词/rerank 综合的结果）
+                title: '#', width: 50,
+                render: (_: unknown, __: unknown, i: number) => i + 1,
+              },
+              {
                 title: '相似度', dataIndex: 'score', width: 180,
+                // 不再默认按相似度降序：加了 rerank 之后最终顺序由重排分决定，
+                // 表格默认跟着后端顺序走，相似度只作为可点排序的参考列
                 sorter: (a, b) => a.score - b.score,
-                defaultSortOrder: 'descend' as const,
                 render: (v: number) => (
                   <Space size={6}>
                     <Progress
@@ -382,6 +388,10 @@ export default function KnowledgeSearch() {
                     : v === 'vector' ? <Tag>向量</Tag> : '-'),
               },
               { title: '标题路径', dataIndex: 'heading_path', width: 200, ellipsis: true, render: (v?: string) => v || '-' },
+              {
+                title: '重排分', dataIndex: 'rerank_score', width: 90,
+                render: (v?: number) => (typeof v === 'number' ? v.toFixed(2) : '—'),
+              },
               { title: '字数', dataIndex: 'chars', width: 90 },
               { title: '内容预览', dataIndex: 'preview', ellipsis: { showTitle: true } },
             ]}
