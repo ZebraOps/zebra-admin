@@ -247,10 +247,17 @@ export default function KnowledgeSearch() {
                       相似度 {(src.score * 100).toFixed(0)}%
                     </Tag>
                   ) : null}
+                  {src.via === 'keyword' ? <Tag color="purple">关键词命中</Tag> : null}
+                  {src.via === 'both' ? <Tag color="geekblue">语义+关键词</Tag> : null}
                 </Space>
               ),
               children: (
                 <div>
+                  {src.heading_path ? (
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      位置：{String(src.heading_path)}
+                    </Typography.Text>
+                  ) : null}
                   <Typography.Paragraph style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>
                     {(src.snippet || src.content || '').slice(0, 300) || '（无片段内容）'}
                   </Typography.Paragraph>
@@ -368,6 +375,13 @@ export default function KnowledgeSearch() {
               { title: '文档', dataIndex: 'title', width: 240, ellipsis: true },
               { title: '集合', dataIndex: 'collection_id', width: 130, render: (v?: number) => (v ? collName[v] || `#${v}` : '-') },
               { title: '片段', dataIndex: 'chunk_index', width: 80, render: (v?: number) => (typeof v === 'number' ? `#${v}` : '-') },
+              {
+                title: '命中路径', dataIndex: 'via', width: 110,
+                render: (v?: string) => (v === 'both' ? <Tag color="geekblue">双路</Tag>
+                  : v === 'keyword' ? <Tag color="purple">关键词</Tag>
+                    : v === 'vector' ? <Tag>向量</Tag> : '-'),
+              },
+              { title: '标题路径', dataIndex: 'heading_path', width: 200, ellipsis: true, render: (v?: string) => v || '-' },
               { title: '字数', dataIndex: 'chars', width: 90 },
               { title: '内容预览', dataIndex: 'preview', ellipsis: { showTitle: true } },
             ]}
