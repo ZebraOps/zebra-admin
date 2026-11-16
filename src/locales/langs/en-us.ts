@@ -98,6 +98,7 @@ const enUS = {
     system_groups: 'Groups',
     publish: 'CI/CD',
     knowledge: 'Knowledge Base',
+    settings: 'Platform Settings',
     knowledge_search: 'Search',
     knowledge_documents: 'Documents',
     knowledge_collections: 'Collections',

@@ -118,6 +118,7 @@ export const staticComponents: StaticComponent[] = [
   { component_name: 'publish_app_sync', comp_desc: '发布-同步应用', group_name: '发布管理' },
 
   // 知识库（RAG）：文档与集合的写操作各自受控；无权限不渲染
+  { component_name: 'settings_update', comp_desc: '平台设置-修改配置', group_name: '平台设置' },
   { component_name: 'knowledge_doc_create', comp_desc: '知识库-新建文档', group_name: '知识库' },
   { component_name: 'knowledge_doc_update', comp_desc: '知识库-编辑文档', group_name: '知识库' },
   { component_name: 'knowledge_doc_delete', comp_desc: '知识库-删除文档', group_name: '知识库' },

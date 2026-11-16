@@ -121,5 +121,13 @@ export const staticMenus: MenuNode[] = [
       { key: 'gateway_routes', label: 'route.gateway_routes', icon: 'mdi:routes', path: '/gateway/routes', order: 1 },
       { key: 'gateway_whitelist', label: 'route.gateway_whitelist', icon: 'mdi:format-list-checks', path: '/gateway/whitelist', order: 2 }
     ]
+  },
+  // 平台设置放最后：是管理动作，不是日常操作
+  {
+    key: 'settings',
+    label: 'route.settings',
+    icon: 'mdi:cog-outline',
+    path: '/settings',
+    order: 99
   }
 ];

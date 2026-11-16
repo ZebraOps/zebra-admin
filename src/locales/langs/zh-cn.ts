@@ -98,6 +98,7 @@ const zhCN = {
     system_groups: '分组管理',
     publish: '发布中心',
     knowledge: '知识库',
+    settings: '平台设置',
     knowledge_search: '知识检索',
     knowledge_documents: '文档管理',
     knowledge_collections: '集合管理',

@@ -30,6 +30,7 @@ const PermissionRoles = lazy(() => import('@/views/permission/roles'));
 const KnowledgeSearch = lazy(() => import('@/views/knowledge/search'));
 const KnowledgeDocuments = lazy(() => import('@/views/knowledge/documents'));
 const KnowledgeCollections = lazy(() => import('@/views/knowledge/collections'));
+const PlatformSettings = lazy(() => import('@/views/settings'));
 
 // Publish module
 const PublishApplications = lazy(() => import('@/views/publish/applications'));
@@ -93,6 +94,7 @@ const routeConfig: RouteObject[] = [
       { path: '/permission/roles', element: <RouteOutlet><PermissionRoles /></RouteOutlet> },
       // Knowledge
       // 菜单表里 /knowledge 是父节点，没有独立页面：给它一个重定向，否则点父节点 404
+      { path: '/settings', element: <RouteOutlet><PlatformSettings /></RouteOutlet> },
       { path: '/knowledge', element: <Navigate to="/knowledge/search" replace /> },
       { path: '/knowledge/search', element: <RouteOutlet><KnowledgeSearch /></RouteOutlet> },
       { path: '/knowledge/documents', element: <RouteOutlet><KnowledgeDocuments /></RouteOutlet> },
