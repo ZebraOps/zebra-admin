@@ -6,7 +6,8 @@ export type DocType = 'incident' | 'sop' | 'guide' | 'best_practice';
  * 状态：注意库里除了 schema 允许的三个值，还会有 pipeline 写进去的 `processed`。
  * 前端按实际值展示，不要只认三个——否则那批文档在列表里没有徽标可显示。
  */
-export type DocStatus = 'draft' | 'processing' | 'processed' | 'published' | 'archived';
+// 后端枚举只有这四个（原 processed 已废弃）；processing 是历史遗留值，仅用于展示兼容
+export type DocStatus = 'draft' | 'published' | 'archived' | 'failed' | 'processing' | 'processed';
 
 export interface Document {
   doc_id: number;

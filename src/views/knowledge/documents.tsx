@@ -25,7 +25,8 @@ const DOC_TYPES = [
 const DOC_STATUS: Record<string, { label: string; color: string }> = {
   draft: { label: '草稿', color: 'default' },
   processing: { label: '处理中', color: 'processing' },
-  processed: { label: '已切片', color: 'cyan' },
+  processed: { label: '已切片(旧)', color: 'cyan' },
+  failed: { label: '处理失败', color: 'red' },
   published: { label: '已发布', color: 'green' },
   archived: { label: '已归档', color: 'default' },
 };

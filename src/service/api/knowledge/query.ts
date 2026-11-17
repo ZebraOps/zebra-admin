@@ -169,3 +169,36 @@ export const getFeedbackStats = () =>
   http.get<{ total_queries: number; rated: number; up: number; down: number; up_rate: number | null; tokens_total: number; tokens_avg: number | null }>(
     '/rag/query/feedback/stats',
   );
+
+/** 质量看板：按天聚合 */
+export interface DailyMetric {
+  day: string;
+  queries: number;
+  refused: number;
+  refused_rate: number | null;
+  avg_top_score: number | null;
+  avg_hits: number | null;
+  p50_ms: number | null;
+  p95_ms: number | null;
+  tokens: number;
+  up: number;
+  down: number;
+}
+
+export interface MetricsWindow {
+  queries: number;
+  refused_rate: number | null;
+  avg_top_score: number | null;
+  p95_ms: number | null;
+}
+
+export interface MetricsSummary {
+  window_days: number;
+  current: MetricsWindow;
+  previous: MetricsWindow;
+  delta: { refused_rate: number | null; avg_top_score: number | null; p95_ms: number | null };
+  total_rows: number;
+}
+
+export const getDailyMetrics = (days = 14) => http.get<DailyMetric[]>('/rag/metrics/daily', { params: { days } });
+export const getMetricsSummary = (days = 7) => http.get<MetricsSummary>('/rag/metrics/summary', { params: { days } });

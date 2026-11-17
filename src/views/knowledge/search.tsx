@@ -3,6 +3,7 @@ import { Alert, Button, Card, Collapse, Drawer, Empty, Form, Input, Progress, Se
 import { BugOutlined, DislikeOutlined, LikeOutlined, SearchOutlined } from '@ant-design/icons';
 import ReactMarkdown from 'react-markdown';
 import * as queryApi from '@/service/api/knowledge/query';
+import KnowledgeQuality from './quality';
 import * as docsApi from '@/service/api/knowledge/documents';
 import * as collApi from '@/service/api/knowledge/collections';
 import type { Source } from '@/service/api/knowledge/query';
@@ -578,6 +579,7 @@ export default function KnowledgeSearch() {
         }
         items={[
           { key: 'qa', label: '问答', children: qaPane },
+          { key: 'quality', label: '质量', children: <KnowledgeQuality /> },
           { key: 'debug', label: '召回调试', children: debugPane },
         ]}
       />
