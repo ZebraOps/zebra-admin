@@ -30,6 +30,9 @@ build:
     paths:
       - node_modules/
   script:
+    # npm run build 链路里含 `python scripts/check-components.py`（组件登记硬规则），
+    # alpine 基础镜像没 python，不装就是 sh: python: not found
+    - apk add --no-cache python3
     - npm ci
     - npm run build
 
