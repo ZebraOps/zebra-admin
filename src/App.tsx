@@ -1,3 +1,5 @@
+import { installGlobalParticleFx } from '@/components/ui/particle-button';
+import { useEffect } from 'react';
 import { ConfigProvider, theme as antdTheme, App as AntApp } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import enUS from 'antd/locale/en_US';
@@ -24,6 +26,10 @@ const localeMap = { 'zh-CN': zhCN, 'en-US': enUS } as const;
 function App() {
   const { i18n } = useTranslation();
   const { darkMode, primaryColor } = useThemeStore();
+
+  // 全站按钮点击动效：装一次，所有 antd 按钮生效（不逐个改调用点）。
+  // 返回的清理函数在 HMR 时会把旧监听摘掉，否则开发热更新会叠加出多次粒子。
+  useEffect(() => installGlobalParticleFx(), []);
 
   const locale = localeMap[i18n.language as keyof typeof localeMap] ?? zhCN;
 
