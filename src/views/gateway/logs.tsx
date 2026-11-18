@@ -166,7 +166,7 @@ export default function GatewayLogs() {
           <Card size="small">
             <Statistic title="表内行数" value={retention?.rows ?? 0} />
             <Typography.Text type="secondary" style={{ fontSize: 11 }}>
-              保留 {retention?.keep_days ?? 30} 天
+              保留：读 {retention?.keep_days_read ?? 30} 天 / 写 {retention?.keep_days_write ?? 180} 天
             </Typography.Text>
           </Card>
         </Col>

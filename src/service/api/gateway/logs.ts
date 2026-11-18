@@ -76,6 +76,8 @@ export interface RetentionInfo {
   min_ts: string | null;
   max_ts: string | null;
   keep_days: number;
+  keep_days_read: number;
+  keep_days_write: number;
 }
 
 export const listAccessLogs = (params: AccessLogQuery) =>
