@@ -85,7 +85,8 @@ export default function GatewayLogs() {
       title: '用户', dataIndex: 'username', width: 120,
       render: (_, r) => (
         <Tooltip title={r.user_id ? `user_id=${r.user_id}` : ''}>
-          <span style={{ fontWeight: 600 }}>{r.username || '(匿名)'}</span>
+          <span style={{ fontWeight: 600 }}>{r.username || (r.auth_note ? r.auth_note.replace('login_attempt:', '') : '(匿名)')}</span>
+          {!r.username && r.auth_note ? <Tag style={{ marginLeft: 4 }} color="default">登录</Tag> : null}
         </Tooltip>
       ),
     },
@@ -226,6 +227,12 @@ export default function GatewayLogs() {
                 <span style={{ fontFamily: 'ui-monospace, Menlo, monospace' }}>{detail.path}</span>
               </Descriptions.Item>
               <Descriptions.Item label="查询串">{detail.query || '(无)'}</Descriptions.Item>
+              {detail.auth_note ? (
+                <Descriptions.Item label="认证信息">
+                  {detail.auth_note.replace('login_attempt:', '登录请求声称的用户名：')}
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>（鉴权前无法验证，故不写入用户列）</Typography.Text>
+                </Descriptions.Item>
+              ) : null}
               <Descriptions.Item label="状态码">
                 <Tag color={statusColor(detail.status)}>{detail.status}</Tag>
               </Descriptions.Item>
