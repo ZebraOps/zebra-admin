@@ -17,41 +17,38 @@ import type { ButtonProps } from 'antd';
  *     不想要的地方加 `data-no-fx` 即可，改一处生效全站。
  *
  * 无障碍：尊重 `prefers-reduced-motion: reduce`，系统开了「减少动态效果」就不放粒子。
+ * 颜色：每次爆炸随机取色相（饱和度/亮度固定在窄区间，避免出现看不见的颜色）。
+ * 不提供开关——用户要求常开，少一个配置项就少一处「为什么这按钮不动」的排查。
  */
 
 const DOTS = 6;
-const DURATION = 600;
-const STAGGER = 90;
+const DURATION = 700;
+const STAGGER = 80;
 
 function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined'
     && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 }
 
-/** 效果总开关：localStorage 里写 off 就全站关掉（不改代码也能关） */
-export function particleFxEnabled(): boolean {
-  if (prefersReducedMotion()) return false;
-  try {
-    return localStorage.getItem('zb_button_fx') !== 'off';
-  } catch {
-    return true;
-  }
+function isDark(): boolean {
+  return document.documentElement.classList.contains('dark');
 }
 
-export function setParticleFxEnabled(on: boolean) {
-  try {
-    localStorage.setItem('zb_button_fx', on ? 'on' : 'off');
-  } catch {
-    /* 隐私模式下写不了 localStorage，忽略即可 */
-  }
-}
-
-function dotColor(btn: HTMLElement): string {
-  // 主色按钮上用白点（在青绿底上看得见），其它按钮用正文色（浅色主题黑、深色主题白）
-  const isPrimary = btn.classList.contains('ant-btn-primary') || btn.classList.contains('ant-btn-color-primary');
-  if (isPrimary) return 'rgba(255,255,255,0.92)';
-  const v = getComputedStyle(document.documentElement).getPropertyValue('--zb-text-1').trim();
-  return v || '#0a0a0a';
+/**
+ * 每次爆炸随机取色。
+ *
+ * 随机的是**色相**，饱和度和亮度固定在一个窄区间：
+ * 纯随机 HSL 会生出近黑、近白、荧光灰这类在背景上看不见的颜色，
+ * 看起来像 bug 而不是效果。浅色主题压暗一点（L 52–60%），
+ * 深色主题提亮一点（L 62–72%），保证两套主题都看得清。
+ */
+function randomDotColor(): string {
+  const hue = Math.floor(Math.random() * 360);
+  const sat = 72 + Math.floor(Math.random() * 20); // 72–92%
+  const light = isDark()
+    ? 62 + Math.floor(Math.random() * 10) // 62–72%
+    : 52 + Math.floor(Math.random() * 8); // 52–60%
+  return `hsl(${hue} ${sat}% ${light}%)`;
 }
 
 /**
@@ -61,13 +58,11 @@ function dotColor(btn: HTMLElement): string {
  * 滚动后位置会错，且每次重渲染都重算）。
  */
 export function burstFrom(btn: HTMLElement) {
-  if (!particleFxEnabled()) return;
+  if (prefersReducedMotion()) return;
   const rect = btn.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return; // 不可见（display:none）就别炸
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
-  const color = dotColor(btn);
-
   for (let i = 0; i < DOTS; i += 1) {
     const dot = document.createElement('span');
     dot.setAttribute('aria-hidden', 'true');
@@ -76,10 +71,10 @@ export function burstFrom(btn: HTMLElement) {
       'position:fixed',
       `left:${cx}px`,
       `top:${cy}px`,
-      'width:4px',
-      'height:4px',
+      'width:5px',
+      'height:5px',
       'border-radius:9999px',
-      `background:${color}`,
+      `background:${randomDotColor()}`,
       'pointer-events:none',
       'z-index:2147483000',
       'will-change:transform,opacity',
@@ -104,7 +99,7 @@ export function burstFrom(btn: HTMLElement) {
 
 /** 按钮被点下去时轻微缩一下，和粒子一起构成「按到了」的反馈 */
 export function pressFrom(btn: HTMLElement) {
-  if (!particleFxEnabled()) return;
+  if (prefersReducedMotion()) return;
   btn.animate(
     [{ transform: 'scale(1)' }, { transform: 'scale(0.95)' }, { transform: 'scale(1)' }],
     { duration: 160, easing: 'ease-out' },
