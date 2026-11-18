@@ -7,7 +7,7 @@ import { EditOutlined, DeleteOutlined, PlusOutlined, ReloadOutlined, CloudUpload
 import * as docsApi from '@/service/api/knowledge/documents';
 import * as collApi from '@/service/api/knowledge/collections';
 import { usePermission } from '@/hooks/usePermission';
-import MarkdownEditor from '@/components/MarkdownEditor';
+import MarkdownEditor, { MarkdownView } from '@/components/MarkdownEditor';
 import CodeDiff from '@/components/CodeDiff';
 import usePageSize, { antdPagination } from '@/hooks/usePageSize';
 import type { Collection } from '@/service/api/knowledge/collections';
@@ -70,6 +70,8 @@ export default function KnowledgeDocuments() {
   const [versionDetail, setVersionDetail] = useState<docsApi.DocumentVersionDetail | null>(null);
   // 版本对比：勾选两个版本，右抽屉里换成 diff 视图
   const [versionPick, setVersionPick] = useState<number[]>([]);
+  // 版本正文默认渲染成排版好的 Markdown；要看原始文本（核对空格/符号）可切「原文」
+  const [versionRaw, setVersionRaw] = useState(false);
   const [versionDiff, setVersionDiff] = useState<{
     left: docsApi.DocumentVersionDetail; right: docsApi.DocumentVersionDetail;
   } | null>(null);
@@ -440,17 +442,31 @@ export default function KnowledgeDocuments() {
             <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
               v{versionDetail.version} · {versionDetail.source} · {versionDetail.created_by || '-'} ·{' '}
               {(versionDetail.created_at || '').replace('T', ' ').slice(0, 19)} · {versionDetail.chars} 字
+              <Button type="link" size="small" onClick={() => setVersionRaw((v) => !v)} style={{ marginLeft: 8 }}>
+                {versionRaw ? '看排版' : '看原文'}
+              </Button>
             </Typography.Paragraph>
-            {/* 颜色必须走变量：原来写 var(--zb-fill-2, #fafafa)，这个变量根本不存在，
-                fallback 的 #fafafa 在暗色主题下就是一块白板，正文又是浅色字 → 什么都看不见 */}
-            <pre style={{
-              whiteSpace: 'pre-wrap', fontSize: 13, padding: 12, borderRadius: 6,
-              margin: 0, maxHeight: '60vh', overflow: 'auto',
-              background: 'var(--zb-surface2)', color: 'var(--zb-text-1)',
-              border: '1px solid var(--zb-border)',
-            }}>
-              {versionDetail.content}
-            </pre>
+            {/* 默认渲染成排版结果（复用公共组件 MarkdownView，样式和编辑器预览一致）；
+                核对空格/管道符这类细节时可以切「看原文」。
+                颜色必须走变量：原来写 var(--zb-fill-2, #fafafa)，这个变量根本不存在，
+                fallback 的 #fafafa 在暗色主题下就是一块白板，浅色正文压上去什么都看不见 */}
+            {versionRaw ? (
+              <pre style={{
+                whiteSpace: 'pre-wrap', fontSize: 13, padding: 12, borderRadius: 6,
+                margin: 0, maxHeight: '60vh', overflow: 'auto',
+                background: 'var(--zb-surface2)', color: 'var(--zb-text-1)',
+                border: '1px solid var(--zb-border)',
+              }}>
+                {versionDetail.content}
+              </pre>
+            ) : (
+              <div style={{
+                padding: 12, borderRadius: 6, border: '1px solid var(--zb-border)',
+                background: 'var(--zb-surface2)',
+              }}>
+                <MarkdownView value={versionDetail.content} maxHeight="56vh" emptyText="（这一版正文为空）" />
+              </div>
+            )}
           </>
         ) : (
           <Spin spinning={versionLoading}>

@@ -2159,39 +2159,42 @@ body.zb-resizing iframe { pointer-events: none; }
   padding: 12px; overflow: auto; font-size: 13px; line-height: 21px; color: var(--zb-text-1);
 }
 .zb-md__body.is-both .zb-md__preview { border-left: 1px solid var(--zb-border); }
-.zb-md__preview > :first-child { margin-top: 0; }
-.zb-md__preview h1 { font-size: 17px; font-weight: 700; margin: 12px 0 6px; }
-.zb-md__preview h2 { font-size: 15px; font-weight: 700; margin: 12px 0 6px; }
-.zb-md__preview h3 { font-size: 14px; font-weight: 600; margin: 10px 0 4px; }
-.zb-md__preview p { margin: 6px 0; }
-.zb-md__preview ul, .zb-md__preview ol { margin: 6px 0; padding-left: 20px; }
-.zb-md__preview ul { list-style: disc; }
-.zb-md__preview ol { list-style: decimal; }
-.zb-md__preview blockquote {
+.zb-mdv { font-size: 13px; line-height: 21px; color: var(--zb-text-1); }
+.zb-mdv > :first-child { margin-top: 0; }
+.zb-mdv h1 { font-size: 17px; font-weight: 700; margin: 12px 0 6px; }
+.zb-mdv h2 { font-size: 15px; font-weight: 700; margin: 12px 0 6px; }
+.zb-mdv h3 { font-size: 14px; font-weight: 600; margin: 10px 0 4px; }
+.zb-mdv p { margin: 6px 0; }
+.zb-mdv ul, .zb-mdv ol { margin: 6px 0; padding-left: 20px; }
+.zb-mdv ul { list-style: disc; }
+.zb-mdv ol { list-style: decimal; }
+.zb-mdv blockquote {
   margin: 8px 0; padding: 4px 10px; color: var(--zb-text-2);
   border-left: 3px solid var(--zb-accent);
   background: color-mix(in srgb, var(--zb-accent) 6%, transparent);
 }
-.zb-md__preview code {
+.zb-mdv code {
   font-family: var(--zb-font-mono); font-size: 12px;
   background: color-mix(in srgb, var(--zb-text-1) 8%, transparent);
   padding: 1px 4px; border-radius: var(--zb-r-sm);
 }
-.zb-md__preview pre {
+.zb-mdv pre {
   margin: 8px 0; padding: 10px; overflow: auto;
   background: color-mix(in srgb, var(--zb-text-1) 6%, transparent);
   border-radius: var(--zb-r-sm);
 }
-.zb-md__preview pre code { background: transparent; padding: 0; }
-.zb-md__preview a { color: var(--zb-accent); text-decoration: underline; }
-.zb-md__table { overflow-x: auto; margin: 8px 0; }
-.zb-md__preview table { border-collapse: collapse; width: 100%; font-size: 13px; }
-.zb-md__preview th, .zb-md__preview td {
+.zb-mdv pre code { background: transparent; padding: 0; }
+.zb-mdv a { color: var(--zb-accent); text-decoration: underline; }
+.zb-mdv__table { overflow-x: auto; margin: 8px 0; }
+.zb-mdv table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.zb-mdv th, .zb-mdv td {
   border: 1px solid var(--zb-border); padding: 4px 8px; text-align: left; vertical-align: top;
 }
-.zb-md__preview th { background: var(--zb-surface2); font-weight: 600; }
-.zb-md__preview hr { border: 0; border-top: 1px solid var(--zb-border); margin: 12px 0; }
-.zb-md__empty { color: var(--zb-text-3); }
+.zb-mdv th { background: var(--zb-surface2); font-weight: 600; }
+.zb-mdv hr { border: 0; border-top: 1px solid var(--zb-border); margin: 12px 0; }
+.zb-mdv__empty, .zb-md__empty { color: var(--zb-text-3); }
+/* 编辑器里的预览只是 MarkdownView 的一个容器，内边距由外层给 */
+.zb-mdv--inline { padding: 0; }
 .zb-md__foot {
   display: flex; justify-content: space-between; gap: 12px;
   padding: 4px 10px; border-top: 1px solid var(--zb-border);
@@ -2205,3 +2208,5 @@ body.zb-resizing iframe { pointer-events: none; }
 }
 .zb-md--fs .zb-md__body { flex: 1; min-height: 0; }
 .zb-md--fs .zb-md__area, .zb-md--fs .zb-md__preview { height: 100%; }
+.zb-md__body.is-fs { flex: 1; min-height: 0; }
+.zb-md__over { color: var(--zb-danger); }
