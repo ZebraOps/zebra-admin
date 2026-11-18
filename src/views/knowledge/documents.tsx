@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Alert, Button, Drawer, Form, Input, List, Modal, Popconfirm, Select, Space, Spin, Table, Tag, Tooltip, Typography, Upload, message,
+  Alert, Button, Checkbox, Drawer, Form, Input, List, Modal, Popconfirm, Select, Space, Spin, Table, Tag, Tooltip, Typography, Upload, message,
 } from 'antd';
 import { HistoryOutlined } from '@ant-design/icons';
 import { EditOutlined, DeleteOutlined, PlusOutlined, ReloadOutlined, CloudUploadOutlined, InboxOutlined, UploadOutlined, ProfileOutlined } from '@ant-design/icons';
@@ -8,6 +8,7 @@ import * as docsApi from '@/service/api/knowledge/documents';
 import * as collApi from '@/service/api/knowledge/collections';
 import { usePermission } from '@/hooks/usePermission';
 import MarkdownEditor from '@/components/MarkdownEditor';
+import CodeDiff from '@/components/CodeDiff';
 import usePageSize, { antdPagination } from '@/hooks/usePageSize';
 import type { Collection } from '@/service/api/knowledge/collections';
 
@@ -67,6 +68,11 @@ export default function KnowledgeDocuments() {
   const [versions, setVersions] = useState<docsApi.DocumentVersionItem[]>([]);
   const [versionLoading, setVersionLoading] = useState(false);
   const [versionDetail, setVersionDetail] = useState<docsApi.DocumentVersionDetail | null>(null);
+  // 版本对比：勾选两个版本，右抽屉里换成 diff 视图
+  const [versionPick, setVersionPick] = useState<number[]>([]);
+  const [versionDiff, setVersionDiff] = useState<{
+    left: docsApi.DocumentVersionDetail; right: docsApi.DocumentVersionDetail;
+  } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -196,6 +202,8 @@ export default function KnowledgeDocuments() {
   const openVersions = async (row: docsApi.Document) => {
     setVersionDoc(row);
     setVersionDetail(null);
+    setVersionDiff(null);
+    setVersionPick([]);
     setVersionLoading(true);
     setVersions([]);
     try {
@@ -205,6 +213,36 @@ export default function KnowledgeDocuments() {
       message.error((e as { message?: string })?.message || '读取版本历史失败');
     } finally {
       setVersionLoading(false);
+    }
+  };
+
+  /** 勾选版本：最多两个，超过就把最早的挤掉（比弹提示友好） */
+  const togglePick = (version: number) => {
+    setVersionPick((prev) => prev.includes(version)
+      ? prev.filter((v) => v !== version)
+      : [...prev, version].slice(-2));
+  };
+
+  /**
+   * 对比两个版本。左侧固定放**版本号小的**（旧的），右侧放新的——
+   * 方向写死，避免调用方传反导致「+/- 语义」翻过来。
+   */
+  const compareVersions = async (a: number, b: number) => {
+    if (!versionDoc) return;
+    const [lo, hi] = a <= b ? [a, b] : [b, a];
+    if (lo === hi) {
+      message.info('选的是同一个版本，换个版本再对比');
+      return;
+    }
+    try {
+      const [left, right] = await Promise.all([
+        docsApi.fetchDocumentVersion(versionDoc.doc_id, lo),
+        docsApi.fetchDocumentVersion(versionDoc.doc_id, hi),
+      ]);
+      setVersionDetail(null);
+      setVersionDiff({ left, right });
+    } catch (e: unknown) {
+      message.error((e as { message?: string })?.message || '读取版本内容失败');
     }
   };
 
@@ -373,17 +411,44 @@ export default function KnowledgeDocuments() {
         title={versionDoc ? `版本历史 · ${versionDoc.title}` : '版本历史'}
         width={880}
         open={Boolean(versionDoc)}
-        onClose={() => { setVersionDoc(null); setVersionDetail(null); }}
+        onClose={() => { setVersionDoc(null); setVersionDetail(null); setVersionDiff(null); setVersionPick([]); }}
         destroyOnClose
       >
-        {versionDetail ? (
+        {versionDiff ? (
+          <>
+            <Space style={{ marginBottom: 8 }} wrap>
+              <Button size="small" onClick={() => setVersionDiff(null)}>← 返回版本列表</Button>
+              <Tag color="blue">v{versionDiff.left.version}</Tag>
+              <span style={{ color: 'var(--zb-text-3)' }}>→</span>
+              <Tag color="green">v{versionDiff.right.version}</Tag>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                左旧右新；绿色是新增行，红色是删除行，灰色块里的行只是位置变了
+              </Typography.Text>
+            </Space>
+            <CodeDiff
+              oldValue={versionDiff.left.content}
+              newValue={versionDiff.right.content}
+              language="text"
+              height={520}
+              oldLabel={`v${versionDiff.left.version}`}
+              newLabel={`v${versionDiff.right.version}`}
+            />
+          </>
+        ) : versionDetail ? (
           <>
             <Button size="small" onClick={() => setVersionDetail(null)} style={{ marginBottom: 12 }}>← 返回版本列表</Button>
             <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
               v{versionDetail.version} · {versionDetail.source} · {versionDetail.created_by || '-'} ·{' '}
               {(versionDetail.created_at || '').replace('T', ' ').slice(0, 19)} · {versionDetail.chars} 字
             </Typography.Paragraph>
-            <pre style={{ whiteSpace: 'pre-wrap', fontSize: 13, background: 'var(--zb-fill-2, #fafafa)', padding: 12, borderRadius: 6 }}>
+            {/* 颜色必须走变量：原来写 var(--zb-fill-2, #fafafa)，这个变量根本不存在，
+                fallback 的 #fafafa 在暗色主题下就是一块白板，正文又是浅色字 → 什么都看不见 */}
+            <pre style={{
+              whiteSpace: 'pre-wrap', fontSize: 13, padding: 12, borderRadius: 6,
+              margin: 0, maxHeight: '60vh', overflow: 'auto',
+              background: 'var(--zb-surface2)', color: 'var(--zb-text-1)',
+              border: '1px solid var(--zb-border)',
+            }}>
               {versionDetail.content}
             </pre>
           </>
@@ -400,12 +465,27 @@ export default function KnowledgeDocuments() {
                   <List.Item
                     actions={[
                       <Button key="view" type="link" size="small" onClick={() => void showVersion(v.version)}>看内容</Button>,
+                      <Button
+                        key="cmp"
+                        type="link"
+                        size="small"
+                        disabled={!versions.some((x) => x.version === v.version - 1)}
+                        onClick={() => void compareVersions(v.version - 1, v.version)}
+                      >
+                        对比上一版
+                      </Button>,
                       <Popconfirm key="restore" title={`回滚到 v${v.version}？会覆盖当前内容并重建切片`}
                         onConfirm={() => void restoreVersion(v.version)}>
                         <Button type="link" size="small" danger>回滚</Button>
                       </Popconfirm>,
                     ]}
                   >
+                    {/* 勾两个版本可以任意对比（不一定是相邻版本） */}
+                    <Checkbox
+                      checked={versionPick.includes(v.version)}
+                      onChange={() => togglePick(v.version)}
+                      style={{ marginRight: 10 }}
+                    />
                     <List.Item.Meta
                       title={(
                         <Space size={6} wrap>
@@ -418,6 +498,27 @@ export default function KnowledgeDocuments() {
                   </List.Item>
                 )}
               />
+            )}
+            {versionPick.length > 0 && (
+              <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--zb-border)' }}>
+                <Space wrap>
+                  <Typography.Text style={{ fontSize: 12 }}>
+                    已勾选 {versionPick.length}/2：{versionPick.slice().sort((a, b) => a - b).map((v) => `v${v}`).join(' 与 ')}
+                  </Typography.Text>
+                  <Button
+                    type="primary"
+                    size="small"
+                    disabled={versionPick.length !== 2}
+                    onClick={() => void compareVersions(versionPick[0], versionPick[1])}
+                  >
+                    对比
+                  </Button>
+                  <Button size="small" onClick={() => setVersionPick([])}>清空</Button>
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    勾两个版本可跨版本对比；也可以直接点某行的「对比上一版」
+                  </Typography.Text>
+                </Space>
+              </div>
             )}
           </Spin>
         )}

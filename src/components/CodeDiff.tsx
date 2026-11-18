@@ -47,7 +47,9 @@ export default function CodeDiff({
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState(false);
-  const isDark = useThemeStore((s) => s.themeScheme) === 'dark';
+  // 用实际生效的 darkMode：themeScheme 可能是 'auto'（跟随系统），
+  // 这时界面已是暗色但 !== 'dark'，CodeMirror 会套浅色主题 → 行号白底、正文深色看不见
+  const isDark = useThemeStore((s) => s.darkMode);
 
   const unchanged = oldValue.trim() === newValue.trim();
   const ext = useMemo(() => langExt(language), [language]);

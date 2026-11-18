@@ -2104,6 +2104,25 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-diff__host { border: 1px solid var(--zb-border); border-radius: 8px; overflow: auto; }
 .zb-diff__host .cm-mergeView { font-size: 12px; }
 .zb-diff__host .cm-scroller { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+/* 兜底：暗色主题下 CodeMirror 的 gutter/背景不许出现浅色块（浅色主题不动） */
+.dark .zb-diff__host { background: var(--zb-surface); }
+.dark .zb-diff__host .cm-gutters { background: var(--zb-surface2) !important; color: var(--zb-text-3) !important; border-right: 1px solid var(--zb-border) !important; }
+.dark .zb-diff__host .cm-editor, .dark .zb-diff__host .cm-mergeView { background: var(--zb-surface) !important; color: var(--zb-text-1) !important; }
+.dark .zb-diff__host .cm-content { caret-color: var(--zb-text-1); }
+
+/* 改动行高亮：CodeMirror 给两栏都打 cm-changedLine，颜色一样就分不出增删。
+   所以按栏分别上色（.cm-merge-a 是旧·左，.cm-merge-b 是新·右），
+   同时把 gutter 的改动标记也染成对应颜色 —— 只有文字变色时，暗色主题下几乎看不出来。 */
+.zb-diff__host .cm-merge-a .cm-changedLine { background: rgba(239, 68, 68, 0.10); }
+.zb-diff__host .cm-merge-b .cm-changedLine { background: rgba(34, 197, 94, 0.10); }
+.zb-diff__host .cm-merge-a .cm-changedLineGutter { background: rgba(239, 68, 68, 0.20) !important; color: var(--zb-text-1) !important; }
+.zb-diff__host .cm-merge-b .cm-changedLineGutter { background: rgba(34, 197, 94, 0.20) !important; color: var(--zb-text-1) !important; }
+.zb-diff__host .cm-changedText { background: rgba(34, 197, 94, 0.22); border-radius: 2px; }
+.dark .zb-diff__host .cm-merge-a .cm-changedLine { background: rgba(239, 68, 68, 0.20) !important; }
+.dark .zb-diff__host .cm-merge-b .cm-changedLine { background: rgba(34, 197, 94, 0.20) !important; }
+.dark .zb-diff__host .cm-merge-a .cm-changedLineGutter { background: rgba(239, 68, 68, 0.34) !important; }
+.dark .zb-diff__host .cm-merge-b .cm-changedLineGutter { background: rgba(34, 197, 94, 0.34) !important; }
+.dark .zb-diff__host .cm-changedText { background: rgba(34, 197, 94, 0.34) !important; }
 .zb-diff--same { display: flex; align-items: center; justify-content: center;
   font-size: 12px; color: var(--zb-text-3); border: 1px dashed var(--zb-border); border-radius: 8px; }
 .zb-diff__full { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px;
