@@ -2110,3 +2110,79 @@ body.zb-resizing iframe { pointer-events: none; }
   font-size: 11px; color: var(--zb-text-3); background: transparent; cursor: pointer;
   border: 1px solid var(--zb-border); border-radius: 6px; }
 .zb-diff__full:hover { color: var(--zb-accent); border-color: var(--zb-accent); }
+
+/* ── Markdown 编辑器（组件 MarkdownEditor）─────────────────────────────
+   颜色全部走 --zb-* 变量：之前预览区写死 bg-white + slate 色，深色主题下会变成
+   一块刺眼的白板。高度/间距也交给这里，组件里只留 rows 决定的行数。 */
+.zb-md {
+  border: 1px solid var(--zb-border);
+  border-radius: var(--zb-r);
+  background: var(--zb-surface);
+  overflow: hidden;
+}
+.zb-md__bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--zb-border);
+  background: var(--zb-surface2);
+}
+.zb-md__sep { width: 1px; height: 16px; background: var(--zb-border); margin: 0 6px; }
+.zb-md__right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.zb-md__body { display: grid; grid-template-columns: 1fr; }
+.zb-md__body.is-both { grid-template-columns: 1fr 1fr; }
+.zb-md__area {
+  width: 100%; border: 0; padding: 12px; background: transparent;
+  color: var(--zb-text-1);
+  font-family: var(--zb-font-mono); font-size: 13px; line-height: 21px;
+  resize: vertical; outline: none;
+}
+.zb-md__preview {
+  padding: 12px; overflow: auto; font-size: 13px; line-height: 21px; color: var(--zb-text-1);
+}
+.zb-md__body.is-both .zb-md__preview { border-left: 1px solid var(--zb-border); }
+.zb-md__preview > :first-child { margin-top: 0; }
+.zb-md__preview h1 { font-size: 17px; font-weight: 700; margin: 12px 0 6px; }
+.zb-md__preview h2 { font-size: 15px; font-weight: 700; margin: 12px 0 6px; }
+.zb-md__preview h3 { font-size: 14px; font-weight: 600; margin: 10px 0 4px; }
+.zb-md__preview p { margin: 6px 0; }
+.zb-md__preview ul, .zb-md__preview ol { margin: 6px 0; padding-left: 20px; }
+.zb-md__preview ul { list-style: disc; }
+.zb-md__preview ol { list-style: decimal; }
+.zb-md__preview blockquote {
+  margin: 8px 0; padding: 4px 10px; color: var(--zb-text-2);
+  border-left: 3px solid var(--zb-accent);
+  background: color-mix(in srgb, var(--zb-accent) 6%, transparent);
+}
+.zb-md__preview code {
+  font-family: var(--zb-font-mono); font-size: 12px;
+  background: color-mix(in srgb, var(--zb-text-1) 8%, transparent);
+  padding: 1px 4px; border-radius: var(--zb-r-sm);
+}
+.zb-md__preview pre {
+  margin: 8px 0; padding: 10px; overflow: auto;
+  background: color-mix(in srgb, var(--zb-text-1) 6%, transparent);
+  border-radius: var(--zb-r-sm);
+}
+.zb-md__preview pre code { background: transparent; padding: 0; }
+.zb-md__preview a { color: var(--zb-accent); text-decoration: underline; }
+.zb-md__table { overflow-x: auto; margin: 8px 0; }
+.zb-md__preview table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.zb-md__preview th, .zb-md__preview td {
+  border: 1px solid var(--zb-border); padding: 4px 8px; text-align: left; vertical-align: top;
+}
+.zb-md__preview th { background: var(--zb-surface2); font-weight: 600; }
+.zb-md__preview hr { border: 0; border-top: 1px solid var(--zb-border); margin: 12px 0; }
+.zb-md__empty { color: var(--zb-text-3); }
+.zb-md__foot {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 4px 10px; border-top: 1px solid var(--zb-border);
+  font-size: 11px; color: var(--zb-text-3);
+}
+/* 全屏：盖住页面但留边，Esc 或再点一次退出 */
+.zb-md--fs {
+  position: fixed; inset: 24px; z-index: 1200;
+  display: flex; flex-direction: column;
+  box-shadow: var(--zb-shadow);
+}
+.zb-md--fs .zb-md__body { flex: 1; min-height: 0; }
+.zb-md--fs .zb-md__area, .zb-md--fs .zb-md__preview { height: 100%; }

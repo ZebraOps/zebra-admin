@@ -1,15 +1,22 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Button, Segmented, Space, Tooltip, Upload, message } from 'antd';
+import { Button, Segmented, Tooltip, Upload, message } from 'antd';
 import {
   BoldOutlined, CodeOutlined, OrderedListOutlined, TableOutlined, UnorderedListOutlined,
-  UploadOutlined, EyeOutlined, EditOutlined, FontSizeOutlined
+  UploadOutlined, EyeOutlined, EditOutlined, FontSizeOutlined, ItalicOutlined,
+  LinkOutlined, MinusOutlined, BlockOutlined, FullscreenOutlined, FullscreenExitOutlined,
 } from '@ant-design/icons';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
 /**
  * 轻量 Markdown 编辑器：左边编辑、右边实时预览，工具栏插入常用语法，支持上传 .md 文件。
- * 不引第三方编辑器库——预览用的是项目里已有的 react-markdown，渲染风格和「小马」回答一致。
+ * 不引第三方编辑器库——预览用项目里已有的 react-markdown，渲染风格和「小马」回答一致。
+ *
+ * 三个刻意的设计：
+ * 1) 工具栏只放「运维文档真正会用到的」：标题 / 列表 / 代码块 / 表格。
+ *    不放字号、颜色、对齐这类富文本按钮——正文最终要进切块和检索，花哨格式只会变成噪音。
+ * 2) 快捷键与 GitHub 一致（Ctrl/Cmd+B/I/K、Ctrl+1~3），写 SOP 时手不用离开键盘。
+ * 3) 预览区高度按 rows 对齐编辑区，否则分栏里一边高一边矮、滚动条各滚各的。
  */
 
 type Props = {
@@ -19,31 +26,52 @@ type Props = {
   placeholder?: string;
 };
 
-const SNIPPETS: { key: string; icon: React.ReactNode; title: string; before: string; after?: string; line?: boolean }[] = [
-  { key: 'h2', icon: <FontSizeOutlined />, title: '标题', before: '## ', line: true },
-  { key: 'bold', icon: <BoldOutlined />, title: '加粗', before: '**', after: '**' },
+type Snippet = {
+  key: string;
+  icon: React.ReactNode;
+  title: string;
+  before: string;
+  after?: string;
+  /** 按行前缀插入（标题/列表/引用），而不是包裹选区 */
+  line?: boolean;
+};
+
+const SNIPPETS: Snippet[] = [
+  { key: 'h2', icon: <FontSizeOutlined />, title: '标题（Ctrl+1~3）', before: '## ', line: true },
+  { key: 'bold', icon: <BoldOutlined />, title: '加粗（Ctrl+B）', before: '**', after: '**' },
+  { key: 'italic', icon: <ItalicOutlined />, title: '斜体（Ctrl+I）', before: '*', after: '*' },
+  { key: 'code', icon: <BlockOutlined />, title: '行内代码（Ctrl+`）', before: '`', after: '`' },
+  { key: 'codeblock', icon: <CodeOutlined />, title: '代码块', before: '```bash\n', after: '\n```' },
   { key: 'ul', icon: <UnorderedListOutlined />, title: '无序列表', before: '- ', line: true },
   { key: 'ol', icon: <OrderedListOutlined />, title: '有序列表', before: '1. ', line: true },
-  { key: 'code', icon: <CodeOutlined />, title: '代码块', before: '```\n', after: '\n```' },
-  { key: 'table', icon: <TableOutlined />, title: '表格', before: '| 列1 | 列2 |\n| --- | --- |\n| 值1 | 值2 |', line: true }
+  { key: 'quote', icon: <MinusOutlined />, title: '引用', before: '> ', line: true },
+  { key: 'link', icon: <LinkOutlined />, title: '链接（Ctrl+K）', before: '[', after: '](https://)' },
+  { key: 'table', icon: <TableOutlined />, title: '表格', before: '| 步骤 | 命令 |\n| --- | --- |\n| 1 | kubectl get pods |', line: true },
 ];
 
-export default function MarkdownEditor({ value = '', onChange, rows = 10, placeholder }: Props) {
+export default function MarkdownEditor({ value = '', onChange, rows = 14, placeholder }: Props) {
   const [mode, setMode] = useState<'edit' | 'both' | 'preview'>('both');
+  const [fullscreen, setFullscreen] = useState(false);
   const areaRef = useRef<HTMLTextAreaElement>(null);
 
   const text = value || '';
 
-  const insert = useCallback((snippet: typeof SNIPPETS[number]) => {
+  /** 在光标处插入片段；有选区时按语义包裹，行类片段给每一行加前缀 */
+  const apply = useCallback((before: string, after = '', line = false) => {
     const el = areaRef.current;
     const start = el?.selectionStart ?? text.length;
     const end = el?.selectionEnd ?? text.length;
     const selected = text.slice(start, end);
-    const body = snippet.line && selected ? selected.split('\n').map((l) => snippet.before + l).join('\n')
-      : snippet.line ? snippet.before
-        : snippet.before + (selected || '') + (snippet.after || '');
+
+    let body: string;
+    if (line) {
+      body = selected ? selected.split('\n').map((l) => before + l).join('\n') : before;
+    } else {
+      body = before + (selected || '') + after;
+    }
     const next = text.slice(0, start) + body + text.slice(end);
     onChange?.(next);
+
     requestAnimationFrame(() => {
       if (!el) return;
       const caret = start + body.length;
@@ -53,6 +81,10 @@ export default function MarkdownEditor({ value = '', onChange, rows = 10, placeh
   }, [onChange, text]);
 
   const readFile = useCallback((file: File) => {
+    if (!/\.(md|markdown|txt)$/i.test(file.name)) {
+      message.warning('只支持 .md / .markdown / .txt —— PDF、Word 请先转成 Markdown，否则切块会碎');
+      return false;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const content = String(reader.result || '');
@@ -60,51 +92,61 @@ export default function MarkdownEditor({ value = '', onChange, rows = 10, placeh
       onChange?.(content);
       message.success(`已载入 ${file.name}（${content.length} 字符）`);
     };
+    reader.onerror = () => message.error('读取文件失败');
     reader.readAsText(file);
-    return false;                 // 阻止 antd Upload 自己发请求
+    return false; // 阻止 antd Upload 自己发请求
   }, [onChange, text]);
 
+  /** 与 GitHub 一致的快捷键 */
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    const k = e.key.toLowerCase();
+    if (k === 'b') { e.preventDefault(); apply('**', '**'); }
+    else if (k === 'i') { e.preventDefault(); apply('*', '*'); }
+    else if (k === 'k') { e.preventDefault(); apply('[', '](https://)'); }
+    else if (k === '`') { e.preventDefault(); apply('`', '`'); }
+    else if (k === '1' || k === '2' || k === '3') { e.preventDefault(); apply(`${'#'.repeat(Number(k))} `, '', true); }
+  };
+
   const preview = useMemo(() => (
-    <div className="zb-markdown max-h-[320px] overflow-auto rounded-md border border-slate-200 bg-white p-3 text-sm text-slate-800">
+    <div className="zb-md__preview" style={fullscreen ? undefined : { height: rows * 21 + 24 }}>
       {text.trim() ? (
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           components={{
             table: (props) => (
-              <div className="my-2 overflow-x-auto">
-                <table className="w-full border-collapse text-[13px]" {...props} />
+              <div className="zb-md__table">
+                <table {...props} />
               </div>
             ),
-            th: (props) => <th className="border border-slate-300 bg-slate-100 px-2 py-1 text-left" {...props} />,
-            td: (props) => <td className="border border-slate-300 px-2 py-1 align-top" {...props} />,
-            code: (props) => <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[12px]" {...props} />,
-            h1: (props) => <h1 className="mb-2 mt-3 text-base font-semibold" {...props} />,
-            h2: (props) => <h2 className="mb-1 mt-3 text-sm font-semibold" {...props} />,
-            h3: (props) => <h3 className="mb-1 mt-2 text-[13px] font-semibold" {...props} />,
-            ul: (props) => <ul className="my-1 list-disc pl-5" {...props} />,
-            ol: (props) => <ol className="my-1 list-decimal pl-5" {...props} />,
-            p: (props) => <p className="my-1 leading-relaxed" {...props} />
+            a: (props) => <a {...props} target="_blank" rel="noreferrer noopener" />,
           }}
         >
           {text}
         </ReactMarkdown>
-      ) : <span className="text-slate-400">（预览为空）</span>}
+      ) : <span className="zb-md__empty">（预览为空，左侧写点什么）</span>}
     </div>
-  ), [text]);
+  ), [text, rows, fullscreen]);
 
   return (
-    <div className="rounded-md border border-slate-200">
-      <div className="flex flex-wrap items-center gap-1 border-b border-slate-200 bg-slate-50 px-2 py-1">
+    <div className={`zb-md${fullscreen ? ' zb-md--fs' : ''}`}>
+      <div className="zb-md__bar">
         {SNIPPETS.map((s) => (
           <Tooltip key={s.key} title={s.title}>
-            <Button size="small" type="text" icon={s.icon} onClick={() => insert(s)} />
+            <Button
+              size="small"
+              type="text"
+              icon={s.icon}
+              aria-label={s.title}
+              onClick={() => apply(s.before, s.after, s.line)}
+            />
           </Tooltip>
         ))}
-        <div className="mx-1 h-4 w-px bg-slate-300" />
+        <div className="zb-md__sep" />
         <Upload accept=".md,.markdown,.txt" showUploadList={false} beforeUpload={readFile}>
           <Button size="small" type="text" icon={<UploadOutlined />}>上传 .md</Button>
         </Upload>
-        <div className="ml-auto">
+        <div className="zb-md__right">
           <Segmented
             size="small"
             value={mode}
@@ -112,13 +154,22 @@ export default function MarkdownEditor({ value = '', onChange, rows = 10, placeh
             options={[
               { value: 'edit', label: <span><EditOutlined /> 编辑</span> },
               { value: 'both', label: '分栏' },
-              { value: 'preview', label: <span><EyeOutlined /> 预览</span> }
+              { value: 'preview', label: <span><EyeOutlined /> 预览</span> },
             ]}
           />
+          <Tooltip title={fullscreen ? '退出全屏' : '全屏编辑'}>
+            <Button
+              size="small"
+              type="text"
+              aria-label="全屏编辑"
+              icon={fullscreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
+              onClick={() => setFullscreen((v) => !v)}
+            />
+          </Tooltip>
         </div>
       </div>
 
-      <div className={`grid gap-0 ${mode === 'both' ? 'grid-cols-2' : 'grid-cols-1'}`}>
+      <div className={`zb-md__body${mode === 'both' ? ' is-both' : ''}`}>
         {mode !== 'preview' && (
           <textarea
             ref={areaRef}
@@ -126,8 +177,9 @@ export default function MarkdownEditor({ value = '', onChange, rows = 10, placeh
             rows={rows}
             placeholder={placeholder}
             onChange={(e) => onChange?.(e.target.value)}
-            className="w-full resize-y border-0 p-3 font-mono text-[13px] leading-relaxed outline-none"
-            style={{ minHeight: 160 }}
+            onKeyDown={onKeyDown}
+            className="zb-md__area"
+            spellCheck={false}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               const file = e.dataTransfer.files?.[0];
@@ -135,12 +187,12 @@ export default function MarkdownEditor({ value = '', onChange, rows = 10, placeh
             }}
           />
         )}
-        {mode !== 'edit' && (
-          <div className={`p-2 ${mode === 'both' ? 'border-l border-slate-200' : ''}`}>{preview}</div>
-        )}
+        {mode !== 'edit' && preview}
       </div>
-      <div className="border-t border-slate-100 px-3 py-1 text-[11px] text-slate-400">
-        支持 Markdown（表格、代码块、列表）；可拖入 .md 文件或点「上传 .md」。
+
+      <div className="zb-md__foot">
+        <span>{text.length} 字符 · {text.split('\n').length} 行</span>
+        <span>支持 Markdown · Ctrl+B 加粗 · Ctrl+K 链接 · 可拖入 .md 文件</span>
       </div>
     </div>
   );

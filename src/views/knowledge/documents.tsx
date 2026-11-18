@@ -7,6 +7,7 @@ import { EditOutlined, DeleteOutlined, PlusOutlined, ReloadOutlined, CloudUpload
 import * as docsApi from '@/service/api/knowledge/documents';
 import * as collApi from '@/service/api/knowledge/collections';
 import { usePermission } from '@/hooks/usePermission';
+import MarkdownEditor from '@/components/MarkdownEditor';
 import usePageSize, { antdPagination } from '@/hooks/usePageSize';
 import type { Collection } from '@/service/api/knowledge/collections';
 
@@ -594,7 +595,9 @@ export default function KnowledgeDocuments() {
             <Select mode="tags" placeholder="例如：order-service" />
           </Form.Item>
           <Form.Item name="content" label="正文（Markdown）" rules={[{ required: true, message: '正文必填' }]}>
-            <Input.TextArea autoSize={{ minRows: 14, maxRows: 30 }} placeholder={'# 标题\n\n1. 步骤一…'} />
+            {/* 正文用 Markdown 编辑器：分栏实时预览 + 工具栏 + 上传 .md。
+                之前是裸 textarea，写 SOP 时看不到渲染结果，表格要自己数管道符。 */}
+            <MarkdownEditor rows={14} placeholder={'# 标题\n\n1. 步骤一…'} />
           </Form.Item>
         </Form>
       </Drawer>
