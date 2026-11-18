@@ -35,6 +35,10 @@ export default function ConfigStorageDrawer({
   const [pvcs, setPVCs] = useState<PVCItem[]>([]);
   const [editCm, setEditCm] = useState<ConfigMapItem | null>(null);
   const [editSec, setEditSec] = useState<SecretItem | null>(null);
+  // 历史版本弹窗（k8s 没有历史，这些是平台在每次改之前拍的快照）
+  const [versions, setVersions] = useState<{
+    kind: 'configmap' | 'secret'; namespace: string; name: string; rows: api.ObjectVersion[];
+  } | null>(null);
   const { hasComp } = usePermission();
   const caps = useCapabilities();
   const canEditCm = hasComp('infra_k8s_config_edit') && caps['configmap.update'];
@@ -160,9 +164,16 @@ export default function ConfigStorageDrawer({
       { title: '大小', dataIndex: 'data_bytes', width: 100, render: (v: number) => fmtBytes(v) },
       { title: '已存在', dataIndex: 'age', width: 100 },
       canEditCm && {
-        title: '操作', width: 90,
+        title: '操作', width: 140,
         render: (_: unknown, r: ConfigMapItem) => (
-          <Button type="link" size="small" style={{ padding: 0 }} onClick={() => setEditCm(r)}>编辑</Button>
+          <Space size={8}>
+            <Button type="link" size="small" style={{ padding: 0 }} onClick={() => setEditCm(r)}>编辑</Button>
+            <Button type="link" size="small" style={{ padding: 0 }}
+              onClick={async () => {
+                const rows = await api.listObjectVersions(cluster!.id, 'configmap', r.namespace, r.name);
+                setVersions({ kind: 'configmap', namespace: r.namespace, name: r.name, rows: Array.isArray(rows) ? rows : [] });
+              }}>历史</Button>
+          </Space>
         ),
       },
     ].filter(Boolean),
@@ -176,9 +187,16 @@ export default function ConfigStorageDrawer({
       { title: '键', dataIndex: 'keys', render: (v: string[]) => <Space size={4} wrap>{v.map((k) => <Tag key={k}>{k}</Tag>)}</Space> },
       { title: '已存在', dataIndex: 'age', width: 100 },
       canEditSec && {
-        title: '操作', width: 90,
+        title: '操作', width: 140,
         render: (_: unknown, r: SecretItem) => (
-          <Button type="link" size="small" style={{ padding: 0 }} onClick={() => setEditSec(r)}>编辑</Button>
+          <Space size={8}>
+            <Button type="link" size="small" style={{ padding: 0 }} onClick={() => setEditSec(r)}>编辑</Button>
+            <Button type="link" size="small" style={{ padding: 0 }}
+              onClick={async () => {
+                const rows = await api.listObjectVersions(cluster!.id, 'secret', r.namespace, r.name);
+                setVersions({ kind: 'secret', namespace: r.namespace, name: r.name, rows: Array.isArray(rows) ? rows : [] });
+              }}>历史</Button>
+          </Space>
         ),
       },
     ].filter(Boolean),
@@ -265,6 +283,63 @@ export default function ConfigStorageDrawer({
           只展示键名与长度；Secret 内容不经过前端（避免任何能打开本页的人都拿到集群凭据）。
         </div>
       )}
+      <Modal
+        open={Boolean(versions)}
+        title={versions ? `${versions.kind === 'configmap' ? 'ConfigMap' : 'Secret'} 历史版本 · ${versions.name}` : ''}
+        width={820}
+        footer={<Button onClick={() => setVersions(null)}>关闭</Button>}
+        onCancel={() => setVersions(null)}
+      >
+        <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
+          每次在平台里修改前都会自动存一份快照（k8s 本身没有历史版本）。
+          回滚会先把「当前内容」也存一份，滚错了还能再滚回来。
+        </Typography.Paragraph>
+        <Table
+          rowKey="id"
+          size="small"
+          pagination={{ pageSize: 10 }}
+          dataSource={versions?.rows ?? []}
+          locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有历史版本（改动过一次之后才会有）" /> }}
+          columns={[
+            { title: '#', dataIndex: 'id', width: 70 },
+            {
+              title: '时间', dataIndex: 'created_at', width: 170,
+              render: (v: string) => (v ? new Date(v).toLocaleString('zh-CN', { hour12: false }) : '-'),
+            },
+            { title: '操作人', dataIndex: 'operator', width: 110, render: (v: string) => v || '-' },
+            {
+              title: '类型', dataIndex: 'action', width: 110,
+              render: (v: string) => (v === 'restore-point'
+                ? <Tag color="orange">回滚前保存</Tag>
+                : v === 'rollback' ? <Tag color="blue">回滚后</Tag> : <Tag>修改前</Tag>),
+            },
+            { title: '键', dataIndex: 'keys', ellipsis: true },
+            {
+              title: '操作', width: 100,
+              render: (_: unknown, r: api.ObjectVersion) => (
+                <Button type="link" size="small" danger onClick={() => {
+                  Modal.confirm({
+                    title: `回滚到版本 #${r.id}？`,
+                    content: '会用这份快照覆盖当前内容。当前内容会先被存成一份新快照。',
+                    okText: '回滚',
+                    okButtonProps: { danger: true },
+                    onOk: async () => {
+                      try {
+                        const res = await api.restoreObjectVersion(cluster!.id, versions!.kind, r.id);
+                        message.success(res?.message || '已回滚');
+                        setVersions(null);
+                        void load();
+                      } catch (e: any) {
+                        if (!isHandledError(e)) message.error(e?.message || '回滚失败');
+                      }
+                    },
+                  });
+                }}>回滚</Button>
+              ),
+            },
+          ]}
+        />
+      </Modal>
     </EmbeddableDrawer>
   );
 }

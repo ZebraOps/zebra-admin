@@ -136,6 +136,13 @@ function PodsPanel({
   const [size, setSize] = useState(10);
   const [total, setTotal] = useState(0);
   const [refresh, setRefresh] = useState(0);
+  // 删除确认：单删要手抄 Pod 名，批量删要抄 DELETE —— 挡住「点快了」把生产 Pod 删掉
+  const [delTarget, setDelTarget] = useState<WorkloadPod | null>(null);
+  const [delInput, setDelInput] = useState('');
+  const [selected, setSelected] = useState<string[]>([]);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkInput, setBulkInput] = useState('');
+  const [bulkRunning, setBulkRunning] = useState(false);
 
   // 输入防抖：真实环境 Pod 可能上百个，每敲一个字都打接口没意义
   useEffect(() => {
@@ -293,35 +300,7 @@ function PodsPanel({
             <Tooltip title="删除这个 Pod（控制器会自动重建）">
               <Button
                 type="link" size="small" danger icon={<DeleteOutlined />}
-                onClick={() => {
-                  Modal.confirm({
-                    title: `删除 Pod ${row.name}？`,
-                    width: 560,
-                    content: (
-                      <div style={{ fontSize: 13 }}>
-                        <p style={{ marginBottom: 6 }}>
-                          这个 Pod 由控制器管理，删掉之后<b>会立刻自动创建一个新的</b>——效果相当于重启这一个副本，
-                          副本总数不会减少。
-                        </p>
-                        <p style={{ marginBottom: 0, color: 'var(--zb-text-3)', fontSize: 12 }}>
-                          如果 Pod 处于 ContainerCreating / Terminating 卡住状态，删掉它是标准处理方式。
-                          想减少副本请用「调整副本数」。
-                        </p>
-                      </div>
-                    ),
-                    okText: '确认删除',
-                    okButtonProps: { danger: true },
-                    onOk: async () => {
-                      try {
-                        const r = await api.deletePod(cluster!.id, row.namespace, row.name);
-                        message.success(r?.message || '已删除');
-                        setRefresh((k) => k + 1);
-                      } catch (e: any) {
-                        if (!isHandledError(e)) message.error(e?.message || '删除失败');
-                      }
-                    },
-                  });
-                }}
+                onClick={() => { setDelTarget(row); setDelInput(''); }}
               />
             </Tooltip>
           )}
@@ -349,6 +328,12 @@ function PodsPanel({
         <span style={{ color: 'var(--zb-text-3)', fontSize: 12 }}>
           共 {total} 个 Pod{debounced ? `（含关键字 "${debounced}"）` : ''}
         </span>
+        {hasComp('infra_k8s_pod_delete') && can['pod.delete'] && selected.length > 0 && (
+          <Button size="small" danger icon={<DeleteOutlined />}
+            onClick={() => { setBulkOpen(true); setBulkInput(''); }}>
+            批量删除（{selected.length}）
+          </Button>
+        )}
       </Space>
       <Table
         rowKey="name"
@@ -356,6 +341,15 @@ function PodsPanel({
         loading={loading}
         columns={columns}
         dataSource={pods}
+        rowSelection={
+          hasComp('infra_k8s_pod_delete') && can['pod.delete']
+            ? {
+                selectedRowKeys: selected,
+                onChange: (keys) => setSelected(keys as string[]),
+                getCheckboxProps: (r: WorkloadPod) => ({ disabled: !r.name }),
+              }
+            : undefined
+        }
         pagination={{
           current: page,
           pageSize: size,
@@ -372,6 +366,71 @@ function PodsPanel({
         // 列宽合计已经超过容器，用 max-content 让表格自己撑开并横向滚动
         scroll={{ x: 'max-content' }}
       />
+
+      {/* 单个删除：必须手抄 Pod 名。弹窗里写明「控制器会重建」，
+          但确认按钮只认名字——防的是不看说明直接回车的人。 */}
+      <Modal
+        open={Boolean(delTarget)}
+        title={delTarget ? `删除 Pod ${delTarget.name}` : '删除 Pod'}
+        okText="确认删除"
+        okButtonProps={{ danger: true, disabled: delInput !== delTarget?.name }}
+        onCancel={() => setDelTarget(null)}
+        onOk={async () => {
+          if (!delTarget) return;
+          try {
+            const r = await api.deletePod(cluster!.id, delTarget.namespace, delTarget.name);
+            message.success(r?.message || '已删除');
+            setDelTarget(null);
+            setRefresh((k) => k + 1);
+          } catch (e: any) {
+            if (!isHandledError(e)) message.error(e?.message || '删除失败');
+          }
+        }}
+      >
+        <p style={{ fontSize: 13 }}>
+          这个 Pod 由控制器管理，删掉之后<b>会立刻自动创建一个新的</b>——效果相当于重启这一个副本，副本总数不会减少。
+        </p>
+        <p style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>
+          请输入 Pod 名称 <b>{delTarget?.name}</b> 以确认：
+        </p>
+        <Input
+          autoFocus
+          value={delInput}
+          onChange={(e) => setDelInput(e.target.value)}
+          placeholder={delTarget?.name}
+        />
+      </Modal>
+
+      {/* 批量删除：要求输入 DELETE。批量操作没有「只删错一个」这种运气。 */}
+      <Modal
+        open={bulkOpen}
+        title={`批量删除 ${selected.length} 个 Pod`}
+        okText="确认删除"
+        okButtonProps={{ danger: true, disabled: bulkInput !== 'DELETE' }}
+        confirmLoading={bulkRunning}
+        onCancel={() => setBulkOpen(false)}
+        onOk={async () => {
+          setBulkRunning(true);
+          try {
+            const r = await api.batchDeletePods(cluster!.id, namespace === NS_ALL ? 'default' : namespace, selected);
+            if (r?.failed) message.warning(`完成：成功 ${r.ok} 个，失败 ${r.failed} 个`);
+            else message.success(`已删除 ${r?.ok ?? selected.length} 个 Pod`);
+            setBulkOpen(false);
+            setSelected([]);
+            setRefresh((k) => k + 1);
+          } catch (e: any) {
+            if (!isHandledError(e)) message.error(e?.message || '批量删除失败');
+          } finally {
+            setBulkRunning(false);
+          }
+        }}
+      >
+        <p style={{ fontSize: 13 }}>
+          将删除 <b>{selected.length}</b> 个 Pod，控制器会各自重建。当前命名空间：<b>{namespace === NS_ALL ? 'default（跨命名空间视图下批量删除只作用 default）' : namespace}</b>
+        </p>
+        <p style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>请输入 DELETE 以确认：</p>
+        <Input autoFocus value={bulkInput} onChange={(e) => setBulkInput(e.target.value)} placeholder="DELETE" />
+      </Modal>
     </div>
   );
 }

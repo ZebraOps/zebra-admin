@@ -40,3 +40,21 @@ export const updateParamTemplate = (id: number, data: Partial<ParamTemplate>) =>
 
 export const deleteParamTemplate = (id: number) =>
   http.delete(`/cicd/api/param-templates/${id}`);
+
+/** 参数模板的历史版本（每次修改前自动快照） */
+export interface ParamTemplateHistoryRow {
+  id: number;
+  template_id: number;
+  version: number;
+  name: string;
+  item_count: number;
+  operator: string;
+  note: string;
+  created_at: string;
+}
+
+export const fetchParamTemplateHistory = (id: number) =>
+  http.get<ParamTemplateHistoryRow[]>(`/cicd/api/param-templates/${id}/history`);
+
+export const restoreParamTemplate = (id: number, historyId: number) =>
+  http.post<ParamTemplate>(`/cicd/api/param-templates/${id}/history/${historyId}/restore`, {});

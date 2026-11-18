@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
-import { Button, Drawer, Form, Input, message, Select, Space, Table, Tag, Tooltip, Typography } from 'antd';
+import { Button, Drawer, Form, Input, message, Modal, Select, Space, Table, Tag, Tooltip, Typography } from 'antd';
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/publish/param-template';
+import { fetchParamTemplateHistory, restoreParamTemplate } from '@/service/api/publish/param-template';
 import type { ParamItem, ParamTemplate } from '@/service/api/publish/param-template';
 import { usePermission } from '@/hooks/usePermission';
 import { isHandledError } from '@/service/request';
@@ -38,6 +39,8 @@ export default function PublishParamTemplates() {
   const [rows, setRows] = useState<ParamTemplate[]>([]);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<ParamTemplate | null>(null);
+  // 历史版本弹窗：参数模板一改，所有引用它的项目下次发布就跟着变
+  const [history, setHistory] = useState<{ row: ParamTemplate; rows: api.ParamTemplateHistoryRow[] } | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [form] = Form.useForm();
   const [items, setItems] = useState<ParamItem[]>([]);
@@ -156,6 +159,10 @@ export default function PublishParamTemplates() {
           {hasComp('publish_app_edit') && (
             <Button type="link" size="small" icon={<EditOutlined />} onClick={() => openEdit(row)}>编辑</Button>
           )}
+          <Button type="link" size="small" onClick={async () => {
+            const rows = await fetchParamTemplateHistory(row.id);
+            setHistory({ row, rows: Array.isArray(rows) ? rows : [] });
+          }}>历史</Button>
           {hasComp('publish_app_delete') && (
             <Button type="link" size="small" danger icon={<DeleteOutlined />} onClick={() => void remove(row)}>删除</Button>
           )}
@@ -290,6 +297,57 @@ export default function PublishParamTemplates() {
         
           scroll={{ x: 'max-content' }}/>
       </Drawer>
-    </div>
+    
+      <Modal
+        open={Boolean(history)}
+        title={history ? `历史版本 · ${history.row.name}` : ''}
+        width={760}
+        footer={<Button onClick={() => setHistory(null)}>关闭</Button>}
+        onCancel={() => setHistory(null)}
+      >
+        <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
+          每次编辑前自动存一份快照。回滚会用旧内容覆盖当前模板——引用它的项目下次发布会立即使用回滚后的参数。
+        </Typography.Paragraph>
+        <Table
+          rowKey="id"
+          size="small"
+          pagination={{ pageSize: 8 }}
+          dataSource={history?.rows ?? []}
+          columns={[
+            { title: '版本', dataIndex: 'version', width: 70 },
+            {
+              title: '时间', dataIndex: 'created_at', width: 170,
+              render: (v: string) => (v ? new Date(v).toLocaleString('zh-CN', { hour12: false }) : '-'),
+            },
+            { title: '参数数', dataIndex: 'item_count', width: 90 },
+            { title: '操作人', dataIndex: 'operator', width: 110, render: (v: string) => v || '-' },
+            { title: '说明', dataIndex: 'note', ellipsis: true },
+            {
+              title: '操作', width: 90,
+              render: (_: unknown, r: api.ParamTemplateHistoryRow) => (
+                <Button type="link" size="small" danger onClick={() => {
+                  Modal.confirm({
+                    title: `回滚到版本 v${r.version}？`,
+                    content: '当前内容会先被存成一份新快照，滚错了还能再滚回来。',
+                    okText: '回滚',
+                    okButtonProps: { danger: true },
+                    onOk: async () => {
+                      try {
+                        await restoreParamTemplate(history!.row.id, r.id);
+                        message.success('已回滚');
+                        setHistory(null);
+                        void load();
+                      } catch (e: any) {
+                        if (!isHandledError(e)) message.error(e?.message || '回滚失败');
+                      }
+                    },
+                  });
+                }}>回滚</Button>
+              ),
+            },
+          ]}
+        />
+      </Modal>
+</div>
   );
 }

@@ -106,5 +106,20 @@ export interface BatchResult {
   duration_ms: number;
 }
 
-export const batchCommand = (serverIds: number[], command: string, timeoutS = 60) =>
-  http.post<BatchResult[]>('/cicd/api/linux-machines/batch-command', { server_ids: serverIds, command, timeout_s: timeoutS });
+/**
+ * 批量命令是两段式：先预览（不连机器），拿到一次性确认码；再带确认码执行。
+ * 后端会校验「同一批机器 + 同一条命令 + 5 分钟内 + 未使用」，挡住发错机器组的手滑。
+ */
+export const batchCommandPreview = (serverIds: number[], command: string, timeoutS = 60) =>
+  http.post<{ preview: BatchResult[]; confirm_token: string; expires_in: number; note: string }>(
+    '/cicd/api/linux-machines/batch-command',
+    { server_ids: serverIds, command, timeout_s: timeoutS, dry_run: true },
+  );
+
+export const batchCommand = (serverIds: number[], command: string, confirmToken: string, timeoutS = 60) =>
+  http.post<BatchResult[]>('/cicd/api/linux-machines/batch-command', {
+    server_ids: serverIds,
+    command,
+    timeout_s: timeoutS,
+    confirm_token: confirmToken,
+  });

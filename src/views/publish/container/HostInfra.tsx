@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Drawer, Modal, Table, Space, Button, Select, Input, Tag, message, Progress, Empty } from 'antd';
-import { ReloadOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { EyeOutlined, ReloadOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/publish/linux-machine';
 import { isHandledError } from '@/service/request';
 import type { LinuxMachine, HostMetrics, BatchResult } from '@/service/api/publish/linux-machine';
@@ -107,6 +107,10 @@ export function BatchCommandModal({
   const [command, setCommand] = useState('');
   const [running, setRunning] = useState(false);
   const [results, setResults] = useState<BatchResult[]>([]);
+  // 两段式：先预览拿到确认码，再执行。改了机器或命令，确认码立即作废。
+  const [token, setToken] = useState('');
+  const [preview, setPreview] = useState<BatchResult[]>([]);
+  const [previewing, setPreviewing] = useState(false);
 
   // 打开时拉一次机器列表（分页接口，取前 200 台够用）
   useEffect(() => {
@@ -116,12 +120,30 @@ export function BatchCommandModal({
       .catch(() => setMachines([]));
   }, [open]);
 
+  const doPreview = async () => {
+    if (!ids.length) { message.warning('先选机器'); return; }
+    if (!command.trim()) { message.warning('先写命令'); return; }
+    setPreviewing(true);
+    try {
+      const r = await api.batchCommandPreview(ids, command.trim(), 60);
+      setPreview(Array.isArray(r?.preview) ? r.preview : []);
+      setToken(r?.confirm_token || '');
+      message.success(`将在这 ${ids.length} 台机器上执行，确认后点「执行」`);
+    } catch (e: any) {
+      if (!isHandledError(e)) message.error(e?.message || '预览失败');
+    } finally {
+      setPreviewing(false);
+    }
+  };
+
   const run = async () => {
     if (!ids.length) { message.warning('先选机器'); return; }
     if (!command.trim()) { message.warning('先写命令'); return; }
+    if (!token) { message.warning('请先点「预览」确认目标机器'); return; }
     setRunning(true);
     try {
-      const list = await api.batchCommand(ids, command.trim(), 60);
+      const list = await api.batchCommand(ids, command.trim(), token, 60);
+      setToken('');
       setResults(Array.isArray(list) ? list : []);
       const failed = (list || []).filter((r) => r.error).length;
       if (failed) message.warning(`完成，${failed} 台失败`);
@@ -141,7 +163,9 @@ export function BatchCommandModal({
       title="批量执行命令"
       footer={[
         <Button key="close" onClick={onClose}>关闭</Button>,
-        <Button key="run" type="primary" icon={<ThunderboltOutlined />} loading={running} onClick={run}>执行</Button>,
+        <Button key="preview" icon={<EyeOutlined />} loading={previewing} onClick={doPreview}>预览目标</Button>,
+        <Button key="run" type="primary" icon={<ThunderboltOutlined />} loading={running}
+          disabled={!token} onClick={run}>执行</Button>,
       ]}
     >
       <Space direction="vertical" size={10} style={{ width: '100%' }}>
@@ -151,18 +175,40 @@ export function BatchCommandModal({
           placeholder="选择机器（可多选）"
           style={{ width: '100%' }}
           value={ids}
-          onChange={setIds}
+          onChange={(v) => { setIds(v); setToken(''); setPreview([]); }}
           options={machines.map((mm) => ({ label: `${mm.name}（${mm.host}）`, value: mm.id as number }))}
         />
         <Input.TextArea
           rows={3}
           placeholder="例如：df -h / ; free -m ; uptime"
           value={command}
-          onChange={(e) => setCommand(e.target.value)}
+          onChange={(e) => { setCommand(e.target.value); setToken(''); setPreview([]); }}
         />
         <div style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>
           命令以登录用户身份在各机器执行，单台 60 秒超时，输出超过 8000 字会截断。
         </div>
+        {preview.length > 0 && results.length === 0 && (
+          <div>
+            <div style={{ fontSize: 12, color: 'var(--zb-text-3)', marginBottom: 4 }}>
+              将在以下 {preview.length} 台机器执行（尚未执行）：
+            </div>
+            <Table
+              rowKey="server_id"
+              size="small"
+              pagination={false}
+              dataSource={preview}
+              columns={[
+                { title: '机器', dataIndex: 'server_name', width: 180 },
+                { title: '地址', dataIndex: 'host', width: 180 },
+                {
+                  title: '状态', render: (_: unknown, r: BatchResult) => (r.error
+                    ? <Tag color="red">{r.error}</Tag>
+                    : <Tag color="blue">待执行</Tag>),
+                },
+              ]}
+            />
+          </div>
+        )}
         {results.length > 0 && (
           <Table
             rowKey="server_id"

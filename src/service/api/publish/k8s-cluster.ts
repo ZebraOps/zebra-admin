@@ -354,6 +354,25 @@ export interface JobItem {
 export const listCronJobs = (clusterId: number, namespace?: string) =>
   http.get<CronJobItem[]>(`/cicd/api/k8s/clusters/${clusterId}/cronjobs`, { namespace });
 
+/** 暂停 / 恢复定时任务（spec.suspend，不删对象） */
+export const cronJobSuspend = (clusterId: number, namespace: string, name: string, suspend: boolean) =>
+  http.post<{ suspend: boolean; message: string }>(
+    `/cicd/api/k8s/clusters/${clusterId}/cronjobs/${encodeURIComponent(name)}/suspend?namespace=${encodeURIComponent(namespace)}`,
+    { suspend },
+  );
+
+/** 立刻跑一次（等价 kubectl create job --from=cronjob/xxx） */
+export const cronJobTrigger = (clusterId: number, namespace: string, name: string) =>
+  http.post<{ job: string; message: string }>(
+    `/cicd/api/k8s/clusters/${clusterId}/cronjobs/${encodeURIComponent(name)}/trigger?namespace=${encodeURIComponent(namespace)}`,
+    {},
+  );
+
+/** Job 日志（只取最新一个 Pod，按行截断） */
+export const jobLogs = (clusterId: number, namespace: string, job: string, tail = 300) =>
+  http.get<{ log: string }>(`/cicd/api/k8s/clusters/${clusterId}/jobs/${encodeURIComponent(job)}/logs`,
+    { namespace, tail });
+
 export const listJobs = (clusterId: number, namespace?: string, cronjob?: string, limit = 20) =>
   http.get<JobItem[]>(`/cicd/api/k8s/clusters/${clusterId}/jobs`, { namespace, cronjob, limit });
 
@@ -424,6 +443,8 @@ export interface HPAUpdateResult {
   min_replicas: number;
   max_replicas: number;
   cpu_target: number;
+  memory_target?: number;
+  scale_down_window?: number;
   prev_min: number;
   prev_max: number;
   prev_cpu: number;
@@ -432,10 +453,43 @@ export interface HPAUpdateResult {
 }
 
 /** 调整 HPA：min/max 副本 + CPU 阈值（dry_run 只做服务端校验） */
+/** ConfigMap / Secret 的历史版本（平台侧快照，k8s 本身没有历史） */
+export interface ObjectVersion {
+  id: number;
+  kind: string;
+  namespace: string;
+  name: string;
+  keys: string;
+  operator: string;
+  action: string;
+  created_at: string;
+}
+
+export const listObjectVersions = (clusterId: number, kind: 'configmap' | 'secret', namespace: string, name: string) =>
+  http.get<ObjectVersion[]>(
+    `/cicd/api/k8s/clusters/${clusterId}/${kind === 'configmap' ? 'configmaps' : 'secrets'}/${encodeURIComponent(name)}/versions`,
+    { namespace },
+  );
+
+export const restoreObjectVersion = (clusterId: number, kind: 'configmap' | 'secret', versionId: number) =>
+  http.post<{ message: string }>(
+    `/cicd/api/k8s/clusters/${clusterId}/${kind === 'configmap' ? 'configmaps' : 'secrets'}/versions/${versionId}/restore`,
+    {},
+  );
+
 export const updateHPA = (
   clusterId: number,
   name: string,
-  body: { namespace: string; min_replicas?: number; max_replicas?: number; cpu_target?: number; dry_run?: boolean },
+  body: {
+    namespace: string;
+    min_replicas?: number;
+    max_replicas?: number;
+    cpu_target?: number;
+    memory_target?: number;
+    scale_down_stabilization_seconds?: number;
+    scale_up_stabilization_seconds?: number;
+    dry_run?: boolean;
+  },
 ) => http.put<HPAUpdateResult>(`/cicd/api/k8s/clusters/${clusterId}/hpas/${name}`, body);
 
 export const listHPAs = (clusterId: number, namespace?: string) =>
@@ -508,6 +562,11 @@ export interface PodDeleteResult {
   will_recreate: boolean;
   message: string;
 }
+
+/** 批量删除 Pod：逐个返回结果，部分失败不影响其它 */
+export const batchDeletePods = (clusterId: number, namespace: string, names: string[]) =>
+  http.post<{ results: { name: string; ok: boolean; owner?: string; will_recreate: boolean; error?: string }[];
+    ok: number; failed: number }>(`/cicd/api/k8s/clusters/${clusterId}/pods/batch-delete`, { namespace, names });
 
 export const deletePod = (clusterId: number, namespace: string, pod: string) =>
   http.delete<PodDeleteResult>(`/cicd/api/k8s/clusters/${clusterId}/pods/${namespace}/${pod}`);

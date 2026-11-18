@@ -27,7 +27,7 @@ export default function HpaDrawer({
   const [editRow, setEditRow] = useState<HPAItem | null>(null);
   const [editBusy, setEditBusy] = useState(false);
   const [dryResult, setDryResult] = useState<api.HPAUpdateResult | null>(null);
-  const [form] = Form.useForm<{ min: number; max: number; cpu: number }>();
+  const [form] = Form.useForm<{ min: number; max: number; cpu: number; memory?: number; scaleDown?: number }>();
 
   const load = () => {
     if (!cluster?.id) return;
@@ -55,7 +55,12 @@ export default function HpaDrawer({
     setEditRow(row);
     setDryResult(null);
     // 优先用现有 CPU 阈值；非 CPU 指标（返回 0）时给 70，保存时才真正写进去
-    form.setFieldsValue({ min: row.min_replicas, max: row.max_replicas, cpu: row.cpu_target || 70 });
+    form.setFieldsValue({
+      min: row.min_replicas, max: row.max_replicas, cpu: row.cpu_target || 70,
+      // 内存阈值：只有本来配了才带出来（0 = 未配置），避免「保存一下就凭空多了一条内存指标」
+      memory: (row as unknown as { memory_target?: number }).memory_target || undefined,
+      scaleDown: (row as unknown as { scale_down_window?: number }).scale_down_window || undefined,
+    });
   };
 
   const submitEdit = async (dryRun: boolean) => {
@@ -68,6 +73,8 @@ export default function HpaDrawer({
         min_replicas: v.min,
         max_replicas: v.max,
         cpu_target: v.cpu,
+        memory_target: v.memory,
+        scale_down_stabilization_seconds: v.scaleDown,
         dry_run: dryRun,
       });
       if (dryRun) {
@@ -224,6 +231,14 @@ export default function HpaDrawer({
             </Form.Item>
             <Form.Item name="cpu" label="CPU 阈值(%)" rules={[{ required: true, message: '填 CPU 阈值' }]}>
               <InputNumber min={1} max={100} precision={0} style={{ width: 140 }} />
+            </Form.Item>
+            <Form.Item name="memory" label="内存阈值(%)"
+              tooltip="留空 = 不配内存指标。同时配 CPU 与内存时，k8s 取两者中更激进的那个。">
+              <InputNumber min={1} max={100} precision={0} style={{ width: 140 }} placeholder="未配置" />
+            </Form.Item>
+            <Form.Item name="scaleDown" label="缩容稳定窗口(秒)"
+              tooltip="流量下来后等多久才缩容。默认 300 秒；抖动大的服务调大能避免反复伸缩。">
+              <InputNumber min={0} max={3600} precision={0} style={{ width: 140 }} placeholder="不改" />
             </Form.Item>
           </Space>
         </Form>

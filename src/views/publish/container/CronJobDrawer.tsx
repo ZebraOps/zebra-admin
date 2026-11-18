@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Drawer, Table, Tag, Space, Select, Input, Button, Empty, message, Typography } from 'antd';
+import { Drawer, Table, Tag, Space, Select, Input, Button, Empty, message, Typography, Modal, Tooltip } from 'antd';
 import { ReloadOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/publish/k8s-cluster';
 
@@ -28,6 +28,9 @@ export default function CronJobDrawer({
   const [expanded, setExpanded] = useState<Record<string, JobItem[] | 'loading'>>({});
   const [openKeys, setOpenKeys] = useState<string[]>([]);
   const [refreshedAt, setRefreshedAt] = useState('');
+  // Job 日志弹窗
+  const [logJob, setLogJob] = useState('');
+  const [logText, setLogText] = useState('');
 
   const nsOf = (r: CronJobItem) => r.namespace;
 
@@ -144,6 +147,20 @@ export default function CronJobDrawer({
                   { title: '成功/失败', width: 110, render: (_: unknown, r: JobItem) => `${r.succeeded} / ${r.failed}` },
                   { title: '开始', dataIndex: 'start_time', width: 180 },
                   { title: '耗时', dataIndex: 'duration', width: 90 },
+                  {
+                    title: '日志', width: 80,
+                    render: (_: unknown, jr: JobItem) => (
+                      <Button type="link" size="small" onClick={async () => {
+                        try {
+                          const res = await api.jobLogs(cluster!.id, jr.namespace, jr.name, 300);
+                          setLogJob(jr.name);
+                          setLogText(res?.log || '(空)');
+                        } catch (e: any) {
+                          if (!isHandledError(e)) message.error(e?.message || '获取日志失败');
+                        }
+                      }}>查看</Button>
+                    ),
+                  },
                 ]}
               
                 scroll={{ x: 'max-content' }}/>
@@ -170,9 +187,59 @@ export default function CronJobDrawer({
           },
           { title: '历史 Job', dataIndex: 'job_count', width: 100 },
           { title: '已存在', dataIndex: 'age', width: 100 },
+          {
+            title: '操作', width: 190,
+            render: (_: unknown, r: CronJobItem) => (
+              <Space size={0}>
+                <Tooltip title={r.suspend ? '恢复调度' : '暂停调度（不会补跑错过的时间点）'}>
+                  <Button type="link" size="small"
+                    onClick={async () => {
+                      try {
+                        const res = await api.cronJobSuspend(cluster!.id, r.namespace, r.name, !r.suspend);
+                        message.success(res?.message || '已更新');
+                        void load();
+                      } catch (e: any) {
+                        if (!isHandledError(e)) message.error(e?.message || '操作失败');
+                      }
+                    }}>
+                    {r.suspend ? '恢复' : '暂停'}
+                  </Button>
+                </Tooltip>
+                <Tooltip title="立刻跑一次（会新建一个 -manual-<时间戳> 的 Job）">
+                  <Button type="link" size="small"
+                    onClick={async () => {
+                      try {
+                        const res = await api.cronJobTrigger(cluster!.id, r.namespace, r.name);
+                        message.success(res?.message || '已触发');
+                        loadJobs(r);
+                      } catch (e: any) {
+                        if (!isHandledError(e)) message.error(e?.message || '触发失败');
+                      }
+                    }}>
+                    运行一次
+                  </Button>
+                </Tooltip>
+              </Space>
+            ),
+          },
         ]}
         locale={{ emptyText: <Empty description="没有定时任务" /> }}
       />
+      {/* Job 日志：只取最新一个 Pod；底栏写明这是截断后的行数 */}
+      <Modal
+        open={Boolean(logJob)}
+        title={`Job 日志 · ${logJob}`}
+        width={900}
+        footer={<Button onClick={() => setLogJob('')}>关闭</Button>}
+        onCancel={() => setLogJob('')}
+      >
+        <pre style={{
+          margin: 0, padding: 10, background: 'var(--zb-fill-2, #fafafa)',
+          border: '1px solid var(--zb-border, #eee)', borderRadius: 6,
+          fontSize: 12, lineHeight: 1.5, maxHeight: 520, overflow: 'auto',
+          whiteSpace: 'pre',
+        }}>{logText}</pre>
+      </Modal>
     </EmbeddableDrawer>
   );
 }
