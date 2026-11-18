@@ -263,25 +263,23 @@ body::before {
   padding: 1px 6px !important;
 }
 
-/* Input / Select */
+/* Input / Select
+   高度不在这里钉：控件高度统一由 antd token `controlHeight` 决定（App.tsx）。
+   这里只做圆角/字号/过渡——之前这里写了 min-height:38px，而按钮走 token 是 34px，
+   结果搜索框和它右边的搜索按钮差 4px、刷新按钮也对不齐。 */
 .ant-input,
+.ant-input-affix-wrapper,
 .ant-input-affix-wrapper,
 .ant-select-selector,
 .ant-picker {
   border-radius: var(--zb-r-sm) !important;
   font-size: 14px !important;
-  min-height: 38px;
   transition: border-color var(--zb-t), box-shadow var(--zb-t) !important;
 }
 
-.ant-input,
-.ant-input-affix-wrapper,
-.ant-select-single .ant-select-selector,
-.ant-picker,
-.ant-input-number {
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
-}
+/* 这里原来把 input/select 的上下 padding 钉成 0，本意是对齐，
+   结果把裸 Input 压成 24px（高度靠 padding 撑起来，padding 归零就只剩行高），
+   而按钮走 token 是 38px。高度交给 token，padding 也还给 antd。 */
 .ant-input:focus,
 .ant-input-affix-wrapper-focused,
 .ant-select-focused .ant-select-selector {
@@ -338,13 +336,7 @@ textarea.ant-input:disabled {
   background: color-mix(in srgb, var(--zb-surface2) 78%, transparent) !important;
 }
 
-.ant-modal .ant-input,
-.ant-modal .ant-input-affix-wrapper,
-.ant-modal .ant-select-selector,
-.ant-modal .ant-picker,
-.ant-modal .ant-input-number {
-  min-height: 38px;
-}
+/* 弹窗里的控件高度同样交给 token，不再单独钉 38px（同上，避免和按钮差 4px） */
 
 /* 禁用态：盖回 antd 的禁用底色，别让上面的 !important 让禁用输入框看起来可用 */
 .ant-modal .ant-input:disabled,
@@ -1471,8 +1463,8 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
 }
 
 /* 事件中心的搜索框：和同排按钮统一到 34px（antd 的 affix wrapper 默认 38） */
-.zb-search-34.ant-input-affix-wrapper { height: 34px; min-height: 34px; }
-.zb-search-34.ant-input-affix-wrapper > input.ant-input { height: 32px; min-height: 32px; }
+/* .zb-search-34 已删除：控件高度统一走 token controlHeight，
+   单独钉 34px 会让旁边的按钮（走 token）对不齐——正是「搜索框 38、按钮 34」的成因。 */
 
 /* ── 顶栏「召唤小马」入口 ───────────────────────────────────────
    三层动效叠在一起，各管一个 transform，互不抢：

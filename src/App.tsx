@@ -53,7 +53,10 @@ function App() {
           borderRadiusSM: 4,
           fontSize: 14,
           fontFamily: "'Rubik', 'Outfit', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif",
-          controlHeight: 34,
+          // 控件高度只有这一个来源。之前 CSS 里又把 input/select 钉成 38px，
+          // 按钮走 token 是 34px，于是「搜索框 38、搜索按钮 34」差了 4px，
+          // 工具条看着就是参差的。改高度只改这里。
+          controlHeight: 38,
         },
         components: {
           Layout: {

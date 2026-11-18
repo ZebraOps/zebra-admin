@@ -324,7 +324,7 @@ export default function AgentConsole() {
                后者按钮是 addon，天生贴在输入框右侧，没法加间距也改不了高度 */}
             <Input
               allowClear
-              className="flex-1 zb-search-34"
+              className="flex-1"
               placeholder="搜标题 / 症状 / 编号"
               value={qDraft}
               onChange={(e) => { setQDraft(e.target.value); if (!e.target.value) setQ(''); }}

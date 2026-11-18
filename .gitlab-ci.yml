@@ -42,6 +42,8 @@ design-rules:
   script:
     # 硬规则：antd 组件上不许用 Tailwind 的 mb-*/mt-*（会静默失效），见 DESIGN.md 第 9 章
     - python scripts/check-antd-spacing.py --strict
+    # 控件高度只能由 token controlHeight 决定，CSS 里再钉一条就会和按钮差几像素
+    - python scripts/check-control-height.py --strict
 
 components:
   stage: verify
