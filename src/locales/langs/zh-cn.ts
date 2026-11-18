@@ -109,6 +109,7 @@ const zhCN = {
     governance: '平台治理',
     governance_logs: '全局日志',
     governance_settings: '平台设置',
+    governance_audit_replay: '审计回放',
     infra_registry: '镜像仓库',
     infra_vendor: '云服务商',
     infra_k8s: '集群管理',

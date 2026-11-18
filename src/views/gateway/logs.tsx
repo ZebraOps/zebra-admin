@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import ProTable from '@/components/ZProTable';
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { Button, Card, Col, Descriptions, Drawer, Row, Segmented, Space, Statistic, Switch, Tag, Tooltip, Typography, message } from 'antd';
-import { ReloadOutlined } from '@ant-design/icons';
+import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import * as api from '@/service/api/gateway/logs';
 import type { AccessLog } from '@/service/api/gateway/logs';
@@ -61,6 +61,30 @@ export default function GatewayLogs() {
   const [summary, setSummary] = useState<api.AccessLogSummary | null>(null);
   const [detail, setDetail] = useState<AccessLog | null>(null);
   const [retention, setRetention] = useState<api.RetentionInfo | null>(null);
+  const [exporting, setExporting] = useState(false);
+
+  /**
+   * 导出当前筛选条件下的日志。
+   * 关键点：与列表**同一套筛选参数**，否则「筛出 37 条、导出 400 条」，
+   * 用户会以为导出坏了（后端 buildQuery 也是共用的，两边口径一致）。
+   */
+  const handleExport = useCallback(async () => {
+    setExporting(true);
+    try {
+      const to = dayjs();
+      const from = to.subtract(hours, 'hour');
+      await api.exportAccessLogs({
+        from: from.format('YYYY-MM-DD HH:mm:ss'),
+        to: to.format('YYYY-MM-DD HH:mm:ss'),
+        only_error: onlyError || undefined,
+      });
+      message.success('已开始下载');
+    } catch (e) {
+      message.error(e instanceof Error ? e.message : '导出失败');
+    } finally {
+      setExporting(false);
+    }
+  }, [hours, onlyError]);
 
   const loadSummary = useCallback(async () => {
     try {
@@ -199,6 +223,11 @@ export default function GatewayLogs() {
           <Button key="reload" icon={<ReloadOutlined />} onClick={() => { actionRef.current?.reload(); void loadSummary(); }}>
             刷新
           </Button>,
+          <Tooltip key="export" title="导出当前筛选条件下的记录（CSV，含已脱敏请求体）">
+            <Button icon={<DownloadOutlined />} loading={exporting} onClick={handleExport}>
+              导出
+            </Button>
+          </Tooltip>,
         ]}
         request={async (params) => {
           try {

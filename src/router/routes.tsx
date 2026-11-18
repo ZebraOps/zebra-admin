@@ -31,6 +31,7 @@ const KnowledgeSearch = lazy(() => import('@/views/knowledge/search'));
 const KnowledgeDocuments = lazy(() => import('@/views/knowledge/documents'));
 const KnowledgeCollections = lazy(() => import('@/views/knowledge/collections'));
 const PlatformSettings = lazy(() => import('@/views/settings'));
+const AuditReplay = lazy(() => import('@/views/governance/audit-replay'));
 
 // Publish module
 const PublishApplications = lazy(() => import('@/views/publish/applications'));
@@ -126,6 +127,7 @@ const routeConfig: RouteObject[] = [
       { path: '/governance', element: <Navigate to="/governance/logs" replace /> },
       { path: '/governance/logs', element: <RouteOutlet><GatewayLogs /></RouteOutlet> },
       { path: '/governance/settings', element: <RouteOutlet><PlatformSettings /></RouteOutlet> },
+      { path: '/governance/audit-replay', element: <RouteOutlet><AuditReplay /></RouteOutlet> },
       { path: '/infra/k8s', element: <RouteOutlet><PublishContainerK8s /></RouteOutlet> },
       { path: '/infra/k8s/:id', element: <RouteOutlet><ClusterDetail /></RouteOutlet> },
       { path: '/infra/linux', element: <RouteOutlet><PublishContainerLinux /></RouteOutlet> },

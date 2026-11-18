@@ -132,7 +132,8 @@ export const staticMenus: MenuNode[] = [
     order: 6,
     children: [
       { key: 'governance_logs', label: 'route.governance_logs', icon: 'mdi:format-list-bulleted', path: '/governance/logs', order: 1 },
-      { key: 'governance_settings', label: 'route.governance_settings', icon: 'mdi:cog-outline', path: '/governance/settings', order: 2 }
+      { key: 'governance_settings', label: 'route.governance_settings', icon: 'mdi:cog-outline', path: '/governance/settings', order: 2 },
+      { key: 'governance_audit_replay', label: 'route.governance_audit_replay', icon: 'mdi:history', path: '/governance/audit-replay', order: 3 }
     ]
   }
 ];

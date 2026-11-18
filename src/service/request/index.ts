@@ -187,4 +187,40 @@ export const http = {
     request<T>({ method: 'PATCH', url, data })
 };
 
+/**
+ * 下载后端生成的文件（CSV 等）。
+ *
+ * 不能直接用 http.get：它按 JSON 解析，二进制下载会变成乱码字符串。
+ * 也不能用 window.open 带 query：鉴权靠 Authorization 头，URL 里带不了 token。
+ *
+ * 后端出错时会返回 JSON（比如「超过导出上限 100000 条」），而 responseType=blob
+ * 会把它也包成 Blob——直接把 blob 存成 .csv，用户拿到的就是一个装着错误信息的
+ * 文件，还看不出哪里错了。所以这里要先嗅探 content-type，是 JSON 就解出来抛错。
+ */
+export async function downloadFile(url: string, params?: Record<string, unknown>): Promise<void> {
+  const resp = await instance.request<Blob>({ method: 'GET', url, params, responseType: 'blob' });
+  const blob = resp.data as Blob;
+  if (blob.type.includes('application/json')) {
+    const text = await blob.text();
+    let msg = '导出失败';
+    try {
+      msg = (JSON.parse(text) as { message?: string }).message ?? msg;
+    } catch {
+      msg = text.slice(0, 200) || msg;
+    }
+    throw new Error(msg);
+  }
+  const disposition = resp.headers['content-disposition'] as string | undefined;
+  const filename = disposition?.match(/filename="?([^"]+)"?/)?.[1] ?? 'export.csv';
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  // 立即 revoke 会让部分浏览器下载失败，延后释放
+  setTimeout(() => URL.revokeObjectURL(href), 10_000);
+}
+
 export default http;

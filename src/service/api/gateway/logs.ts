@@ -1,4 +1,4 @@
-import http from '../../request';
+import http, { downloadFile } from '../../request';
 
 /** 网关访问日志（平台审计） */
 export interface AccessLog {
@@ -87,3 +87,7 @@ export const getAccessLogSummary = (hours = 24) =>
   http.get<AccessLogSummary>('/admin/logs/summary', { hours });
 
 export const getAccessLogRetention = () => http.get<RetentionInfo>('/admin/logs/retention');
+
+/** 导出与列表同一套筛选条件的 CSV（取证用） */
+export const exportAccessLogs = (params: Omit<AccessLogQuery, 'page' | 'size'>) =>
+  downloadFile('/admin/logs/export', params as Record<string, unknown>);

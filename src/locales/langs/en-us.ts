@@ -109,6 +109,7 @@ const enUS = {
     governance: 'Governance',
     governance_logs: 'Request Logs',
     governance_settings: 'Platform Settings',
+    governance_audit_replay: 'Audit Replay',
     infra_registry: 'Image Registries',
     infra_vendor: 'Cloud Providers',
     infra_k8s: 'Clusters',
