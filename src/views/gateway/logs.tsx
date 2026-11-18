@@ -38,6 +38,15 @@ function statusColor(code: number) {
   return 'green';
 }
 
+/** 请求体美化：是 JSON 就缩进，不是就原样。后端已脱敏，这里不做任何过滤 */
+function prettyBody(raw: string) {
+  try {
+    return JSON.stringify(JSON.parse(raw), null, 2);
+  } catch {
+    return raw;
+  }
+}
+
 function fmtLatency(ms: number) {
   if (ms >= 1000) return `${(ms / 1000).toFixed(2)}s`;
   return `${ms}ms`;
@@ -246,6 +255,24 @@ export default function GatewayLogs() {
                 <Typography.Text copyable style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12 }}>
                   {detail.trace_id}
                 </Typography.Text>
+              </Descriptions.Item>
+              <Descriptions.Item label="请求体">
+                {detail.request_body ? (
+                  <div>
+                    <pre style={{
+                      margin: 0, padding: 8, maxHeight: 320, overflow: 'auto',
+                      background: '#fafafa', border: '1px solid #f0f0f0', borderRadius: 4,
+                      fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12, whiteSpace: 'pre-wrap',
+                    }}>
+                      {prettyBody(detail.request_body)}
+                    </pre>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      原始 {detail.request_body_bytes} 字节 · 口令/密钥类字段已由网关脱敏
+                    </Typography.Text>
+                  </div>
+                ) : (
+                  <Typography.Text type="secondary">{detail.method === 'GET' ? '（GET 无请求体）' : '（无）'}</Typography.Text>
+                )}
               </Descriptions.Item>
               <Descriptions.Item label="User-Agent">
                 <span style={{ fontSize: 12 }}>{detail.user_agent || '-'}</span>

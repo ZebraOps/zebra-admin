@@ -95,7 +95,7 @@ const routeConfig: RouteObject[] = [
       { path: '/permission/roles', element: <RouteOutlet><PermissionRoles /></RouteOutlet> },
       // Knowledge
       // 菜单表里 /knowledge 是父节点，没有独立页面：给它一个重定向，否则点父节点 404
-      { path: '/settings', element: <RouteOutlet><PlatformSettings /></RouteOutlet> },
+      { path: '/settings', element: <Navigate to="/governance/settings" replace /> },
       { path: '/knowledge', element: <Navigate to="/knowledge/search" replace /> },
       { path: '/knowledge/search', element: <RouteOutlet><KnowledgeSearch /></RouteOutlet> },
       { path: '/knowledge/documents', element: <RouteOutlet><KnowledgeDocuments /></RouteOutlet> },
@@ -122,7 +122,10 @@ const routeConfig: RouteObject[] = [
       { path: '/infra/language', element: <RouteOutlet><PublishConfigLanguage /></RouteOutlet> },
       { path: '/infra/git', element: <RouteOutlet><PublishConfigGitServer /></RouteOutlet> },
       { path: '/infra/audit', element: <RouteOutlet><InfraAudit /></RouteOutlet> },
-      { path: '/infra/logs', element: <RouteOutlet><GatewayLogs /></RouteOutlet> },
+      { path: '/infra/logs', element: <Navigate to="/governance/logs" replace /> },
+      { path: '/governance', element: <Navigate to="/governance/logs" replace /> },
+      { path: '/governance/logs', element: <RouteOutlet><GatewayLogs /></RouteOutlet> },
+      { path: '/governance/settings', element: <RouteOutlet><PlatformSettings /></RouteOutlet> },
       { path: '/infra/k8s', element: <RouteOutlet><PublishContainerK8s /></RouteOutlet> },
       { path: '/infra/k8s/:id', element: <RouteOutlet><ClusterDetail /></RouteOutlet> },
       { path: '/infra/linux', element: <RouteOutlet><PublishContainerLinux /></RouteOutlet> },

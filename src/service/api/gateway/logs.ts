@@ -15,6 +15,8 @@ export interface AccessLog {
   user_agent: string;
   trace_id: string;
   auth_note: string;
+  request_body: string;
+  request_body_bytes: number;
   hit_prefix: string;
   upstream: string;
   bytes: number;

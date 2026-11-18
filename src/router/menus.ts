@@ -104,7 +104,6 @@ export const staticMenus: MenuNode[] = [
     children: [
       { key: 'publish_config_git', label: 'route.publish_config_git', icon: 'mdi:git', path: '/infra/git' },
       { key: 'infra_audit', label: 'route.infra_audit', icon: 'mdi:shield-search', path: '/infra/audit' },
-      { key: 'infra_request_logs', label: 'route.infra_request_logs', icon: 'mdi:format-list-bulleted', path: '/infra/logs' },
       { key: 'publish_config_registry', label: 'route.publish_config_registry', icon: 'carbon:container-registry', path: '/infra/registry' },
       { key: 'publish_config_vendor', label: 'route.publish_config_vendor', icon: 'ic:baseline-cloud-sync', path: '/infra/vendor' },
       { key: 'publish_container_k8s', label: 'route.publish_container_k8s', icon: 'mdi:kubernetes', path: '/infra/k8s' },
@@ -123,12 +122,17 @@ export const staticMenus: MenuNode[] = [
       { key: 'gateway_whitelist', label: 'route.gateway_whitelist', icon: 'mdi:format-list-checks', path: '/gateway/whitelist', order: 2 }
     ]
   },
-  // 平台设置放最后：是管理动作，不是日常操作
+  // 平台治理：管「平台自己」的两件事——谁用过（全局日志）、平台怎么配（平台设置）。
+  // 不放「基础设施」下面：那里是被管的对象（集群/节点/仓库），混着放会让人找错地方。
   {
-    key: 'settings',
-    label: 'route.settings',
-    icon: 'mdi:cog-outline',
-    path: '/settings',
-    order: 99
+    key: 'governance',
+    label: 'route.governance',
+    icon: 'mdi:shield-check-outline',
+    path: '/governance',
+    order: 6,
+    children: [
+      { key: 'governance_logs', label: 'route.governance_logs', icon: 'mdi:format-list-bulleted', path: '/governance/logs', order: 1 },
+      { key: 'governance_settings', label: 'route.governance_settings', icon: 'mdi:cog-outline', path: '/governance/settings', order: 2 }
+    ]
   }
 ];
