@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Button } from 'antd';
 import type { ButtonProps } from 'antd';
+import { useThemeStore } from '@/store/theme';
 
 /**
  * 点击散点效果（移植自 shadcn 的 particle-button 示例）。
@@ -16,7 +17,9 @@ import type { ButtonProps } from 'antd';
  *     改成**全局监听**一次点击（installGlobalParticleFx），全站按钮自动生效，
  *     不想要的地方加 `data-no-fx` 即可，改一处生效全站。
  *
- * 无障碍：尊重 `prefers-reduced-motion: reduce`，系统开了「减少动态效果」就不放粒子。
+ * 三档动效（主题抽屉里可选，存 localStorage，跟主题一样属于个人偏好）：
+ *   none 默认 / particles 粒子 / ripple 波纹。
+ * 无障碍：尊重 `prefers-reduced-motion: reduce`，系统开了「减少动态效果」就都不播。
  * 颜色：每次爆炸随机取色相（饱和度/亮度固定在窄区间，避免出现看不见的颜色）。
  * 不提供开关——用户要求常开，少一个配置项就少一处「为什么这按钮不动」的排查。
  */
@@ -97,6 +100,99 @@ export function burstFrom(btn: HTMLElement) {
   }
 }
 
+/**
+ * 从鼠标落点扩散的水波纹（Material 风格）。
+ *
+ * 关键差别：波纹要**被按钮裁掉**才对味。第一版把圆画在 body 上（fixed 定位），
+ * 结果小按钮上只看到一圈很淡的光晕，几乎看不出来——所以改成往按钮里插一个
+ * 绝对定位的圆，临时给按钮加 overflow:hidden，动画结束再把样式还原。
+ *
+ * 层级（踩过坑）：一开始给圆写 z-index:-1，想让它压在文字下面——结果负 z-index 的
+ * 子元素会跑到**父元素背景**后面，按钮上什么都看不见。正确做法是：
+ * 圆用 z-index:0 正常叠在背景上，同时把按钮已有的子节点临时提到 z-index:1，
+ * 动画结束后全部还原。这样圆在背景之上、文字之下。
+ */
+export function rippleFrom(btn: HTMLElement, ev?: MouseEvent) {
+  if (prefersReducedMotion()) return;
+  const rect = btn.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return;
+
+  const x = ev ? ev.clientX : rect.left + rect.width / 2;
+  const y = ev ? ev.clientY : rect.top + rect.height / 2;
+  // 半径不取「盖到最远的角」：那样圆在 100ms 内就铺满整个按钮，
+  // 视觉上只是「按钮闪了一下颜色」，看不出是波纹。取按钮高度量级，
+  // 让圆的边缘在按钮内部走一段，波纹的形状才看得出来。
+  const r = Math.max(rect.height * 0.9, 36);
+
+  const isPrimary = btn.classList.contains('ant-btn-primary') || btn.classList.contains('ant-btn-color-primary');
+  // 主色按钮用白色波纹，浅色/描边按钮用主色波纹——两边都要比底色明显
+  const rgb = isPrimary ? '255, 255, 255' : accentRgb();
+  const alpha = isPrimary ? 0.40 : 0.34;
+
+  const prev = {
+    position: btn.style.position,
+    overflow: btn.style.overflow,
+    zIndex: btn.style.zIndex,
+  };
+  if (getComputedStyle(btn).position === 'static') btn.style.position = 'relative';
+  btn.style.overflow = 'hidden';
+  btn.style.zIndex = '0';
+
+  // 把已有子节点临时提到上层，保证文字/图标压在波纹之上
+  const lifted: { el: HTMLElement; position: string; zIndex: string }[] = [];
+  Array.from(btn.children).forEach((child) => {
+    if (!(child instanceof HTMLElement)) return;
+    lifted.push({ el: child, position: child.style.position, zIndex: child.style.zIndex });
+    if (getComputedStyle(child).position === 'static') child.style.position = 'relative';
+    child.style.zIndex = '1';
+  });
+
+  const wave = document.createElement('span');
+  wave.setAttribute('aria-hidden', 'true');
+  wave.className = 'zb-ripple';
+  wave.style.cssText = [
+    'position:absolute',
+    `left:${x - rect.left - r}px`,
+    `top:${y - rect.top - r}px`,
+    `width:${r * 2}px`,
+    `height:${r * 2}px`,
+    'border-radius:50%',
+    'pointer-events:none',
+    'z-index:0',
+    `background:rgba(${rgb},${alpha})`,
+    'transform:scale(0)',
+  ].join(';');
+  btn.appendChild(wave);
+
+  const anim = wave.animate(
+    [
+      { transform: 'scale(0)', opacity: 1 },
+      { transform: 'scale(0.85)', opacity: 0.9, offset: 0.55 },
+      { transform: 'scale(1)', opacity: 0 },
+    ],
+    { duration: 600, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'forwards' },
+  );
+  anim.onfinish = () => {
+    wave.remove();
+    lifted.forEach(({ el, position, zIndex }) => {
+      el.style.position = position;
+      el.style.zIndex = zIndex;
+    });
+    btn.style.position = prev.position;
+    btn.style.overflow = prev.overflow;
+    btn.style.zIndex = prev.zIndex;
+  };
+}
+
+/** 取主题主色的 rgb 三元组，供 rgba() 拼透明度 */
+function accentRgb(): string {
+  const hex = getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim() || '#14B8A6';
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return '20, 184, 166';
+  const n = parseInt(m[1], 16);
+  return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+}
+
 /** 按钮被点下去时轻微缩一下，和粒子一起构成「按到了」的反馈 */
 export function pressFrom(btn: HTMLElement) {
   if (prefersReducedMotion()) return;
@@ -123,17 +219,26 @@ function shouldAnimate(btn: HTMLElement): boolean {
  *
  * 返回卸载函数，便于热更新时清理（开发环境 HMR 会重复执行 effect）。
  */
-export function installGlobalParticleFx(): () => void {
+export function installGlobalButtonFx(): () => void {
   const onClick = (e: MouseEvent) => {
     const target = e.target as HTMLElement | null;
     const btn = target?.closest?.('button.ant-btn') as HTMLElement | null;
     if (!btn || !shouldAnimate(btn)) return;
+
+    // 主题抽屉里选的那一档：none 就什么都不做（连按压缩放都不做，保持「默认」干净）
+    const fx = useThemeStore.getState().buttonFx;
+    if (fx === 'none') return;
+
     pressFrom(btn);
-    burstFrom(btn);
+    if (fx === 'ripple') rippleFrom(btn, e);
+    else burstFrom(btn);
   };
   document.addEventListener('click', onClick, true);
   return () => document.removeEventListener('click', onClick, true);
 }
+
+/** 兼容旧名字（App.tsx 之前导入的是这个） */
+export const installGlobalParticleFx = installGlobalButtonFx;
 
 interface ParticleButtonProps extends ButtonProps {
   /** 点击回调（和 antd 一致，通常不用传） */

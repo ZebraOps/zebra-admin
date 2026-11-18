@@ -2,7 +2,9 @@ import { Drawer, Space, Typography, Divider, Segmented, ColorPicker } from 'antd
 import { SunOutlined, MoonOutlined, LaptopOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import type { Color } from 'antd/es/color-picker';
+import { Button } from 'antd';
 import { useThemeStore } from '@/store/theme';
+import type { ButtonFx } from '@/store/theme';
 import { useAppStore } from '@/store/app';
 
 const PRESET_COLORS = [
@@ -18,7 +20,7 @@ const PRESET_COLORS = [
 
 export default function ThemeDrawer() {
   const { t } = useTranslation();
-  const { themeScheme, primaryColor, setThemeScheme, setPrimaryColor } = useThemeStore();
+  const { themeScheme, primaryColor, buttonFx, setThemeScheme, setPrimaryColor, setButtonFx } = useThemeStore();
   const { themeDrawerVisible, closeThemeDrawer } = useAppStore();
 
   const handleColorChange = (_: Color, hex: string) => {
@@ -89,6 +91,32 @@ export default function ThemeDrawer() {
             />
           </div>
         </div>
+        <Divider style={{ margin: '4px 0' }} />
+
+        {/* 按钮点击动效：三选一，跟主题一样存本地。
+            给了一个真按钮让人当场点一下试，比看文字描述靠谱。 */}
+        <div>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>按钮动效</Typography.Text>
+          <div style={{ marginTop: 8 }}>
+            <Segmented
+              block
+              value={buttonFx}
+              onChange={(val) => setButtonFx(val as ButtonFx)}
+              options={[
+                { label: '默认', value: 'none' },
+                { label: '粒子', value: 'particles' },
+                { label: '波纹', value: 'ripple' },
+              ]}
+            />
+          </div>
+          <div style={{ marginTop: 10, display: 'flex', gap: 8, alignItems: 'center' }}>
+            <Button type="primary" onClick={() => undefined}>点我试试</Button>
+            <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+              {buttonFx === 'none' ? '只有 antd 默认状态' : buttonFx === 'particles' ? '按钮中心炸一圈小点' : '从点击处扩散水波纹'}
+            </Typography.Text>
+          </div>
+        </div>
+
       </Space>
     </Drawer>
   );

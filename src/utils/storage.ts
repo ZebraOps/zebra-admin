@@ -11,7 +11,8 @@ type StorageKey =
   | 'lastLoginUserId'
   | 'darkMode'
   | 'themeScheme'
-  | 'primaryColor';
+  | 'primaryColor'
+  | 'buttonFx';
 
 function getKey(key: StorageKey): string {
   return `${STORAGE_PREFIX}${key}`;
