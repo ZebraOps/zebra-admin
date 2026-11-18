@@ -1,0 +1,255 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import ProTable from '@/components/ZProTable';
+import type { ActionType, ProColumns } from '@ant-design/pro-components';
+import { Button, Card, Col, Descriptions, Drawer, Row, Segmented, Space, Statistic, Switch, Tag, Tooltip, Typography, message } from 'antd';
+import { ReloadOutlined } from '@ant-design/icons';
+import dayjs from 'dayjs';
+import * as api from '@/service/api/gateway/logs';
+import type { AccessLog } from '@/service/api/gateway/logs';
+import { isHandledError } from '@/service/request';
+import usePageSize, { antdPagination } from '@/hooks/usePageSize';
+
+/**
+ * 全局日志（网关访问日志 / 平台审计）。
+ *
+ * 和「基础设施 → 操作审计」的分工要说清楚，否则两个页面会被当成重复：
+ * - 操作审计（CICD）：**业务动作** —— 谁发布了哪个应用、重启了哪个 Pod；
+ * - 这里（网关）：**请求级** —— 谁调了哪个接口、状态码、耗时、IP。
+ *   被权限拦下的 403 只在这张表里能看到（业务动作根本没发生）。
+ *
+ * 三个设计取舍：
+ * 1. 默认只查最近 24 小时。审计要的是「某个时间窗发生了什么」，
+ *    而不是「把全表拖出来」——不限时间的查询迟早把库拖垮。
+ * 2. 「只看异常」是一等公民。日常查日志八成是为了找失败请求，
+ *    要按状态码段点两次才筛出来，这个页面就没人用。
+ * 3. 自动刷新默认关。开着刷新又翻到第 3 页，数据会跳，读起来很难受。
+ */
+
+const WINDOWS = [
+  { label: '最近 1 小时', value: 1 },
+  { label: '最近 24 小时', value: 24 },
+  { label: '最近 7 天', value: 168 },
+];
+
+function statusColor(code: number) {
+  if (code >= 500) return 'red';
+  if (code >= 400) return 'orange';
+  if (code >= 300) return 'blue';
+  return 'green';
+}
+
+function fmtLatency(ms: number) {
+  if (ms >= 1000) return `${(ms / 1000).toFixed(2)}s`;
+  return `${ms}ms`;
+}
+
+export default function GatewayLogs() {
+  const actionRef = useRef<ActionType>(null);
+  const [pageSize] = usePageSize();
+  const [hours, setHours] = useState(24);
+  const [onlyError, setOnlyError] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [summary, setSummary] = useState<api.AccessLogSummary | null>(null);
+  const [detail, setDetail] = useState<AccessLog | null>(null);
+  const [retention, setRetention] = useState<api.RetentionInfo | null>(null);
+
+  const loadSummary = useCallback(async () => {
+    try {
+      const s = await api.getAccessLogSummary(hours);
+      setSummary(s);
+    } catch {
+      // 统计失败不影响列表，静默即可（否则每 5 秒弹一次）
+    }
+  }, [hours]);
+
+  useEffect(() => {
+    void loadSummary();
+    void api.getAccessLogRetention().then(setRetention).catch(() => undefined);
+  }, [loadSummary]);
+
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const timer = window.setInterval(() => {
+      actionRef.current?.reload();
+      void loadSummary();
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [autoRefresh, loadSummary]);
+
+  const columns: ProColumns<AccessLog>[] = [
+    {
+      title: '时间', dataIndex: 'ts', width: 165, search: false,
+      render: (_, r) => dayjs(r.ts).format('MM-DD HH:mm:ss'),
+    },
+    {
+      title: '用户', dataIndex: 'username', width: 120,
+      render: (_, r) => (
+        <Tooltip title={r.user_id ? `user_id=${r.user_id}` : ''}>
+          <span style={{ fontWeight: 600 }}>{r.username || '(匿名)'}</span>
+        </Tooltip>
+      ),
+    },
+    {
+      title: '方法', dataIndex: 'method', width: 90,
+      valueType: 'select',
+      valueEnum: { GET: { text: 'GET' }, POST: { text: 'POST' }, PUT: { text: 'PUT' }, DELETE: { text: 'DELETE' }, PATCH: { text: 'PATCH' } },
+      render: (_, r) => <Tag>{r.method}</Tag>,
+    },
+    {
+      title: '路径', dataIndex: 'path', width: 320, ellipsis: true,
+      render: (_, r) => (
+        <span style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12 }}>{r.path}</span>
+      ),
+    },
+    {
+      title: '状态码', dataIndex: 'status', width: 110,
+      valueType: 'select',
+      valueEnum: { '2xx': { text: '2xx 成功' }, '4xx': { text: '4xx 客户端错误' }, '5xx': { text: '5xx 服务端错误' } },
+      render: (_, r) => <Tag color={statusColor(r.status)}>{r.status}</Tag>,
+    },
+    {
+      title: '耗时', dataIndex: 'latency_ms', width: 100, search: false, sorter: false,
+      render: (_, r) => (
+        <span style={{ color: r.latency_ms >= 1000 ? '#dc2626' : undefined }}>{fmtLatency(r.latency_ms)}</span>
+      ),
+    },
+    { title: 'IP', dataIndex: 'ip', width: 130, search: false },
+    {
+      title: '转发到', dataIndex: 'hit_prefix', width: 120, search: false,
+      render: (_, r) => (r.hit_prefix ? <Tag color="geekblue">{r.hit_prefix}</Tag> : <Tag>未命中</Tag>),
+    },
+    {
+      title: '操作', key: 'ops', valueType: 'option', fixed: 'right', width: 80,
+      render: (_, r) => [<Button key="d" type="link" size="small" onClick={() => setDetail(r)}>详情</Button>],
+    },
+  ];
+
+  return (
+    <Space direction="vertical" size={12} style={{ width: '100%' }}>
+      <Row gutter={12}>
+        <Col span={5}>
+          <Card size="small">
+            <Statistic title="请求数" value={summary?.total ?? 0} />
+          </Card>
+        </Col>
+        <Col span={5}>
+          <Card size="small">
+            <Statistic
+              title="错误率"
+              value={summary ? (summary.error_rate * 100).toFixed(2) : 0}
+              suffix="%"
+              valueStyle={{ color: (summary?.error_rate ?? 0) > 0.05 ? '#dc2626' : undefined }}
+            />
+          </Card>
+        </Col>
+        <Col span={5}>
+          <Card size="small">
+            <Statistic title="P95 耗时" value={summary?.p95_ms ? Math.round(summary.p95_ms) : 0} suffix="ms" />
+          </Card>
+        </Col>
+        <Col span={5}>
+          <Card size="small">
+            <Statistic title="活跃用户" value={summary?.users ?? 0} />
+          </Card>
+        </Col>
+        <Col span={4}>
+          <Card size="small">
+            <Statistic title="表内行数" value={retention?.rows ?? 0} />
+            <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+              保留 {retention?.keep_days ?? 30} 天
+            </Typography.Text>
+          </Card>
+        </Col>
+      </Row>
+
+      <ProTable<AccessLog>
+        headerTitle="全局日志"
+        rowKey="id"
+        actionRef={actionRef}
+        columns={columns}
+        search={{ labelWidth: 80 }}
+        scroll={{ x: 'max-content' }}
+        pagination={antdPagination(pageSize)}
+        params={{ hours, onlyError }}
+        toolBarRender={() => [
+          <Segmented
+            key="win"
+            value={hours}
+            options={WINDOWS.map(w => ({ label: w.label, value: w.value }))}
+            onChange={v => setHours(Number(v))}
+          />,
+          <Space key="err" size={6}>
+            <Switch size="small" checked={onlyError} onChange={setOnlyError} />
+            <span style={{ fontSize: 12 }}>只看异常</span>
+          </Space>,
+          <Space key="auto" size={6}>
+            <Switch size="small" checked={autoRefresh} onChange={setAutoRefresh} />
+            <span style={{ fontSize: 12 }}>5 秒自动刷新</span>
+          </Space>,
+          <Button key="reload" icon={<ReloadOutlined />} onClick={() => { actionRef.current?.reload(); void loadSummary(); }}>
+            刷新
+          </Button>,
+        ]}
+        request={async (params) => {
+          try {
+            const to = dayjs();
+            const from = to.subtract(hours, 'hour');
+            const res = await api.listAccessLogs({
+              from: from.format('YYYY-MM-DD HH:mm:ss'),
+              to: to.format('YYYY-MM-DD HH:mm:ss'),
+              page: params.current,
+              size: params.pageSize,
+              username: (params.username as string) || undefined,
+              method: (params.method as string) || undefined,
+              path: (params.path as string) || undefined,
+              only_error: onlyError || undefined,
+              status_class: (params.status_class as string) || undefined,
+            });
+            return { data: res.records || [], total: res.total || 0, success: true };
+          } catch (e: any) {
+            if (!isHandledError(e)) message.error(e?.message || '加载失败');
+            return { data: [], total: 0, success: false };
+          }
+        }}
+      />
+
+      <Drawer open={!!detail} onClose={() => setDetail(null)} width={720} title="请求详情">
+        {detail && (
+          <Space direction="vertical" size={12} style={{ width: '100%' }}>
+            <Descriptions column={1} size="small" bordered>
+              <Descriptions.Item label="时间">{dayjs(detail.ts).format('YYYY-MM-DD HH:mm:ss.SSS')}</Descriptions.Item>
+              <Descriptions.Item label="用户">
+                {detail.username || '(匿名)'}{detail.user_id ? `（user_id=${detail.user_id}）` : ''}
+              </Descriptions.Item>
+              <Descriptions.Item label="请求">
+                <Tag>{detail.method}</Tag>
+                <span style={{ fontFamily: 'ui-monospace, Menlo, monospace' }}>{detail.path}</span>
+              </Descriptions.Item>
+              <Descriptions.Item label="查询串">{detail.query || '(无)'}</Descriptions.Item>
+              <Descriptions.Item label="状态码">
+                <Tag color={statusColor(detail.status)}>{detail.status}</Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label="耗时">{fmtLatency(detail.latency_ms)}</Descriptions.Item>
+              <Descriptions.Item label="来源 IP">{detail.ip || '-'}</Descriptions.Item>
+              <Descriptions.Item label="转发">
+                {detail.hit_prefix ? `${detail.hit_prefix} → ${detail.upstream}` : '未命中任何路由'}
+              </Descriptions.Item>
+              <Descriptions.Item label="响应大小">{detail.bytes} B</Descriptions.Item>
+              <Descriptions.Item label="Trace ID">
+                <Typography.Text copyable style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12 }}>
+                  {detail.trace_id}
+                </Typography.Text>
+              </Descriptions.Item>
+              <Descriptions.Item label="User-Agent">
+                <span style={{ fontSize: 12 }}>{detail.user_agent || '-'}</span>
+              </Descriptions.Item>
+            </Descriptions>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              审计表不记录请求体（里面有口令和 token）。要看「改了什么」，请去对应服务的业务审计。
+            </Typography.Text>
+          </Space>
+        )}
+      </Drawer>
+    </Space>
+  );
+}

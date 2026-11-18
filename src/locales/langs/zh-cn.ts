@@ -105,6 +105,7 @@ const zhCN = {
     infra: '基础设施',
     infra_git: '代码仓库',
     infra_audit: '操作审计',
+    infra_request_logs: '全局日志',
     infra_registry: '镜像仓库',
     infra_vendor: '云服务商',
     infra_k8s: '集群管理',

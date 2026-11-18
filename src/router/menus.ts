@@ -104,6 +104,7 @@ export const staticMenus: MenuNode[] = [
     children: [
       { key: 'publish_config_git', label: 'route.publish_config_git', icon: 'mdi:git', path: '/infra/git' },
       { key: 'infra_audit', label: 'route.infra_audit', icon: 'mdi:shield-search', path: '/infra/audit' },
+      { key: 'infra_request_logs', label: 'route.infra_request_logs', icon: 'mdi:format-list-bulleted', path: '/infra/logs' },
       { key: 'publish_config_registry', label: 'route.publish_config_registry', icon: 'carbon:container-registry', path: '/infra/registry' },
       { key: 'publish_config_vendor', label: 'route.publish_config_vendor', icon: 'ic:baseline-cloud-sync', path: '/infra/vendor' },
       { key: 'publish_container_k8s', label: 'route.publish_container_k8s', icon: 'mdi:kubernetes', path: '/infra/k8s' },
