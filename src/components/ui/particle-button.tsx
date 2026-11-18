@@ -119,16 +119,19 @@ export function rippleFrom(btn: HTMLElement, ev?: MouseEvent) {
 
   const x = ev ? ev.clientX : rect.left + rect.width / 2;
   const y = ev ? ev.clientY : rect.top + rect.height / 2;
-  // 半径不取「盖到最远的角」：那样圆在 100ms 内就铺满整个按钮，
-  // 视觉上只是「按钮闪了一下颜色」，看不出是波纹。取按钮高度量级，
-  // 让圆的边缘在按钮内部走一段，波纹的形状才看得出来。
-  const r = Math.max(rect.height * 0.9, 36);
+  // 半径盖到最远的角：波纹最终要铺满整个按钮（Material 的行为）。
+  // 单靠「填充圆」铺满时看着只是闪一下颜色，所以再加一圈更亮的**波前圆环**：
+  // 圆环走在前面，铺满的瞬间同时消失，这样即使填满也看得出是「波纹扩散过来」。
+  const r = Math.hypot(
+    Math.max(x - rect.left, rect.right - x),
+    Math.max(y - rect.top, rect.bottom - y),
+  );
 
   const isPrimary = btn.classList.contains('ant-btn-primary') || btn.classList.contains('ant-btn-color-primary');
   // 主色按钮用白色波纹，浅色/描边按钮用主色波纹——两边都要比底色明显
   const rgb = isPrimary ? '255, 255, 255' : accentRgb();
-  const alpha = isPrimary ? 0.40 : 0.34;
 
+  // 记录按钮原始样式，动画结束后还原（overflow/z-index 只是临时借用）
   const prev = {
     position: btn.style.position,
     overflow: btn.style.overflow,
@@ -147,33 +150,52 @@ export function rippleFrom(btn: HTMLElement, ev?: MouseEvent) {
     child.style.zIndex = '1';
   });
 
-  const wave = document.createElement('span');
-  wave.setAttribute('aria-hidden', 'true');
-  wave.className = 'zb-ripple';
-  wave.style.cssText = [
-    'position:absolute',
-    `left:${x - rect.left - r}px`,
-    `top:${y - rect.top - r}px`,
-    `width:${r * 2}px`,
-    `height:${r * 2}px`,
-    'border-radius:50%',
-    'pointer-events:none',
-    'z-index:0',
-    `background:rgba(${rgb},${alpha})`,
-    'transform:scale(0)',
-  ].join(';');
-  btn.appendChild(wave);
+  const makeLayer = (className: string, background: string, border: string) => {
+    const el = document.createElement('span');
+    el.setAttribute('aria-hidden', 'true');
+    el.className = className;
+    el.style.cssText = [
+      'position:absolute',
+      `left:${x - rect.left - r}px`,
+      `top:${y - rect.top - r}px`,
+      `width:${r * 2}px`,
+      `height:${r * 2}px`,
+      'border-radius:50%',
+      'pointer-events:none',
+      'z-index:0',
+      background ? `background:${background}` : '',
+      border ? `border:${border}` : '',
+      'transform:scale(0)',
+      'box-sizing:border-box',
+    ].filter(Boolean).join(';');
+    btn.appendChild(el);
+    return el;
+  };
 
-  const anim = wave.animate(
+  const fill = makeLayer('zb-ripple zb-ripple__fill', `rgba(${rgb},${isPrimary ? 0.34 : 0.26})`, '');
+  const ring = makeLayer('zb-ripple zb-ripple__ring', '', `2px solid rgba(${rgb},${isPrimary ? 0.75 : 0.6})`);
+
+  const easing = 'cubic-bezier(0.3, 0.55, 0.35, 1)';
+  const fillAnim = fill.animate(
     [
       { transform: 'scale(0)', opacity: 1 },
-      { transform: 'scale(0.85)', opacity: 0.9, offset: 0.55 },
+      { transform: 'scale(1)', opacity: 0.85, offset: 0.8 },
       { transform: 'scale(1)', opacity: 0 },
     ],
-    { duration: 600, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'forwards' },
+    { duration: 600, easing, fill: 'forwards' },
   );
-  anim.onfinish = () => {
-    wave.remove();
+  const ringAnim = ring.animate(
+    [
+      { transform: 'scale(0)', opacity: 1 },
+      { transform: 'scale(1)', opacity: 0.9 },
+      { transform: 'scale(1)', opacity: 0 },
+    ],
+    { duration: 560, easing, fill: 'forwards' },
+  );
+
+  const waves = [fill, ring];
+  fillAnim.onfinish = () => {
+    waves.forEach((el) => el.remove());
     lifted.forEach(({ el, position, zIndex }) => {
       el.style.position = position;
       el.style.zIndex = zIndex;
@@ -181,6 +203,10 @@ export function rippleFrom(btn: HTMLElement, ev?: MouseEvent) {
     btn.style.position = prev.position;
     btn.style.overflow = prev.overflow;
     btn.style.zIndex = prev.zIndex;
+  };
+  ringAnim.onfinish = () => {
+    // 圆环先结束，只清它自己，填充继续收尾
+    ring.remove();
   };
 }
 
