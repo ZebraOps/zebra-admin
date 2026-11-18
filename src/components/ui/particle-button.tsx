@@ -194,7 +194,13 @@ export function rippleFrom(btn: HTMLElement, ev?: MouseEvent) {
   );
 
   const waves = [fill, ring];
-  fillAnim.onfinish = () => {
+  // 还原按钮样式。抽成函数是因为要挂两个出口：
+  // onfinish 正常结束，以及兜底定时器（后台标签页会冻结动画，onfinish 可能永远不触发，
+  // 那样按钮会一直带着 overflow:hidden，把下拉箭头之类的子元素裁掉）
+  let restored = false;
+  const restore = () => {
+    if (restored) return;
+    restored = true;
     waves.forEach((el) => el.remove());
     lifted.forEach(({ el, position, zIndex }) => {
       el.style.position = position;
@@ -204,6 +210,9 @@ export function rippleFrom(btn: HTMLElement, ev?: MouseEvent) {
     btn.style.overflow = prev.overflow;
     btn.style.zIndex = prev.zIndex;
   };
+
+  fillAnim.onfinish = restore;
+  window.setTimeout(restore, 1200);
   ringAnim.onfinish = () => {
     // 圆环先结束，只清它自己，填充继续收尾
     ring.remove();
