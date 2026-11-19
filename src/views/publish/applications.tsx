@@ -324,11 +324,16 @@ export default function PublishApplications() {
         <ProForm.Group>
           <ProFormSelect
             name="health_check_type" label="健康检查类型" placeholder="请选择健康检查类型" width="md"
-            options={[{ label: 'HTTP', value: 'http' }, { label: 'TCP', value: 'tcp' }, { label: '自定义', value: 'custom' }]}
-            tooltip="部署完成后按此方式探测，探测失败会判为发布失败"
+            options={[
+              { label: 'HTTP', value: 'http' },
+              { label: '容器内命令（exec）', value: 'exec' },
+              { label: 'TCP', value: 'tcp' },
+              { label: '自定义', value: 'custom' }
+            ]}
+            tooltip="部署完成后按此方式探测，探测失败会判为发布失败；exec 适合只开 gRPC / 只监听内网端口的服务"
           />
-          <ProFormText name="health_check_url" label="健康检查URL" placeholder="/health" width="md"
-            tooltip="仅 HTTP 类型需要；建议返回 200 且不带鉴权" />
+          <ProFormText name="health_check_url" label="健康检查URL / 命令" placeholder="/health" width="md"
+            tooltip="HTTP 类型填路径（如 /health）；exec 类型填容器内命令（如 nc -z 127.0.0.1 8080），退出码 0 才算健康" />
         </ProForm.Group>
         {/* 判定条件：默认只认 2xx，但「503 = 还没就绪」「200 但 body 要有 ok」这类约定很常见 */}
         <ProForm.Group>
