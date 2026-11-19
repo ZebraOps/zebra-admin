@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Drawer, Table, Tag, Space, Select, Button, Empty, message, Typography, Alert, Modal, InputNumber, Form, Descriptions } from 'antd';
+import { Drawer, Table, Tag, Space, Select, Button, Empty, message, Typography, Alert, Modal, InputNumber, Form, Descriptions, Row, Col } from 'antd';
 import { ReloadOutlined, SlidersOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/publish/k8s-cluster';
 import type { K8sCluster, HPAItem } from '@/service/api/publish/k8s-cluster';
@@ -184,6 +184,7 @@ export default function HpaDrawer({
         open={Boolean(editRow)}
         title={editRow ? `调整自动伸缩 · ${editRow.namespace}/${editRow.name}` : ''}
         onCancel={() => setEditRow(null)}
+        width={720}
         destroyOnClose
         footer={[
           <Button key="cancel" onClick={() => setEditRow(null)}>取消</Button>,
@@ -195,8 +196,8 @@ export default function HpaDrawer({
           type="info"
           showIcon
           style={{ marginBottom: 12 }}
-          message="只改副本区间和 CPU 阈值"
-          description="指标类型（CPU / 内存 / 自定义）不在这里换；改完 HPA 立即生效，正在跑的副本不会被重启。"
+          message="只改副本区间、阈值与伸缩窗口"
+          description="指标类型（CPU → 自定义指标）不在这里换；改完 HPA 立即生效，正在跑的副本不会被重启。"
         />
         {editRow && (
           <Descriptions size="small" column={3} style={{ marginBottom: 12 }}
@@ -208,10 +209,16 @@ export default function HpaDrawer({
           />
         )}
         <Form form={form} layout="vertical">
-          <Space size={16} align="start">
+          {/* 用 Row/Col 而不是 Space：5 个字段横排会超出弹窗宽度，
+              被裁掉的是最右边那个输入框（内存阈值）的右半边，看起来像控件坏了。
+              三列网格在任意弹窗宽度下都不会溢出。 */}
+          <Row gutter={[16, 0]}>
+            <Col span={8}>
             <Form.Item name="min" label="最小副本" rules={[{ required: true, message: '填最小副本' }]}>
-              <InputNumber min={0} max={500} precision={0} style={{ width: 140 }} />
+              <InputNumber min={0} max={500} precision={0} style={{ width: '100%' }} />
             </Form.Item>
+            </Col>
+            <Col span={8}>
             <Form.Item
               name="max"
               label="最大副本"
@@ -227,20 +234,27 @@ export default function HpaDrawer({
                 }),
               ]}
             >
-              <InputNumber min={1} max={500} precision={0} style={{ width: 140 }} />
+              <InputNumber min={1} max={500} precision={0} style={{ width: '100%' }} />
             </Form.Item>
+            </Col>
+            <Col span={8}>
             <Form.Item name="cpu" label="CPU 阈值(%)" rules={[{ required: true, message: '填 CPU 阈值' }]}>
-              <InputNumber min={1} max={100} precision={0} style={{ width: 140 }} />
+              <InputNumber min={1} max={100} precision={0} style={{ width: '100%' }} />
             </Form.Item>
+            </Col>
+            <Col span={8}>
             <Form.Item name="memory" label="内存阈值(%)"
               tooltip="留空 = 不配内存指标。同时配 CPU 与内存时，k8s 取两者中更激进的那个。">
-              <InputNumber min={1} max={100} precision={0} style={{ width: 140 }} placeholder="未配置" />
+              <InputNumber min={1} max={100} precision={0} style={{ width: '100%' }} placeholder="未配置" />
             </Form.Item>
+            </Col>
+            <Col span={8}>
             <Form.Item name="scaleDown" label="缩容稳定窗口(秒)"
               tooltip="流量下来后等多久才缩容。默认 300 秒；抖动大的服务调大能避免反复伸缩。">
-              <InputNumber min={0} max={3600} precision={0} style={{ width: 140 }} placeholder="不改" />
+              <InputNumber min={0} max={3600} precision={0} style={{ width: '100%' }} placeholder="不改" />
             </Form.Item>
-          </Space>
+            </Col>
+          </Row>
         </Form>
         {dryResult && (
           <Alert
