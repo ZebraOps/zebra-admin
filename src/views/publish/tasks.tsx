@@ -9,7 +9,7 @@ import { isHandledError } from '@/service/request';
 import type { ProFormInstance } from '@ant-design/pro-components';
 import {
   RollbackOutlined, StopOutlined, PlusOutlined, ApartmentOutlined, SwapOutlined, ReloadOutlined, InfoCircleOutlined, ProfileOutlined,
-  RedoOutlined, FileTextOutlined,
+  RedoOutlined, FileTextOutlined, CheckOutlined, CloseOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
@@ -36,6 +36,8 @@ const STATUS_CONFIG: Record<string, { color: string; label: string }> = {
   SUCCESS:   { color: 'success',    label: '成功'   },
   FAILED:    { color: 'error',      label: '失败'   },
   CANCELLED: { color: 'default',    label: '已取消' },
+  // 生产发布等人批准：不是「等待中」，别让用户以为它在排队跑
+  PENDING_APPROVAL: { color: 'gold', label: '待审批' },
 };
 
 const STATUS_OPTIONS = Object.entries(STATUS_CONFIG).map(([value, cfg]) => ({ value, label: cfg.label }));
@@ -171,6 +173,7 @@ export default function PublishTasks() {
   const [logLoading, setLogLoading] = useState(false);
   const [logError, setLogError] = useState('');
   const [redeploying, setRedeploying] = useState<number | null>(null);
+  const [approving, setApproving] = useState<number | null>(null);
 
   // 「应用 × 环境」解析出来的发布参数（Jenkins 任务/模板/镜像都由它来，不再手填）
   const [preflight, setPreflight] = useState<api.DeployPreflight | null>(null);
@@ -380,6 +383,33 @@ export default function PublishTasks() {
       setLogError(e?.message || '取构建日志失败');
     } finally {
       setLogLoading(false);
+    }
+  };
+
+  // 生产审批：批准/拒绝。后端会再校验一次「不能批自己」，这里不做假拦截
+  const handleApprove = async (row: DeployTask) => {
+    setApproving(row.id);
+    try {
+      await api.approveTask(row.id);
+      message.success(`已批准 #${row.id}，进入构建队列`);
+      await reloadTasks();
+    } catch (e: any) {
+      if (!isHandledError(e)) message.error(e?.message || '批准失败');
+    } finally {
+      setApproving(null);
+    }
+  };
+
+  const handleReject = async (row: DeployTask) => {
+    setApproving(row.id);
+    try {
+      await api.rejectTask(row.id, '审批人拒绝');
+      message.success(`已拒绝 #${row.id}`);
+      await reloadTasks();
+    } catch (e: any) {
+      if (!isHandledError(e)) message.error(e?.message || '拒绝失败');
+    } finally {
+      setApproving(null);
     }
   };
 
@@ -607,6 +637,28 @@ export default function PublishTasks() {
             重新发布
           </Button>
         </Popconfirm>,
+        // 待审批：批准/拒绝直接放在行内（审批人不需要再点进详情）
+        String(row.status ?? '').toUpperCase() === 'PENDING_APPROVAL' ? (
+          <>
+            <Popconfirm
+              key="approve"
+              title="批准这次生产发布？"
+              description="批准后立即进入构建队列；发起人不能审批自己。"
+              okText="批准" cancelText="取消"
+              onConfirm={() => handleApprove(row)}
+            >
+              <Button type="link" size="small" icon={<CheckOutlined />} loading={approving === row.id}>批准</Button>
+            </Popconfirm>
+            <Popconfirm
+              key="reject"
+              title="拒绝这次生产发布？"
+              okText="拒绝" cancelText="再想想"
+              onConfirm={() => handleReject(row)}
+            >
+              <Button type="link" size="small" danger icon={<CloseOutlined />} loading={approving === row.id}>拒绝</Button>
+            </Popconfirm>
+          </>
+        ) : null,
         // 进行中的任务才给「取消」：卡住时唯一的出路
         ACTIVE_STATUSES.has(String(row.status ?? '').toUpperCase()) ? (
           <Popconfirm

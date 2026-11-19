@@ -254,3 +254,31 @@ export const fetchReleaseDiff = (id: number) =>
   http.get<{ task_id: number; changes: ReleaseDiffRow[]; count: number }>(
     `/cicd/api/deploys/${id}/diff`
   );
+
+/** 生产发布审批：待审批列表 / 批准 / 拒绝 */
+export interface DeployApproval {
+  id: number;
+  task_id: number;
+  requested_by: string;
+  requested_at: string;
+  expires_at: string;
+  decided_by?: string;
+  decided_at?: string | null;
+  decision: 'pending' | 'approved' | 'rejected' | 'expired' | string;
+  reason?: string;
+}
+
+export const fetchApprovals = (status?: string) =>
+  http.get<{ approvals: DeployApproval[]; count: number }>(
+    '/cicd/api/approvals',
+    status ? { status } : undefined
+  );
+
+export const fetchTaskApproval = (id: number) =>
+  http.get<DeployApproval | null>(`/cicd/api/deploys/${id}/approval`);
+
+export const approveTask = (id: number) =>
+  http.post<{ task_id: number; approved: boolean }>(`/cicd/api/deploys/${id}/approve`, {});
+
+export const rejectTask = (id: number, reason: string) =>
+  http.post<{ task_id: number; approved: boolean }>(`/cicd/api/deploys/${id}/reject`, { reason });
