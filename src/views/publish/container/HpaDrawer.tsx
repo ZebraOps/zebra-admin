@@ -244,8 +244,8 @@ export default function HpaDrawer({
             </Col>
             <Col span={8}>
             <Form.Item name="memory" label="内存阈值(%)"
-              tooltip="留空 = 不配内存指标。同时配 CPU 与内存时，k8s 取两者中更激进的那个。">
-              <InputNumber min={1} max={100} precision={0} style={{ width: '100%' }} placeholder="未配置" />
+              tooltip="留空 = 不改；填 0 = 删除内存指标。同时配 CPU 与内存时，k8s 取两者中更激进的那个。">
+              <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} placeholder="不改" />
             </Form.Item>
             </Col>
             <Col span={8}>

@@ -336,7 +336,9 @@ function PodsPanel({
         )}
       </Space>
       <Table
-        rowKey="name"
+        // 行键带命名空间：在「全部命名空间」视图里，两个 ns 下同名的 Pod 会撞 key，
+        // 勾选状态会串（勾了 A 的 nginx，B 的 nginx 也变勾选）
+        rowKey={(r: WorkloadPod) => `${r.namespace}/${r.name}`}
         size="small"
         loading={loading}
         columns={columns}
@@ -412,7 +414,9 @@ function PodsPanel({
         onOk={async () => {
           setBulkRunning(true);
           try {
-            const r = await api.batchDeletePods(cluster!.id, namespace === NS_ALL ? 'default' : namespace, selected);
+            // 每个 Pod 自带命名空间（ns/name），跨命名空间视图下不能默认成 default：
+            // 之前那样会删掉 default 里的同名 Pod，别的 ns 里的那个还在
+            const r = await api.batchDeletePods(cluster!.id, namespace === NS_ALL ? '' : namespace, selected);
             if (r?.failed) message.warning(`完成：成功 ${r.ok} 个，失败 ${r.failed} 个`);
             else message.success(`已删除 ${r?.ok ?? selected.length} 个 Pod`);
             setBulkOpen(false);
@@ -426,7 +430,7 @@ function PodsPanel({
         }}
       >
         <p style={{ fontSize: 13 }}>
-          将删除 <b>{selected.length}</b> 个 Pod，控制器会各自重建。当前命名空间：<b>{namespace === NS_ALL ? 'default（跨命名空间视图下批量删除只作用 default）' : namespace}</b>
+          将删除 <b>{selected.length}</b> 个 Pod，控制器会各自重建。范围：<b>{namespace === NS_ALL ? '各 Pod 自己所在的命名空间（列表里可看到）' : namespace}</b>
         </p>
         <p style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>请输入 DELETE 以确认：</p>
         <Input autoFocus value={bulkInput} onChange={(e) => setBulkInput(e.target.value)} placeholder="DELETE" />
