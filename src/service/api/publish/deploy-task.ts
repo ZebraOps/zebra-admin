@@ -239,3 +239,18 @@ export const cancelDeployBatch = (batchId: string) =>
 
 export const cancelDeployTask = (id: number) =>
   http.post<{ task_id: number; status: string }>(`/cicd/api/deploys/${id}/cancel`, {});
+
+/** 内容级差异：本次发布的渲染快照 vs 上一次成功发布（apply 之前就存下来了） */
+export interface ReleaseDiffRow {
+  kind: string;
+  namespace: string;
+  name: string;
+  action: 'created' | 'updated' | 'removed' | string;
+  before?: string;
+  after?: string;
+}
+
+export const fetchReleaseDiff = (id: number) =>
+  http.get<{ task_id: number; changes: ReleaseDiffRow[]; count: number }>(
+    `/cicd/api/deploys/${id}/diff`
+  );

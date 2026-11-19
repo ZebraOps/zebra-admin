@@ -14,6 +14,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import PreflightCard from '@/components/PreflightCard';
+import CodeDiff from '@/components/CodeDiff';
 import CountdownButton from '@/components/CountdownButton';
 import * as api from '@/service/api/publish/deploy-task';
 import type { DeployTask, DeployTaskEvent, CreateDeployTaskRequest } from '@/service/api/publish/deploy-task';
@@ -155,6 +156,11 @@ export default function PublishTasks() {
 
   // 详情抽屉
   const [detail, setDetail] = useState<DeployTask | null>(null);
+  // 内容级差异（发布前快照）：和下方「本次改动的资源」是两回事 —
+  // 那是 apply 后从集群读回来的实际变化，这是「本来要部署什么」
+  const [releaseDiff, setReleaseDiff] = useState<api.ReleaseDiffRow[]>([]);
+  const [releaseDiffMsg, setReleaseDiffMsg] = useState('');
+  const [diffRow, setDiffRow] = useState<api.ReleaseDiffRow | null>(null);
   const [events, setEvents] = useState<DeployTaskEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(false);
 
@@ -338,6 +344,14 @@ export default function PublishTasks() {
       .fetchDeployVersions(row.id)
       .then((items) => setVersions(items ?? []))
       .catch(() => setVersions([]));
+    // 内容差异单独拉：取不到（快照上线前的旧任务）不该把整个详情判成失败
+    setReleaseDiff([]);
+    setReleaseDiffMsg('');
+    void api
+      .fetchReleaseDiff(row.id)
+      .then((r) => setReleaseDiff(r?.changes ?? []))
+      .catch((e: any) => setReleaseDiffMsg(e?.message || '取不到发布快照（快照上线前的旧任务没有）'));
+
     setEvents([]);
     setEventsLoading(true);
     try {
@@ -817,6 +831,36 @@ export default function PublishTasks() {
                 scroll={{ x: 'max-content' }}/>
             )}
 
+            <Typography.Title level={5} style={{ marginTop: 24 }}>配置内容差异（发布前快照）</Typography.Title>
+            {releaseDiff.length === 0 ? (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={releaseDiffMsg || '与上一次成功发布相比没有配置变化'} />
+            ) : (
+              <Table<api.ReleaseDiffRow>
+                size="small" pagination={false}
+                rowKey={(r: api.ReleaseDiffRow) => `${r.kind}/${r.namespace}/${r.name}`}
+                dataSource={releaseDiff}
+                columns={[
+                  { title: '类型', dataIndex: 'kind', width: 110 },
+                  { title: '资源', width: 200, render: (_: unknown, r: api.ReleaseDiffRow) => `${r.namespace ? r.namespace + '/' : ''}${r.name}` },
+                  {
+                    title: '变化', dataIndex: 'action', width: 90,
+                    render: (v: string) => {
+                      const m: Record<string, [string, string]> = { created: ['green', '新增'], updated: ['blue', '修改'], removed: ['red', '删除'] };
+                      const [color, label] = m[v] ?? ['default', v];
+                      return <Tag color={color}>{label}</Tag>;
+                    },
+                  },
+                  {
+                    title: '内容', width: 110,
+                    render: (_: unknown, r: api.ReleaseDiffRow) => (
+                      <Button type="link" size="small" onClick={() => setDiffRow(r)}>查看差异</Button>
+                    ),
+                  },
+                ]}
+                scroll={{ x: 'max-content' }}/>
+            )}
+
             <Typography.Title level={5} style={{ marginTop: 24 }}>本次改动的资源</Typography.Title>
             {(() => {
               let rows: ChangeRow[] = [];
@@ -1096,6 +1140,27 @@ export default function PublishTasks() {
               {logText || '（空日志）'}
             </pre>
           </>
+        )}
+      </Modal>
+
+      {/* 内容差异：左右并排看渲染前后的 YAML，方向固定「左旧右新」 */}
+      <Modal
+        open={!!diffRow}
+        title={diffRow ? `${diffRow.kind} ${diffRow.namespace}/${diffRow.name} 的配置差异` : ''}
+        width={1100}
+        footer={null}
+        onCancel={() => setDiffRow(null)}
+        destroyOnClose
+      >
+        {diffRow && (
+          <CodeDiff
+            oldValue={diffRow.before || ''}
+            newValue={diffRow.after || ''}
+            language="yaml"
+            height={520}
+            oldLabel="上一次成功发布"
+            newLabel="本次发布"
+          />
         )}
       </Modal>
 
