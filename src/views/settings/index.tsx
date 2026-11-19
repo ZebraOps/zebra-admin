@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert, Button, Card, Empty, Form, Input, InputNumber, Popconfirm, Space, Spin, Switch, Table, Tag, Typography, message,
 } from 'antd';
-import { HistoryOutlined, ReloadOutlined, SaveOutlined, SettingOutlined } from '@ant-design/icons';
+import { HistoryOutlined, ReloadOutlined, SaveOutlined, SendOutlined, SettingOutlined } from '@ant-design/icons';
 import {
   getRagHealth, getSettingAudit, getSettings, resetSetting, saveSettings,
   type ServiceHealth, type SettingAudit, type SettingItem, type SettingsPayload,
 } from '@/service/api/settings';
+import { testNotify } from '@/service/api/publish/deploy-task';
 
 /**
  * 平台设置：改配置不用再动文件 + 重启。
@@ -20,6 +21,7 @@ import {
 export default function PlatformSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
+  const [testingNotify, setTestingNotify] = useState(false);
   const [data, setData] = useState<SettingsPayload | null>(null);
   const [draft, setDraft] = useState<Record<string, string | null>>({});
   const [audit, setAudit] = useState<SettingAudit[] | null>(null);
@@ -104,6 +106,19 @@ export default function PlatformSettings() {
       setAudit((r as { items: SettingAudit[] }).items || []);
     } catch {
       setAudit([]);
+    }
+  };
+
+  const doTestNotify = async () => {
+    setTestingNotify(true);
+    try {
+      await testNotify();
+      message.success('测试消息已发出，去飞书群看看');
+    } catch (e: any) {
+      // 失败原因原样展示：签名错、关键词不匹配、机器人被移除都靠这句话定位
+      message.error(e?.message || '发送失败');
+    } finally {
+      setTestingNotify(false);
     }
   };
 
@@ -239,6 +254,16 @@ export default function PlatformSettings() {
           extra={
             <Space>
               <Button size="small" onClick={() => void openAudit(g.items[0]?.key)}>本组变更</Button>
+              {g.name === '通知' ? (
+                <Button
+                  size="small"
+                  icon={<SendOutlined />}
+                  loading={testingNotify}
+                  onClick={() => void doTestNotify()}
+                >
+                  发送测试消息
+                </Button>
+              ) : null}
               <Button
                 type="primary"
                 size="small"

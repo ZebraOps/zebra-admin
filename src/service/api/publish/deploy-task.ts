@@ -282,3 +282,7 @@ export const approveTask = (id: number) =>
 
 export const rejectTask = (id: number, reason: string) =>
   http.post<{ task_id: number; approved: boolean }>(`/cicd/api/deploys/${id}/reject`, { reason });
+
+/** 测试通知：按当前配置真发一条到飞书群，失败原因原样返回 */
+export const testNotify = () =>
+  http.post<{ sent: boolean }>('/cicd/api/notify/test', {});
