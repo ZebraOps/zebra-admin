@@ -69,6 +69,7 @@ const zhCN = {
     '404': '页面不存在',
     '500': '服务器错误',
     'iframe-page': '外链页面',
+    alert: '告警中心',
     home: '首页',
     agent: '智能运维',
     agent_console: '事件中心',

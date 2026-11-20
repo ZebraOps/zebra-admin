@@ -46,6 +46,12 @@ export default defineConfig(({ mode }) => {
           target: env.VITE_BASE_URL,
           changeOrigin: true
         },
+        // 告警（ZebraAlert）—— 走网关 /alert。和 /rag 同样的坑：
+        // 不配这条，dev 下 /alert/* 会被 SPA 回退成 index.html，前端报 JSON 解析错误。
+        '/alert/': {
+          target: env.VITE_BASE_URL,
+          changeOrigin: true
+        },
         // 小马（平台内置助手）—— 独立进程 4126
         '/assistant': {
           target: 'http://127.0.0.1:4126',

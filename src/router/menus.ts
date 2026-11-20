@@ -10,6 +10,13 @@ export const staticMenus: MenuNode[] = [
     order: 1
   },
   {
+    key: 'alert',
+    label: 'route.alert',
+    icon: 'mdi:bell-alert-outline',
+    path: '/alerts',
+    order: 2
+  },
+  {
     key: 'org',
     label: 'route.org',
     icon: 'mdi:account-group-outline',

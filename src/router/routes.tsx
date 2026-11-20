@@ -8,6 +8,7 @@ import { AuthGuard, RouteOutlet } from './guard';
 // Lazy-loaded views
 const LoginPage = lazy(() => import('@/views/login'));
 const HomePage = lazy(() => import('@/views/home'));
+const AlertCenter = lazy(() => import('@/views/alert'));
 const Page403 = lazy(() => import('@/views/error/403'));
 const Page404 = lazy(() => import('@/views/error/404'));
 const Page500 = lazy(() => import('@/views/error/500'));
@@ -82,6 +83,8 @@ const routeConfig: RouteObject[] = [
     element: <AuthGuard><BaseLayout /></AuthGuard>,
     children: [
       { path: '/home', element: <RouteOutlet><HomePage /></RouteOutlet> },
+      // 告警中心（ZebraAlert）
+      { path: '/alerts', element: <RouteOutlet><AlertCenter /></RouteOutlet> },
       // Org
       { path: '/org/dept', element: <RouteOutlet><OrgDept /></RouteOutlet> },
       { path: '/org/job', element: <RouteOutlet><OrgJob /></RouteOutlet> },

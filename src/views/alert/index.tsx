@@ -1,0 +1,443 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Badge,
+  Button,
+  Card,
+  Col,
+  Descriptions,
+  Drawer,
+  Empty,
+  Input,
+  Row,
+  Segmented,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Timeline,
+  Tooltip,
+  Typography,
+  message
+} from 'antd';
+import type { ColumnsType } from 'antd/es/table';
+import { BellOutlined, ReloadOutlined } from '@ant-design/icons';
+import dayjs from 'dayjs';
+import * as api from '@/service/api/alert';
+import type { AlertRow, AlertStats } from '@/service/api/alert';
+import { isHandledError } from '@/service/request';
+
+/**
+ * 告警中心。
+ *
+ * 三条取舍（和 ZebraAlert 的设计对齐）：
+ * 1. **默认只看未恢复**。运维打开这个页面 90% 是处理在响的告警，
+ *    历史已恢复的告警放进「已恢复」页签，不参与首屏竞争。
+ * 2. **确认（ack）与静默分开**。确认=「我看到了，在处理」；静默=「这段时间别响」。
+ *    合并成一个动作会让「谁在处理」这条信息丢失。
+ * 3. **详情里必须能看到关联变更**。告警脱离上下文时，人只能猜；
+ *    最近一次同名发布是 FAILED 还是 SUCCESS，决定了第一眼往哪查。
+ */
+
+const SEV_META: Record<string, { label: string; color: string }> = {
+  P0: { label: 'P0', color: 'red' },
+  P1: { label: 'P1', color: 'orange' },
+  P2: { label: 'P2', color: 'blue' }
+};
+
+function sevTag(s: string) {
+  const meta = SEV_META[s] ?? { label: s, color: 'default' };
+  return (
+    <Tag color={meta.color} style={{ marginInlineEnd: 0, fontWeight: 600 }}>
+      {meta.label}
+    </Tag>
+  );
+}
+
+function statusTag(row: AlertRow) {
+  if (row.status === 'resolved') return <Tag>已恢复</Tag>;
+  if (row.silenced_until && dayjs(row.silenced_until).isAfter(dayjs()))
+    return (
+      <Tooltip title={`至 ${dayjs(row.silenced_until).format('MM-DD HH:mm')}`}>
+        <Tag color="default">静默中</Tag>
+      </Tooltip>
+    );
+  if (row.escalated_at)
+    return (
+      <Tooltip title={`升级于 ${dayjs(row.escalated_at).format('MM-DD HH:mm')}`}>
+        <Tag color="volcano">已升级</Tag>
+      </Tooltip>
+    );
+  if (row.ack_at)
+    return (
+      <Tooltip title={`${row.ack_by} 于 ${dayjs(row.ack_at).format('MM-DD HH:mm')} 确认`}>
+        <Tag color="green">已确认</Tag>
+      </Tooltip>
+    );
+  return <Tag color="processing">待确认</Tag>;
+}
+
+function StatBlock({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
+  return (
+    <Card size="small" styles={{ body: { padding: '14px 16px' } }}>
+      <div style={{ fontSize: 12, color: 'var(--zb-muted, #6d6d6d)', marginBottom: 4 }}>{label}</div>
+      <div style={{ fontSize: 26, fontWeight: 600, lineHeight: 1.1 }}>{value}</div>
+      {hint ? <div style={{ fontSize: 12, color: 'var(--zb-muted, #6d6d6d)', marginTop: 4 }}>{hint}</div> : null}
+    </Card>
+  );
+}
+
+export default function AlertCenter() {
+  const [rows, setRows] = useState<AlertRow[]>([]);
+  const [stats, setStats] = useState<AlertStats | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [statusTab, setStatusTab] = useState<'firing' | 'resolved' | 'all'>('firing');
+  const [severity, setSeverity] = useState<string | undefined>();
+  const [keyword, setKeyword] = useState('');
+  const [detail, setDetail] = useState<AlertRow | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [list, st] = await Promise.all([
+        api.listAlerts({
+          status: statusTab === 'all' ? undefined : statusTab,
+          severity: (severity as 'P0' | 'P1' | 'P2') || undefined,
+          limit: 200
+        }),
+        api.getAlertStats()
+      ]);
+      setRows(list.items ?? []);
+      setStats(st);
+    } catch (err) {
+      if (!isHandledError(err)) message.error('加载告警失败');
+    } finally {
+      setLoading(false);
+    }
+  }, [statusTab, severity]);
+
+  useEffect(() => {
+    load();
+    // 30s 自动刷新：告警是新数据才有意义的页面，手动刷新会被忘记
+    const timer = window.setInterval(load, 30_000);
+    return () => window.clearInterval(timer);
+  }, [load]);
+
+  const filtered = useMemo(() => {
+    const kw = keyword.trim().toLowerCase();
+    if (!kw) return rows;
+    return rows.filter(r =>
+      [r.name, r.service, r.environment, r.summary].some(v => (v ?? '').toLowerCase().includes(kw))
+    );
+  }, [rows, keyword]);
+
+  const openDetail = async (row: AlertRow) => {
+    try {
+      const full = await api.getAlert(row.id);
+      setDetail(full);
+    } catch (err) {
+      if (!isHandledError(err)) message.error('加载详情失败');
+    }
+  };
+
+  const doAck = async (row: AlertRow) => {
+    try {
+      await api.ackAlert(row.id, 'admin');
+      message.success('已确认');
+      load();
+    } catch (err) {
+      if (!isHandledError(err)) message.error('确认失败');
+    }
+  };
+
+  const doSilence = async (row: AlertRow) => {
+    try {
+      await api.silenceAlert(row.id, 60, '页面静默 1 小时', 'admin');
+      message.success('已静默 60 分钟');
+      load();
+    } catch (err) {
+      if (!isHandledError(err)) message.error('静默失败');
+    }
+  };
+
+  const columns: ColumnsType<AlertRow> = [
+    { title: '级别', dataIndex: 'severity', width: 76, render: sevTag, filters: false },
+    {
+      title: '服务 / 环境',
+      dataIndex: 'service',
+      width: 190,
+      render: (_, r) => (
+        <Space direction="vertical" size={0}>
+          <Typography.Text strong>{r.service || '-'}</Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {r.environment || '-'}
+          </Typography.Text>
+        </Space>
+      )
+    },
+    {
+      title: '告警',
+      dataIndex: 'name',
+      render: (_, r) => (
+        <Space direction="vertical" size={0}>
+          <Typography.Text>{r.name}</Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }} ellipsis>
+            {r.summary}
+          </Typography.Text>
+        </Space>
+      )
+    },
+    {
+      title: '重复',
+      dataIndex: 'repeat_count',
+      width: 70,
+      align: 'right',
+      render: v => <span style={{ fontVariantNumeric: 'tabular-nums' }}>{v}</span>
+    },
+    {
+      title: '最近发生',
+      dataIndex: 'last_seen_at',
+      width: 150,
+      render: v => <span style={{ fontVariantNumeric: 'tabular-nums' }}>{dayjs(v).format('MM-DD HH:mm:ss')}</span>
+    },
+    { title: '状态', width: 100, render: (_, r) => statusTag(r) },
+    {
+      title: '关联变更',
+      width: 110,
+      render: (_, r) => {
+        const n = r.related_changes?.length ?? 0;
+        if (!n) return <Typography.Text type="secondary">—</Typography.Text>;
+        const failed = r.related_changes.some(c => c.status === 'FAILED');
+        return (
+          <Tooltip title={r.related_changes.map(c => `#${c.task_id} ${c.status} ${c.version}`).join('；')}>
+            <Tag color={failed ? 'red' : 'default'}>{n} 条{failed ? ' · 含失败' : ''}</Tag>
+          </Tooltip>
+        );
+      }
+    },
+    {
+      title: '操作',
+      width: 180,
+      fixed: 'right',
+      render: (_, r) => (
+        <Space size={4}>
+          <Button type="link" size="small" onClick={() => openDetail(r)}>
+            详情
+          </Button>
+          {r.status === 'firing' && !r.ack_at ? (
+            <Button type="link" size="small" onClick={() => doAck(r)}>
+              确认
+            </Button>
+          ) : null}
+          {r.status === 'firing' && !(r.silenced_until && dayjs(r.silenced_until).isAfter(dayjs())) ? (
+            <Button type="link" size="small" onClick={() => doSilence(r)}>
+              静默
+            </Button>
+          ) : null}
+        </Space>
+      )
+    }
+  ];
+
+  return (
+    <Space direction="vertical" size={16} style={{ width: '100%' }}>
+      <Row gutter={12}>
+        <Col xs={12} md={6}>
+          <StatBlock label="未恢复" value={stats?.open ?? '—'} />
+        </Col>
+        <Col xs={12} md={6}>
+          <StatBlock
+            label="未确认"
+            value={stats?.unacked ?? '—'}
+            hint={
+              stats?.open_by_severity?.P0
+                ? `含已升级/静默 · P0 ${stats.open_by_severity.P0} 条`
+                : '含已升级/静默'
+            }
+          />
+        </Col>
+        <Col xs={12} md={6}>
+          <StatBlock label="静默中" value={stats?.silenced ?? '—'} />
+        </Col>
+        <Col xs={12} md={6}>
+          <StatBlock
+            label="24 小时"
+            value={stats?.last_24h?.reduce((s, x) => s + (x.total ?? 0), 0) ?? '—'}
+            hint="含已恢复"
+          />
+        </Col>
+      </Row>
+
+      <Card
+        size="small"
+        title={
+          <Space>
+            <BellOutlined />
+            告警列表
+          </Space>
+        }
+        extra={
+          <Space wrap>
+            <Segmented
+              size="small"
+              value={statusTab}
+              onChange={v => setStatusTab(v as 'firing' | 'resolved' | 'all')}
+              options={[
+                { label: '未恢复', value: 'firing' },
+                { label: '已恢复', value: 'resolved' },
+                { label: '全部', value: 'all' }
+              ]}
+            />
+            <Select
+              size="small"
+              allowClear
+              placeholder="级别"
+              style={{ width: 90 }}
+              value={severity}
+              onChange={setSeverity}
+              options={[
+                { label: 'P0', value: 'P0' },
+                { label: 'P1', value: 'P1' },
+                { label: 'P2', value: 'P2' }
+              ]}
+            />
+            <Input.Search
+              size="small"
+              allowClear
+              placeholder="服务 / 告警名 / 摘要"
+              style={{ width: 220 }}
+              onSearch={setKeyword}
+              onChange={e => !e.target.value && setKeyword('')}
+            />
+            <Button size="small" icon={<ReloadOutlined />} onClick={load} loading={loading}>
+              刷新
+            </Button>
+          </Space>
+        }
+      >
+        <Table<AlertRow>
+          size="small"
+          rowKey="id"
+          loading={loading}
+          columns={columns}
+          dataSource={filtered}
+          scroll={{ x: 1080 }}
+          pagination={{ pageSize: 20, showSizeChanger: false, showTotal: t => `共 ${t} 条` }}
+          locale={{
+            emptyText: (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description="没有告警。没消息就是好消息——但也确认一下告警源是否接通"
+              />
+            )
+          }}
+        />
+      </Card>
+
+      <Drawer
+        open={!!detail}
+        onClose={() => setDetail(null)}
+        width={720}
+        title={
+          detail ? (
+            <Space>
+              {sevTag(detail.severity)}
+              <span>{detail.name}</span>
+              <Badge status={detail.status === 'firing' ? 'error' : 'success'} text={detail.status === 'firing' ? '未恢复' : '已恢复'} />
+            </Space>
+          ) : null
+        }
+      >
+        {detail ? (
+          <Space direction="vertical" size={16} style={{ width: '100%' }}>
+            <Descriptions size="small" column={2} bordered>
+              <Descriptions.Item label="服务">{detail.service || '-'}</Descriptions.Item>
+              <Descriptions.Item label="环境">{detail.environment || '-'}</Descriptions.Item>
+              <Descriptions.Item label="首次">{dayjs(detail.starts_at).format('YYYY-MM-DD HH:mm:ss')}</Descriptions.Item>
+              <Descriptions.Item label="恢复">
+                {detail.ends_at ? dayjs(detail.ends_at).format('YYYY-MM-DD HH:mm:ss') : '—'}
+              </Descriptions.Item>
+              <Descriptions.Item label="重复次数">{detail.repeat_count}</Descriptions.Item>
+              <Descriptions.Item label="确认">
+                {detail.ack_at ? `${detail.ack_by} · ${dayjs(detail.ack_at).format('MM-DD HH:mm')}` : '未确认'}
+              </Descriptions.Item>
+              <Descriptions.Item label="摘要" span={2}>
+                {detail.summary || '-'}
+              </Descriptions.Item>
+              <Descriptions.Item label="描述" span={2}>
+                {detail.description || '-'}
+              </Descriptions.Item>
+            </Descriptions>
+
+            <Card size="small" title="关联变更">
+              {detail.related_changes?.length ? (
+                <Table
+                  size="small"
+                  rowKey="task_id"
+                  pagination={false}
+                  dataSource={detail.related_changes}
+                  columns={[
+                    { title: '任务', dataIndex: 'task_id', width: 80, render: v => `#${v}` },
+                    { title: '部署', dataIndex: 'deployment', ellipsis: true },
+                    { title: '版本', dataIndex: 'version', ellipsis: true },
+                    {
+                      title: '状态',
+                      dataIndex: 'status',
+                      width: 100,
+                      render: v => <Tag color={v === 'FAILED' ? 'red' : 'default'}>{v}</Tag>
+                    },
+                    { title: '环境', dataIndex: 'environment', width: 100 },
+                    { title: '时间', dataIndex: 'at', width: 130, render: v => dayjs(v).format('MM-DD HH:mm') }
+                  ]}
+                />
+              ) : (
+                <Typography.Text type="secondary">窗口内没有同名发布任务</Typography.Text>
+              )}
+            </Card>
+
+            <Card size="small" title="状态时间线">
+              <Timeline
+                items={(detail.events ?? []).map(e => ({
+                  children: (
+                    <span>
+                      <Typography.Text strong>{e.kind}</Typography.Text>
+                      {e.actor ? ` · ${e.actor}` : ''}
+                      <Typography.Text type="secondary" style={{ marginLeft: 8 }}>
+                        {dayjs(e.at).format('MM-DD HH:mm:ss')}
+                      </Typography.Text>
+                    </span>
+                  )
+                }))}
+              />
+            </Card>
+
+            <Card size="small" title="推送记录">
+              {(detail.notifications ?? []).length ? (
+                <Table
+                  size="small"
+                  rowKey={(r, i) => `${r.channel}-${i}`}
+                  pagination={false}
+                  dataSource={detail.notifications}
+                  columns={[
+                    { title: '通道', dataIndex: 'channel', width: 100 },
+                    {
+                      title: '结果',
+                      dataIndex: 'status',
+                      width: 100,
+                      render: v => (
+                        <Tag color={v === 'sent' ? 'green' : v === 'failed' ? 'red' : 'default'}>{v}</Tag>
+                      )
+                    },
+                    { title: '说明', dataIndex: 'error', ellipsis: true },
+                    { title: '时间', dataIndex: 'at', width: 130, render: v => dayjs(v).format('MM-DD HH:mm') }
+                  ]}
+                />
+              ) : (
+                <Typography.Text type="secondary">没有推送记录</Typography.Text>
+              )}
+            </Card>
+          </Space>
+        ) : null}
+      </Drawer>
+    </Space>
+  );
+}

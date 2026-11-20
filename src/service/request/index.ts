@@ -170,6 +170,38 @@ async function request<T = unknown>(config: AxiosRequestConfig): Promise<T> {
   return response.data.data;
 }
 
+/**
+ * 裸 JSON 后端（ZebraAlert 这类 API-first 服务，不做 {code,msg,data} 信封）。
+ *
+ * 必须用独立实例：主实例的响应拦截器会把「没有 code 字段」的响应当失败 reject，
+ * 直接复用 instance 只会得到 undefined 错误（踩过一次，错误信息还是 undefined）。
+ */
+const rawInstance: AxiosInstance = axios.create({ baseURL, timeout: 30000, headers: { 'Content-Type': 'application/json' } });
+rawInstance.interceptors.request.use(config => {
+  const token = localStg.get<string>('token');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+rawInstance.interceptors.response.use(
+  response => response,
+  error => {
+    if (error.response?.status === 401) forceLogout();
+    const d = error.response?.data as { message?: string; detail?: string } | undefined;
+    return Promise.reject({ code: error.response?.status, message: d?.message || d?.detail || error.message });
+  }
+);
+
+async function rawRequest<T = unknown>(config: AxiosRequestConfig): Promise<T> {
+  const response = await rawInstance.request<T>(config);
+  return response.data;
+}
+
+export const httpRaw = {
+  get: <T = unknown>(url: string, params?: Record<string, unknown>) =>
+    rawRequest<T>({ method: 'GET', url, params }),
+  post: <T = unknown>(url: string, data?: unknown) => rawRequest<T>({ method: 'POST', url, data })
+};
+
 export const http = {
   get: <T = unknown>(url: string, params?: Record<string, unknown>) =>
     request<T>({ method: 'GET', url, params }),
