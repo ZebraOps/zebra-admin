@@ -57,8 +57,8 @@ const statusTag = (s?: string) => {
 };
 
 const statusIcon = (s?: string) => {
-  if (s === 'SUCCESS') return <CheckCircleFilled style={{ color: '#10b981', fontSize: 14 }} />;
-  if (s === 'FAILED' || s === 'CANCELLED') return <CloseCircleFilled style={{ color: '#ef4444', fontSize: 14 }} />;
+  if (s === 'SUCCESS') return <CheckCircleFilled style={{ color: 'var(--zb-success)', fontSize: 14 }} />;
+  if (s === 'FAILED' || s === 'CANCELLED') return <CloseCircleFilled style={{ color: 'var(--zb-danger)', fontSize: 14 }} />;
   return <SyncOutlined spin style={{ color: 'var(--zb-accent)', fontSize: 14 }} />;
 };
 
@@ -364,7 +364,7 @@ export default function HomePage() {
                   todayFailed.slice(0, 6).map((t) => (
                     <div key={t.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--zb-border)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <CloseCircleFilled style={{ color: '#ef4444', fontSize: 14 }} />
+                        <CloseCircleFilled style={{ color: 'var(--zb-danger)', fontSize: 14 }} />
                         <span style={{ fontSize: 13, fontWeight: 500 }}>#{t.id}</span>
                         <span style={{ fontSize: 12, color: 'var(--zb-text-3)', fontFamily: 'var(--zb-font-mono)' }}>
                           {t.git_ref || ''} {t.image_tag || ''}
@@ -388,7 +388,7 @@ export default function HomePage() {
                     <div key={d.day} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
                       <span style={{ fontSize: 11, color: 'var(--zb-text-3)', fontFamily: 'var(--zb-font-mono)' }}>{d.total || ''}</span>
                       <div style={{ width: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', height: 80 }}>
-                        {d.failed > 0 && <div style={{ height: `${(d.failed / maxWeek) * 80}px`, background: '#ef4444' }} />}
+                        {d.failed > 0 && <div style={{ height: `${(d.failed / maxWeek) * 80}px`, background: 'var(--zb-danger)' }} />}
                         <div style={{ height: `${((d.total - d.failed) / maxWeek) * 80}px`, background: 'var(--zb-accent)' }} />
                       </div>
                       <span style={{ fontSize: 10, color: 'var(--zb-text-3)' }}>{d.day}</span>
@@ -409,7 +409,7 @@ export default function HomePage() {
                     {appNames[a.pid] || `项目 ${a.pid}`}
                   </span>
                   {statusTag(a.lastStatus)}
-                  <span style={{ fontSize: 12, color: a.failed ? '#ef4444' : 'var(--zb-text-3)' }}>
+                  <span style={{ fontSize: 12, color: a.failed ? 'var(--zb-danger)' : 'var(--zb-text-3)' }}>
                     {a.total} 次 · 失败 {a.failed}
                   </span>
                   <span style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>
@@ -461,10 +461,10 @@ export default function HomePage() {
               <Section title="集群健康" en="CLUSTER HEALTH">
                 {loading ? <Skeleton active paragraph={{ rows: 3 }} /> : clusters.length ? clusters.map((c) => (
                   <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: '1px solid var(--zb-border)' }}>
-                    <span style={{ width: 8, height: 8, borderRadius: 999, background: c.notReady || c.badWorkloads ? '#ef4444' : '#10b981' }} />
+                    <span style={{ width: 8, height: 8, borderRadius: 999, background: c.notReady || c.badWorkloads ? 'var(--zb-danger)' : 'var(--zb-success)' }} />
                     <span style={{ fontSize: 13, fontWeight: 500, flex: 1 }}>{c.name}</span>
                     <span style={{ fontSize: 12, color: 'var(--zb-text-2)' }}>节点 {c.totalNodes - c.notReady}/{c.totalNodes}</span>
-                    <span style={{ fontSize: 12, color: c.badWorkloads ? '#ef4444' : 'var(--zb-text-2)' }}>负载异常 {c.badWorkloads}/{c.totalWorkloads}</span>
+                    <span style={{ fontSize: 12, color: c.badWorkloads ? 'var(--zb-danger)' : 'var(--zb-text-2)' }}>负载异常 {c.badWorkloads}/{c.totalWorkloads}</span>
                   </div>
                 )) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有接入集群" />}
               </Section>

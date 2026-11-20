@@ -195,7 +195,7 @@ function PodsPanel({
     { title: '状态', dataIndex: 'status', width: 130 },
     {
       title: '就绪', dataIndex: 'ready', width: 70,
-      render: (v: boolean) => (v ? '是' : <span style={{ color: '#d4380d' }}>否</span>),
+      render: (v: boolean) => (v ? '是' : <span style={{ color: 'var(--zb-danger)' }}>否</span>),
     },
     { title: 'CPU', dataIndex: 'cpu_milli', width: 80, render: (v: number) => fmtCPU(v) },
     { title: '内存', dataIndex: 'mem_bytes', width: 100, render: (v: number) => fmtMem(v) },
@@ -703,7 +703,7 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose, onOpe
     {
       title: '就绪', dataIndex: 'ready', width: 90,
       render: (v: number, row) => (
-        <span style={{ color: v < row.desired ? 'var(--zb-danger, #d4380d)' : undefined }}>
+        <span style={{ color: v < row.desired ? 'var(--zb-danger, var(--zb-danger))' : undefined }}>
           {v}/{row.desired}
         </span>
       ),

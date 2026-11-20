@@ -20,7 +20,7 @@ function Trend({ value, unit, goodWhenUp }: { value: number | null | undefined; 
   if (Math.abs(value) < 0.0005) return <Typography.Text type="secondary">与上周期持平</Typography.Text>;
   const up = value > 0;
   const good = up === goodWhenUp;
-  const color = good ? '#16a34a' : '#dc2626';
+  const color = good ? 'var(--zb-success)' : 'var(--zb-danger)';
   const text = unit === '%' ? `${(Math.abs(value) * 100).toFixed(1)} 个百分点` : `${Math.abs(Math.round(value))}ms`;
   return (
     <span style={{ color, fontSize: 12 }}>
@@ -93,7 +93,7 @@ export default function KnowledgeQuality() {
                 title="拒答率"
                 value={cur.refused_rate === null ? '—' : (cur.refused_rate * 100).toFixed(1)}
                 suffix={cur.refused_rate === null ? '' : '%'}
-                valueStyle={{ color: (cur.refused_rate ?? 0) > 0.2 ? '#dc2626' : undefined }}
+                valueStyle={{ color: (cur.refused_rate ?? 0) > 0.2 ? 'var(--zb-danger)' : undefined }}
               />
               <Trend value={delta?.refused_rate ?? null} unit="%" goodWhenUp={false} />
             </Col>
@@ -101,7 +101,7 @@ export default function KnowledgeQuality() {
               <Statistic
                 title="top1 相似度均值"
                 value={cur.avg_top_score === null ? '—' : cur.avg_top_score.toFixed(3)}
-                valueStyle={{ color: (cur.avg_top_score ?? 1) < 0.5 ? '#d97706' : undefined }}
+                valueStyle={{ color: (cur.avg_top_score ?? 1) < 0.5 ? 'var(--zb-warning)' : undefined }}
               />
               <Trend value={delta?.avg_top_score ?? null} unit="" goodWhenUp />
             </Col>

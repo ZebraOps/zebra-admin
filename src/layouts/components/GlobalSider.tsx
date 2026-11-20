@@ -148,7 +148,7 @@ export default function GlobalSider() {
           fontFamily: 'var(--zb-font-mono)', fontSize: 10, color: 'var(--zb-text-3)',
           letterSpacing: '0.08em', display: 'flex', alignItems: 'center', gap: 6,
         }}>
-          <span style={{ display: 'inline-block', width: 5, height: 5, borderRadius: '50%', background: 'var(--zb-success)', flexShrink: 0 }} />
+          <span style={{ display: 'inline-block', width: 5, height: 5, borderRadius: '50%', background: 'var(--zb-text-3)', flexShrink: 0 }} />
           v1.0.0
         </div>
       )}

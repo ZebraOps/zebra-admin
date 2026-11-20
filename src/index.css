@@ -37,14 +37,16 @@
   /* 主色的唯一来源是 --color-primary（主题配置里改的那一个值）。
      其余强调色全部由它派生 —— 以前这里写死青绿，导致换主题只有菜单变色，
      按钮/图表/边框仍然青绿（CSS 里的 !important 把 antd token 覆盖回去了）。 */
-  --zb-accent: var(--color-primary, #14b8a6);
+  --zb-accent: var(--color-primary, #0f0f10);
+  --zb-on-accent: #fff;
   --zb-accent-dim: color-mix(in srgb, var(--zb-accent) 85%, #000);
   --zb-accent-glow: color-mix(in srgb, var(--zb-accent) 20%, transparent);
   --zb-accent2: color-mix(in srgb, var(--zb-accent) 75%, #fff);
-  --zb-success: #10b981;
-  --zb-warning: #f59e0b;
-  --zb-danger: #ef4444;
-  --zb-info: #6366f1;
+  /* 状态色：黑白灰基调下只保留「能分辨」的最低饱和度，面积 < 5% */
+  --zb-success: #54785F;
+  --zb-warning: #8E6F3C;
+  --zb-danger: #9C4F48;
+  --zb-info: #5F6B72;
   --zb-bg: #f8f8f8;
   --zb-surface: #ffffff;
   --zb-surface2: #f3f3f3;
@@ -85,6 +87,16 @@
   --zb-text-2: #a1a1aa;   /* 原 #71717a 只有 3.96:1 */
   --zb-text-3: #8b8b93;   /* 原 #3f3f46 只有 1.83:1，暗色下说明文字几乎看不见 */
 
+  --zb-on-accent: #0F0F10;
+
+  /* 状态色（深色下提亮，仍是低饱和） */
+  --zb-success: #86A48D;
+  --zb-warning: #C2A56D;
+  --zb-danger:  #C8827B;
+  --zb-info:    #9B9B96;
+
+  /* antd 主按钮文字用的是 colorTextLightSolid（白）；深色下主按钮是纸白底，
+     白字等于不可见 —— 这里由基调覆盖成墨黑（只影响深色模式的主按钮） */
   /* Sidebar — pitch */
   --zb-sider-bg:          #0c0c0e;
   --zb-sider-item-hover:  color-mix(in srgb, var(--zb-accent) 8%, transparent);
@@ -368,7 +380,8 @@ textarea.ant-input:disabled {
 .ant-btn-primary {
   background: var(--zb-accent) !important;
   border-color: var(--zb-accent) !important;
-  color: #fff !important;
+  /* 强调色反白后文字必须跟着翻转：浅底墨按钮=白字，深底纸按钮=黑字 */
+  color: var(--zb-on-accent, #fff) !important;
   font-weight: 500 !important;
 }
 .ant-btn-primary:hover:not(:disabled) { background: var(--zb-accent-dim) !important; border-color: var(--zb-accent-dim) !important; }
@@ -681,10 +694,10 @@ textarea.ant-input:disabled {
   border-radius: 50%;
   flex-shrink: 0;
 }
-.zb-dot-green  { background: var(--zb-success); box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2); }
+.zb-dot-green  { background: var(--zb-success); box-shadow: 0 0 0 2px color-mix(in srgb, var(--zb-success) 22%, transparent); }
 .zb-dot-teal   { background: var(--zb-accent);  box-shadow: 0 0 0 2px var(--zb-accent-glow); }
-.zb-dot-orange { background: #f59e0b;  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2); }
-.zb-dot-red    { background: var(--zb-danger);  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2); }
+.zb-dot-orange { background: var(--zb-warning); box-shadow: 0 0 0 2px color-mix(in srgb, var(--zb-warning) 22%, transparent); }
+.zb-dot-red    { background: var(--zb-danger);  box-shadow: 0 0 0 2px color-mix(in srgb, var(--zb-danger) 22%, transparent); }
 .zb-dot-gray   { background: var(--zb-text-3); }
 
 /* Status badges — sharp, monospace */
@@ -1438,25 +1451,25 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
    只有主路径在动，其余静态——动效本身也是一种强调。 */
 .zb-topo__edge { fill: none; stroke-linecap: round; }
 .zb-topo__edge--primary { stroke: var(--zb-accent); stroke-width: 1.9; stroke-dasharray: 7 5; animation: zb-topo-flow 1.4s linear infinite; }
-.zb-topo__edge--link { stroke: #c57f08; stroke-width: 1.5; stroke-dasharray: 6 5; animation: zb-topo-flow 2s linear infinite; }
-.zb-topo__edge--call { stroke: #94a3b8; stroke-width: 1.4; stroke-dasharray: 5 5; }
-.zb-topo__edge--async { stroke: #94a3b8; stroke-width: 1.4; stroke-dasharray: 2 6; }
+.zb-topo__edge--link { stroke: var(--zb-warning); stroke-width: 1.5; stroke-dasharray: 6 5; animation: zb-topo-flow 2s linear infinite; }
+.zb-topo__edge--call { stroke: var(--zb-text-3); stroke-width: 1.4; stroke-dasharray: 5 5; }
+.zb-topo__edge--async { stroke: var(--zb-text-3); stroke-width: 1.4; stroke-dasharray: 2 6; }
 @keyframes zb-topo-flow { to { stroke-dashoffset: -24; } }
 
 .zb-topo__line { display: inline-block; width: 22px; height: 2px; margin-right: 5px; vertical-align: middle; border-radius: 2px; }
 .zb-topo__line--primary { background: var(--zb-accent); }
-.zb-topo__line--link { background: #c57f08; }
-.zb-topo__line--call { background: #94a3b8; }
-.zb-topo__line--async { background: repeating-linear-gradient(90deg, #94a3b8 0 3px, transparent 3px 6px); }
+.zb-topo__line--link { background: var(--zb-warning); }
+.zb-topo__line--call { background: var(--zb-text-3); }
+.zb-topo__line--async { background: repeating-linear-gradient(90deg, var(--zb-text-3) 0 3px, transparent 3px 6px); }
 
 .zb-topo__swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
-.zb-topo__swatch--focal { background: #f0fdfa; border: 2px solid var(--zb-accent); }
-.zb-topo__swatch--store { background: #faf5ff; border: 1px solid #ddd6fe; }
+.zb-topo__swatch--focal { background: var(--zb-surface2); border: 2px solid var(--zb-accent); }
+.zb-topo__swatch--store { background: var(--zb-surface2); border: 1px solid var(--zb-border); }
 
 .zb-topo__dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
-.zb-topo__dot--ok { background: #10b981; }
-.zb-topo__dot--down { background: #ef4444; }
-.zb-topo__dot--risk { background: #f59e0b; }
+.zb-topo__dot--ok { background: var(--zb-success); }
+.zb-topo__dot--down { background: var(--zb-danger); }
+.zb-topo__dot--risk { background: var(--zb-warning); }
 
 @media (prefers-reduced-motion: reduce) {
   .zb-topo__edge { animation: none !important; }
@@ -1695,10 +1708,10 @@ body.zb-resizing iframe { pointer-events: none; }
   border: 2px solid var(--zb-border); border-radius: 6px 6px 0 0; }
 .zb-bot__body { position: relative; display: flex; align-items: center; justify-content: center; }
 .zb-bot__side { position: absolute; width: 3px; height: 16px; border-radius: 2px;
-  background: #10b981; box-shadow: 0 0 8px #10b981; transition: background .25s, box-shadow .25s; }
+  background: var(--zb-success); box-shadow: 0 0 8px color-mix(in srgb, var(--zb-success) 55%, transparent); transition: background .25s, box-shadow .25s; }
 .zb-bot__side--l { left: -5px; } .zb-bot__side--r { right: -5px; }
-.zb-bot--thinking .zb-bot__side { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
-.zb-bot--listening .zb-bot__side { background: #ef4444; box-shadow: 0 0 10px #ef4444;
+.zb-bot--thinking .zb-bot__side { background: var(--zb-warning); box-shadow: 0 0 8px color-mix(in srgb, var(--zb-warning) 55%, transparent); }
+.zb-bot--listening .zb-bot__side { background: var(--zb-danger); box-shadow: 0 0 10px color-mix(in srgb, var(--zb-danger) 55%, transparent);
   animation: zb-bot-pulse 1s ease-in-out infinite; }
 @keyframes zb-bot-pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
 .zb-bot__body { width: 62px; height: 42px; border-radius: 10px; background: var(--zb-surface);
@@ -1731,7 +1744,7 @@ body.zb-resizing iframe { pointer-events: none; }
   background: color-mix(in srgb, var(--zb-text-1) 8%, transparent); color: var(--zb-text-2); }
 .zb-xm-tool { width: 32px; height: 32px; padding: 0; color: var(--zb-text-3); }
 .zb-xm-tool:hover { color: var(--zb-accent) !important; background: transparent !important; }
-.zb-xm-tool.is-on { color: #ef4444 !important; }
+.zb-xm-tool.is-on { color: var(--zb-danger) !important; }
 
 /* 模型切换：标题栏里的一个小胶囊，点开是按 provider 分组的菜单 */
 .zb-xm-model {
@@ -1899,7 +1912,7 @@ body.zb-resizing iframe { pointer-events: none; }
   color: var(--zb-text-2); background: var(--zb-surface2);
 }
 .zb-env.is-production { color: #b45309; background: rgba(245, 158, 11, 0.12); }
-.zb-env.is-staging { color: #6366f1; background: rgba(99, 102, 241, 0.1); }
+.zb-env.is-staging { color: var(--zb-info); background: color-mix(in srgb, var(--zb-info) 12%, transparent); }
 .zb-env.is-dev { color: var(--zb-text-2); background: var(--zb-surface2); }
 
 /* 表格：数字与时间等宽，纵向比较才对得齐（表头规则在文件上部，就地合并） */
@@ -2210,3 +2223,38 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-md--fs .zb-md__area, .zb-md--fs .zb-md__preview { height: 100%; }
 .zb-md__body.is-fs { flex: 1; min-height: 0; }
 .zb-md__over { color: var(--zb-danger); }
+
+/* ---------- 彩色预设 Tag → 黑白灰体系（保留层级，去掉色相） ---------- */
+/* 语义映射：警示类走 warning，成功类走 success，其余一律中性灰。
+   这样 40 多处 <Tag color="purple|gold|cyan"> 不用逐个改，也不会再冒出紫/青/蓝。 */
+.ant-tag-purple, .ant-tag-magenta, .ant-tag-geekblue, .ant-tag-cyan,
+.ant-tag-blue, .ant-tag-lime, .ant-tag-green {
+  color: var(--zb-text-2) !important;
+  background: var(--zb-surface2) !important;
+  border-color: var(--zb-border) !important;
+}
+.ant-tag-gold, .ant-tag-orange, .ant-tag-volcano {
+  color: var(--zb-warning) !important;
+  background: color-mix(in srgb, var(--zb-warning) 10%, transparent) !important;
+  border-color: color-mix(in srgb, var(--zb-warning) 26%, transparent) !important;
+}
+.ant-tag-red, .ant-tag-error {
+  color: var(--zb-danger) !important;
+  background: color-mix(in srgb, var(--zb-danger) 10%, transparent) !important;
+  border-color: color-mix(in srgb, var(--zb-danger) 26%, transparent) !important;
+}
+
+/* ---------- antd 自带的「危险/成功/警告」文字与按钮色（默认高饱和） ---------- */
+/* 黑白灰基调下统一走 --zb-danger/success/warning，避免弹出 #cf1322 这种正红 */
+.ant-typography-danger, .ant-typography.ant-typography-danger,
+.ant-typography-expand, .ant-typography-edit { color: var(--zb-danger) !important; }
+.ant-btn-dangerous { color: var(--zb-danger) !important; border-color: color-mix(in srgb, var(--zb-danger) 45%, transparent) !important; }
+.ant-btn-dangerous:not(:disabled):hover { background: color-mix(in srgb, var(--zb-danger) 8%, transparent) !important; }
+.ant-alert-error, .ant-alert-warning, .ant-alert-success, .ant-alert-info {
+  border-color: var(--zb-border) !important;
+  background: var(--zb-surface2) !important;
+}
+.ant-alert-error .ant-alert-message, .ant-alert-error .ant-alert-description { color: var(--zb-danger) !important; }
+.ant-alert-warning .ant-alert-message, .ant-alert-warning .ant-alert-description { color: var(--zb-warning) !important; }
+.ant-alert-success .ant-alert-message, .ant-alert-success .ant-alert-description { color: var(--zb-success) !important; }
+.ant-alert-info .ant-alert-message, .ant-alert-info .ant-alert-description { color: var(--zb-text-1) !important; }

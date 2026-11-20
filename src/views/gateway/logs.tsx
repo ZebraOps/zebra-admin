@@ -144,7 +144,7 @@ export default function GatewayLogs() {
     {
       title: '耗时', dataIndex: 'latency_ms', width: 100, search: false, sorter: false,
       render: (_, r) => (
-        <span style={{ color: r.latency_ms >= 1000 ? '#dc2626' : undefined }}>{fmtLatency(r.latency_ms)}</span>
+        <span style={{ color: r.latency_ms >= 1000 ? 'var(--zb-danger)' : undefined }}>{fmtLatency(r.latency_ms)}</span>
       ),
     },
     { title: 'IP', dataIndex: 'ip', width: 130, search: false },
@@ -172,7 +172,7 @@ export default function GatewayLogs() {
               title="错误率"
               value={summary ? (summary.error_rate * 100).toFixed(2) : 0}
               suffix="%"
-              valueStyle={{ color: (summary?.error_rate ?? 0) > 0.05 ? '#dc2626' : undefined }}
+              valueStyle={{ color: (summary?.error_rate ?? 0) > 0.05 ? 'var(--zb-danger)' : undefined }}
             />
           </Card>
         </Col>

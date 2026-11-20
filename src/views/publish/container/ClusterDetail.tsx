@@ -34,7 +34,7 @@ function Gauge({ title, percent, usedText, totalText, unavailable }: {
       </div>
     );
   }
-  const color = percent >= 85 ? '#d4380d' : percent >= 70 ? '#faad14' : '#14b8a6';
+  const color = percent >= 85 ? 'var(--zb-danger)' : percent >= 70 ? 'var(--zb-warning)' : 'var(--zb-accent)';
   return (
     <div style={{ textAlign: 'center', width: 156 }}>
       <Progress
@@ -197,7 +197,7 @@ export default function ClusterDetail() {
             <div style={{ fontSize: 22, fontWeight: 600 }}>
               {nodes ? <>{nodes.ready}<span style={{ color: 'var(--zb-text-3)', fontSize: 14 }}> / {nodes.total}</span></> : '-'}
             </div>
-            <div style={{ fontSize: 11, color: nodes && nodes.ready < nodes.total ? '#d4380d' : 'var(--zb-text-3)' }}>
+            <div style={{ fontSize: 11, color: nodes && nodes.ready < nodes.total ? 'var(--zb-danger)' : 'var(--zb-text-3)' }}>
               {nodes && nodes.unschedulable > 0 ? `${nodes.unschedulable} 个已封锁` : '全部可调度'}
             </div>
           </Card>
@@ -219,7 +219,7 @@ export default function ClusterDetail() {
             <div style={{ fontSize: 22, fontWeight: 600 }}>
               {wl ? <>{wl.healthy}<span style={{ color: 'var(--zb-text-3)', fontSize: 14 }}> / {wl.total}</span></> : '-'}
             </div>
-            <div style={{ fontSize: 11, color: wl && (wl.degraded + wl.down) > 0 ? '#d4380d' : 'var(--zb-text-3)' }}>
+            <div style={{ fontSize: 11, color: wl && (wl.degraded + wl.down) > 0 ? 'var(--zb-danger)' : 'var(--zb-text-3)' }}>
               {wl ? `降级 ${wl.degraded} · 不可用 ${wl.down}` : '-'}
             </div>
           </Card>

@@ -23,7 +23,7 @@ const DOC_TYPE_LABEL: Record<string, string> = {
 };
 
 /** 相似度配色：≥0.5 绿、≥0.25 黄、其余灰。余弦相似度，越大越像。 */
-const scoreColor = (v: number) => (v >= 0.5 ? '#16a34a' : v >= 0.25 ? '#d97706' : '#94a3b8');
+const scoreColor = (v: number) => (v >= 0.5 ? 'var(--zb-success)' : v >= 0.25 ? 'var(--zb-warning)' : 'var(--zb-text-3)');
 
 export default function KnowledgeSearch() {
   const [form] = Form.useForm<{ question: string; collection_ids?: number[]; top_k: number }>();

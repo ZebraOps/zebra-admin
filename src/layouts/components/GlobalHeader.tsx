@@ -121,7 +121,7 @@ export default function GlobalHeader() {
     {
       key: 'logout',
       icon: <LogoutOutlined />,
-      label: <span style={{ color: '#ef4444' }}>{t('common.logout')}</span>,
+      label: <span style={{ color: 'var(--zb-danger)' }}>{t('common.logout')}</span>,
       onClick: () => {
         modal.confirm({
           title: t('common.logout'),

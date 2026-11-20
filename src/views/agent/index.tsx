@@ -487,7 +487,7 @@ export default function AgentConsole() {
                   <div key={idx} className="relative mb-3 last:mb-0">
                     <span
                       className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full"
-                      style={{ background: idx === timeline.length - 1 ? 'var(--zb-accent)' : '#cbd5e1' }}
+                      style={{ background: idx === timeline.length - 1 ? 'var(--zb-accent)' : 'var(--zb-text-3)' }}
                     />
                     <div className="flex items-center gap-2 text-xs">
                       <span className="font-mono text-slate-400">{new Date(e.ts).toLocaleTimeString('zh-CN')}</span>

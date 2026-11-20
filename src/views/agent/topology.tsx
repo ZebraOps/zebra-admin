@@ -46,8 +46,8 @@ function authHeader(): Record<string, string> {
 
 /* 只给存储留一点色调，其余一律中性 —— 让焦点节点真的成为焦点 */
 function surface(kind: NodeKind, focal: boolean) {
-  if (focal) return { bg: '#f0fdfa', stroke: 'var(--zb-accent)', width: 2 };
-  if (kind === 'data' || kind === 'risk') return { bg: '#faf5ff', stroke: '#ddd6fe', width: 1 };
+  if (focal) return { bg: 'var(--zb-surface2)', stroke: 'var(--zb-accent)', width: 2 };
+  if (kind === 'data' || kind === 'risk') return { bg: 'var(--zb-surface2)', stroke: 'var(--zb-border)', width: 1 };
   if (kind === 'ext' || kind === 'cloud' || kind === 'tunnel') return { bg: '#fafafa', stroke: '#e2e8f0', width: 1 };
   return { bg: '#ffffff', stroke: '#e2e8f0', width: 1 };
 }
@@ -161,7 +161,7 @@ export default function TopologyPage() {
               <defs>
                 {(['primary', 'link', 'call', 'async'] as EdgeKind[]).map((k) => (
                   <marker key={k} id={`tp-arrow-${k}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                    <path d="M0,0 L10,5 L0,10 z" fill={k === 'primary' ? '#12a191' : k === 'link' ? '#c57f08' : '#94a3b8'} />
+                    <path d="M0,0 L10,5 L0,10 z" fill={k === 'primary' ? 'var(--zb-accent)' : k === 'link' ? 'var(--zb-warning)' : 'var(--zb-text-3)'} />
                   </marker>
                 ))}
               </defs>
@@ -199,7 +199,7 @@ export default function TopologyPage() {
                 const dim = hover && hover !== e.from && hover !== e.to;
                 return (
                   <text key={`lbl-${e.from}-${e.to}-${e.label}`} x={mx} y={my - 5} textAnchor="middle"
-                        fontSize="10.5" fill={e.kind === 'primary' ? '#12a191' : '#94a3b8'}
+                        fontSize="10.5" fill={e.kind === 'primary' ? 'var(--zb-accent)' : 'var(--zb-text-3)'}
                         opacity={dim ? 0.1 : 1} fontWeight={e.kind === 'primary' ? 600 : 400}>
                     {e.label}
                   </text>
@@ -211,7 +211,7 @@ export default function TopologyPage() {
                 const p = pos.get(vn.id);
                 if (!n || !p) return null;
                 const s = surface(n.kind, vn.id === focalId);
-                const stroke = n.state === 'down' ? '#ef4444' : s.stroke;
+                const stroke = n.state === 'down' ? 'var(--zb-danger)' : s.stroke;
                 const dimmed = !!focusParam && vn.id !== focusParam;
                 return (
                   <g
@@ -232,10 +232,10 @@ export default function TopologyPage() {
                             fill="none" stroke="var(--zb-accent)" strokeWidth="1.4" strokeDasharray="4 4" opacity="0.85" />
                     )}
                     <circle cx={p.x + 12} cy={p.y + 13} r="3.2"
-                            fill={n.state === 'ok' ? '#10b981' : n.state === 'down' ? '#ef4444' : '#cbd5e1'} />
-                    <text x={p.x + 22} y={p.y + 17.5} fontSize="12.5" fontWeight="600" fill="#0f172a">{n.title}</text>
-                    <text x={p.x + 12} y={p.y + 36} fontSize="10.5" fill="#64748b">{n.sub}</text>
-                    <text x={p.x + 12} y={p.y + 51} fontSize="10" fill="#94a3b8">{n.bind}</text>
+                            fill={n.state === 'ok' ? 'var(--zb-success)' : n.state === 'down' ? 'var(--zb-danger)' : 'var(--zb-text-3)'} />
+                    <text x={p.x + 22} y={p.y + 17.5} fontSize="12.5" fontWeight="600" fill="var(--zb-text-1)">{n.title}</text>
+                    <text x={p.x + 12} y={p.y + 36} fontSize="10.5" fill="var(--zb-text-2)">{n.sub}</text>
+                    <text x={p.x + 12} y={p.y + 51} fontSize="10" fill="var(--zb-text-3)">{n.bind}</text>
                   </g>
                 );
               })}

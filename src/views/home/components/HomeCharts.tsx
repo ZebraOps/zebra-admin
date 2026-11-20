@@ -29,7 +29,7 @@ const pieData = [
 	{ name: '进行中', value: 6 }
 ];
 
-const PIE_COLORS = ['#10b981', '#ef4444', '#a3a3a3'];
+const PIE_COLORS = ['var(--zb-success)', 'var(--zb-danger)', '#9A9A95'];
 
 interface Props {
 	cardStyle: React.CSSProperties;
@@ -56,7 +56,7 @@ export default function HomeCharts({ cardStyle, chartTooltipStyle }: Props) {
 								<span style={{ fontSize: 11, color: 'var(--zb-text-2)', fontFamily: 'var(--zb-font-mono)' }}>构建</span>
 							</div>
 							<div className="flex items-center gap-1.5">
-								<div style={{ width: 10, height: 3, borderRadius: 2, background: '#10b981' }} />
+								<div style={{ width: 10, height: 3, borderRadius: 2, background: 'var(--zb-success)' }} />
 								<span style={{ fontSize: 11, color: 'var(--zb-text-2)', fontFamily: 'var(--zb-font-mono)' }}>部署</span>
 							</div>
 						</div>
@@ -69,8 +69,8 @@ export default function HomeCharts({ cardStyle, chartTooltipStyle }: Props) {
 									<stop offset="100%" stopColor="var(--zb-accent)" stopOpacity={0} />
 								</linearGradient>
 								<linearGradient id="gradDeploys" x1="0" y1="0" x2="0" y2="1">
-									<stop offset="0%" stopColor="#6366f1" stopOpacity={0.12} />
-									<stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+									<stop offset="0%" stopColor="var(--zb-accent)" stopOpacity={0.12} />
+									<stop offset="100%" stopColor="var(--zb-success)" stopOpacity={0} />
 								</linearGradient>
 							</defs>
 							<CartesianGrid strokeDasharray="3 3" stroke="var(--zb-border)" vertical={false} />
@@ -88,10 +88,10 @@ export default function HomeCharts({ cardStyle, chartTooltipStyle }: Props) {
 							<Area
 								type="monotone" dataKey="deploys"
 								name={t('page.home.deploys', { defaultValue: '部署次数' })}
-								stroke="#6366f1" strokeWidth={2}
+								stroke="var(--zb-accent)" strokeWidth={2}
 								fill="url(#gradDeploys)"
-								dot={{ r: 3, fill: '#6366f1', strokeWidth: 0 }}
-								activeDot={{ r: 5, fill: '#6366f1', stroke: 'rgba(99,102,241,0.3)', strokeWidth: 4 }}
+								dot={{ r: 3, fill: 'var(--zb-accent)', strokeWidth: 0 }}
+								activeDot={{ r: 5, fill: 'var(--zb-accent)', stroke: 'color-mix(in srgb, var(--zb-accent) 30%, transparent)', strokeWidth: 4 }}
 							/>
 						</AreaChart>
 					</ResponsiveContainer>

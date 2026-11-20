@@ -13,7 +13,7 @@ function withAlpha(hex: string, alpha: number): string {
   const h = hex.replace('#', '');
   const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
   const n = parseInt(full, 16);
-  if (Number.isNaN(n) || full.length !== 6) return `rgba(20,184,166,${alpha})`;
+  if (Number.isNaN(n) || full.length !== 6) return `rgba(15,15,16,${alpha})`;
   const r = (n >> 16) & 255;
   const g = (n >> 8) & 255;
   const b = n & 255;
@@ -53,7 +53,23 @@ function App() {
       theme={{
         algorithm: darkMode ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
         token: {
+          // 强调色只有墨 / 纸两个值，跟随明暗模式：浅底黑字、深底白字。
+          // 语义色留给状态，且全部降饱和（黑白灰基调下不允许出现彩色装饰）。
           colorPrimary: primaryColor,
+          colorLink: primaryColor,
+          colorInfo: darkMode ? '#8B8B86' : '#5F6B72',
+          colorSuccess: darkMode ? '#86A48D' : '#54785F',
+          colorWarning: darkMode ? '#C2A56D' : '#8E6F3C',
+          colorError: darkMode ? '#C8827B' : '#9C4F48',
+          // 状态底色一律中性灰：状态靠文字与图标区分，颜色只做辅助，不铺满色块
+          colorSuccessBg: darkMode ? 'rgba(255,255,255,0.06)' : 'rgba(15,15,16,0.05)',
+          colorErrorBg: darkMode ? 'rgba(255,255,255,0.06)' : 'rgba(15,15,16,0.05)',
+          colorWarningBg: darkMode ? 'rgba(255,255,255,0.06)' : 'rgba(15,15,16,0.05)',
+          colorInfoBg: darkMode ? 'rgba(255,255,255,0.06)' : 'rgba(15,15,16,0.05)',
+          colorSuccessBorder: darkMode ? 'rgba(255,255,255,0.12)' : 'rgba(15,15,16,0.10)',
+          colorErrorBorder: darkMode ? 'rgba(255,255,255,0.12)' : 'rgba(15,15,16,0.10)',
+          colorWarningBorder: darkMode ? 'rgba(255,255,255,0.12)' : 'rgba(15,15,16,0.10)',
+          colorInfoBorder: darkMode ? 'rgba(255,255,255,0.12)' : 'rgba(15,15,16,0.10)',
           borderRadius: 6,
           borderRadiusLG: 10,
           borderRadiusSM: 4,

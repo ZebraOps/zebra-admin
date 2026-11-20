@@ -1,31 +1,16 @@
-import { Drawer, Space, Typography, Divider, Segmented, ColorPicker } from 'antd';
+import { Drawer, Space, Typography, Divider, Segmented } from 'antd';
 import { SunOutlined, MoonOutlined, LaptopOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
-import type { Color } from 'antd/es/color-picker';
 import { Button } from 'antd';
 import { useThemeStore } from '@/store/theme';
 import type { ButtonFx } from '@/store/theme';
 import { useAppStore } from '@/store/app';
 
-const PRESET_COLORS = [
-  '#14B8A6',
-  '#0FC6C2',
-  '#6366F1',
-  '#10B981',
-  '#F59E0B',
-  '#EF4444',
-  '#8B5CF6',
-  '#3B82F6',
-];
-
 export default function ThemeDrawer() {
   const { t } = useTranslation();
-  const { themeScheme, primaryColor, buttonFx, setThemeScheme, setPrimaryColor, setButtonFx } = useThemeStore();
+  const { themeScheme, buttonFx, setThemeScheme, setButtonFx } = useThemeStore();
   const { themeDrawerVisible, closeThemeDrawer } = useAppStore();
 
-  const handleColorChange = (_: Color, hex: string) => {
-    setPrimaryColor(hex);
-  };
 
   const schemeOptions = [
     { label: <Space size={4}><SunOutlined />{t('theme.light')}</Space>, value: 'light' },
@@ -59,37 +44,18 @@ export default function ThemeDrawer() {
 
         <Divider style={{ margin: '4px 0' }} />
 
-        {/* Primary Color */}
+        {/* 强调色不再可选：黑白灰基调下靠「反白」表达强调 */}
         <div>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {t('theme.primaryColor')}
+            强调色
           </Typography.Text>
-          <div style={{ marginTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {PRESET_COLORS.map((color) => (
-              <div
-                key={color}
-                onClick={() => setPrimaryColor(color)}
-                style={{
-                  width: 26,
-                  height: 26,
-                  borderRadius: 4,
-                  background: color,
-                  cursor: 'pointer',
-                  outline: primaryColor === color ? `2px solid ${color}` : '2px solid transparent',
-                  outlineOffset: 2,
-                  transition: 'outline 0.15s',
-                }}
-              />
-            ))}
+          <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
+            <div style={{ flex: 1, height: 26, borderRadius: 4, background: '#0F0F10', border: '1px solid rgba(0,0,0,.12)' }} title="浅色模式：墨" />
+            <div style={{ flex: 1, height: 26, borderRadius: 4, background: '#F2F2EF', border: '1px solid rgba(0,0,0,.12)' }} title="深色模式：纸" />
           </div>
-          <div style={{ marginTop: 12 }}>
-            <ColorPicker
-              value={primaryColor}
-              onChange={handleColorChange}
-              showText
-              size="small"
-            />
-          </div>
+          <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 6 }}>
+            跟随明暗模式：浅底黑字、深底白字。全站不使用彩色强调。
+          </Typography.Text>
         </div>
         <Divider style={{ margin: '4px 0' }} />
 
