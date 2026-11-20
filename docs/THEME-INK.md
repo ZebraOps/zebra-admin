@@ -3,17 +3,25 @@
 > 品牌句：**黑白分明，运维有道。** / Distinctive Clarity, Masterful Operations.
 > 落地目标：全站一次性去掉色相，强调靠**反白**而不是换颜色。
 
-## 一、只有两个强调色
+## 一、强调色：默认黑白两色，允许用户自定义
 
-| 模式 | 强调色 | 主按钮 | 变量 |
+| 模式 | 默认强调色 | 主按钮 | 变量 |
 |---|---|---|---|
 | 浅色 | 墨 `#0F0F10` | 黑底白字 | `--zb-accent` / `--color-primary` |
 | 深色 | 纸 `#F2F2EF` | 白底黑字 | 同上（`--zb-on-accent` 同时翻转） |
 
-强调色**不再由用户自选**——`src/store/theme.ts` 里 `primaryColor` 由明暗模式推导，
-主题抽屉（`ThemeDrawer`）原来的取色器与 8 个彩色预设已删除，只留一段说明。
-旧版本存在 `localStorage` 的彩色主色在启动时 `localStg.remove('primaryColor')` 清掉，
-否则老用户下次打开还是青绿。
+**默认值不是强制**：用户在「主题配置 → 主题色」里可以挑 8 个常用色或任意自定义色，
+存在 `zebra_admin_primaryColor`；删掉这个 key（点「恢复默认」）就回到跟随明暗的墨/纸。
+
+实现要点（`src/store/theme.ts`）：
+
+- `customColor: string | null`，`null` = 跟随明暗；`primaryColor = customColor ?? accentFor(dark)`。
+- `onAccentFor(hex)` 用 WCAG 相对亮度算前景色：亮底给墨字、暗底给白字。
+  这样用户挑浅色（比如纸白）时主按钮不会变成白底白字。
+- `syncAccentToDom(dark, custom)` 同时写 `--color-primary` 与 `--zb-on-accent` 两个内联变量；
+  CSS 里 `.ant-btn-primary { color: var(--zb-on-accent, #fff) !important }` 统一消费。
+- 主题抽屉（`ThemeDrawer`）恢复取色：8 个预设色 + `ColorPicker` + 「恢复默认」。
+  预设第一个是墨（默认），其余是彩色，用户要彩色就自己挑，不再默认给彩色。
 
 ## 二、灰阶与语义色
 
@@ -53,4 +61,6 @@ npx tsc --noEmit && npx vite build      # 必须双绿
 
 - 首页 SRE 视角的图表依赖 K8s 数据，开发库为空时只出骨架屏，**图表配色未在真实数据下复检**（配色代码已换变量）。
 - 用户头像（Admin）是用户自传图片，保留本色。
+- 自定义色是「个人偏好」，只存本机 localStorage，不写平台配置、不跨设备同步；
+  深色模式下若用户偏挑了近黑色，主按钮会变成黑底白字（能看清，但贴合度靠用户自己判断）。
 - 状态语义色仍带极低饱和色相（判断为「状态必须有区分度」的取舍，见上）。

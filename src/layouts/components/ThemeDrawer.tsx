@@ -1,22 +1,35 @@
-import { Drawer, Space, Typography, Divider, Segmented } from 'antd';
-import { SunOutlined, MoonOutlined, LaptopOutlined } from '@ant-design/icons';
+import { Drawer, Space, Typography, Divider, Segmented, ColorPicker, Button, Tooltip } from 'antd';
+import { SunOutlined, MoonOutlined, LaptopOutlined, UndoOutlined, CheckOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
-import { Button } from 'antd';
 import { useThemeStore } from '@/store/theme';
 import type { ButtonFx } from '@/store/theme';
 import { useAppStore } from '@/store/app';
 
+/** 常用强调色。第一个是默认（墨），其余是可选的彩色。 */
+const PRESET_COLORS = [
+  { hex: '#0F0F10', name: '墨（默认）' },
+  { hex: '#14B8A6', name: '青绿' },
+  { hex: '#2F6FED', name: '蓝' },
+  { hex: '#6366F1', name: '靛' },
+  { hex: '#8B5CF6', name: '紫' },
+  { hex: '#E0559A', name: '玫' },
+  { hex: '#F97316', name: '橙' },
+  { hex: '#16A34A', name: '绿' },
+];
+
 export default function ThemeDrawer() {
   const { t } = useTranslation();
-  const { themeScheme, buttonFx, setThemeScheme, setButtonFx } = useThemeStore();
+  const { themeScheme, primaryColor, customColor, buttonFx, setThemeScheme, setPrimaryColor, resetPrimaryColor, setButtonFx } =
+    useThemeStore();
   const { themeDrawerVisible, closeThemeDrawer } = useAppStore();
-
 
   const schemeOptions = [
     { label: <Space size={4}><SunOutlined />{t('theme.light')}</Space>, value: 'light' },
     { label: <Space size={4}><MoonOutlined />{t('theme.dark')}</Space>, value: 'dark' },
     { label: <Space size={4}><LaptopOutlined />{t('theme.auto')}</Space>, value: 'auto' },
   ];
+
+  const isDefault = !customColor;
 
   return (
     <Drawer
@@ -44,19 +57,75 @@ export default function ThemeDrawer() {
 
         <Divider style={{ margin: '4px 0' }} />
 
-        {/* 强调色不再可选：黑白灰基调下靠「反白」表达强调 */}
+        {/* 强调色：默认跟随明暗（墨/纸），用户可自行指定 */}
         <div>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            强调色
-          </Typography.Text>
-          <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
-            <div style={{ flex: 1, height: 26, borderRadius: 4, background: '#0F0F10', border: '1px solid rgba(0,0,0,.12)' }} title="浅色模式：墨" />
-            <div style={{ flex: 1, height: 26, borderRadius: 4, background: '#F2F2EF', border: '1px solid rgba(0,0,0,.12)' }} title="深色模式：纸" />
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {t('theme.primaryColor')}
+            </Typography.Text>
+            {!isDefault && (
+              <Button type="link" size="small" icon={<UndoOutlined />} onClick={resetPrimaryColor} style={{ padding: 0, height: 20 }}>
+                恢复默认
+              </Button>
+            )}
           </div>
-          <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 6 }}>
-            跟随明暗模式：浅底黑字、深底白字。全站不使用彩色强调。
+
+          <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            {PRESET_COLORS.map((c) => {
+              const active = primaryColor.toLowerCase() === c.hex.toLowerCase();
+              return (
+                <Tooltip key={c.hex} title={c.name}>
+                  <button
+                    type="button"
+                    aria-label={c.name}
+                    onClick={() => setPrimaryColor(c.hex)}
+                    style={{
+                      width: 24,
+                      height: 24,
+                      borderRadius: 6,
+                      cursor: 'pointer',
+                      background: c.hex,
+                      border: '1px solid rgba(128,128,128,.35)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      outline: active ? '2px solid var(--zb-accent)' : '2px solid transparent',
+                      outlineOffset: 2,
+                    }}
+                  >
+                    {active && <CheckOutlined style={{ fontSize: 11, color: c.hex === '#0F0F10' ? '#fff' : '#0F0F10' }} />}
+                  </button>
+                </Tooltip>
+              );
+            })}
+
+            <ColorPicker
+              value={primaryColor}
+              size="small"
+              onChangeComplete={(color) => setPrimaryColor(color.toHexString().toUpperCase())}
+            >
+              <button
+                type="button"
+                aria-label="自定义颜色"
+                style={{
+                  width: 24,
+                  height: 24,
+                  borderRadius: 6,
+                  cursor: 'pointer',
+                  border: '1px dashed var(--zb-text-3)',
+                  background: 'conic-gradient(#E0559A, #F97316, #16A34A, #14B8A6, #2F6FED, #8B5CF6, #E0559A)',
+                }}
+              />
+            </ColorPicker>
+          </div>
+
+          <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 8 }}>
+            {isDefault
+              ? '默认跟随明暗：浅底墨、深底纸。挑一个颜色即改为自定义。'
+              : '已使用自定义颜色，主按钮文字会自动在黑白间取对比度更高的一侧。'}
           </Typography.Text>
         </div>
+
         <Divider style={{ margin: '4px 0' }} />
 
         {/* 按钮点击动效：三选一，跟主题一样存本地。
