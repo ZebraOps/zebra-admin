@@ -33,7 +33,7 @@ function TerminalView({ path, title, fullscreen }: ViewProps) {
       theme: {
         background: '#0C0C0E',
         foreground: '#D8D8D3',
-        cursor: '#F2F2EF',
+        cursor: '#FFFFFF',
         selectionBackground: '#33333A',
         black: '#1A1A1C',
         red: '#B4736C',
@@ -50,7 +50,7 @@ function TerminalView({ path, title, fullscreen }: ViewProps) {
         brightBlue: '#A3B1B9',
         brightMagenta: '#B3A6B4',
         brightCyan: '#A6B7BA',
-        brightWhite: '#F2F2EF',
+        brightWhite: '#FFFFFF',
       },
     });
     const fit = new FitAddon();

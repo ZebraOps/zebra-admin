@@ -44,7 +44,7 @@ const OVERRIDE_CSS = `
   border-radius: 2px;
 }
 .zb-log-viewer .pf-v6-c-log-viewer__string.pf-m-current {
-  background-color: var(--zb-accent, #0f0f10) !important;
+  background-color: var(--zb-accent, #0a0a0a) !important;
   color: #04211f !important;
   font-weight: 600 !important;
   outline: 1px solid #7ef0e2;
@@ -74,7 +74,7 @@ const OVERRIDE_CSS = `
   border-radius: 4px !important;
 }
 .zb-log-viewer .pf-v6-c-text-input-group__main:focus-within {
-  border-color: var(--zb-accent, #0f0f10) !important;
+  border-color: var(--zb-accent, #0a0a0a) !important;
 }
 .zb-log-viewer .pf-v6-c-text-input-group__icon {
   color: #8a8a8a !important;
@@ -144,8 +144,8 @@ const OVERRIDE_CSS = `
   margin: 0 auto !important;
 }
 .zb-log-viewer .pf-v6-c-log-viewer__header button:hover {
-  border-color: var(--zb-accent, #0f0f10) !important;
-  color: var(--zb-accent, #0f0f10) !important;
+  border-color: var(--zb-accent, #0a0a0a) !important;
+  color: var(--zb-accent, #0a0a0a) !important;
 }
 `;
 

@@ -17,8 +17,8 @@ export type ButtonFx = 'none' | 'particles' | 'ripple';
  *   深色底 → 纸（近白）主按钮 = 白底黑字
  * 「黑白分明」是**默认**基调，不是强制：用户仍可在主题设置里挑自己的颜色。
  */
-export const ACCENT_LIGHT = '#0F0F10';
-export const ACCENT_DARK = '#F2F2EF';
+export const ACCENT_LIGHT = '#0A0A0A'; // 黑
+export const ACCENT_DARK = '#FFFFFF'; // 白
 
 export function accentFor(dark: boolean): string {
   return dark ? ACCENT_DARK : ACCENT_LIGHT;
@@ -34,7 +34,7 @@ export function onAccentFor(hex: string): string {
   const b = parseInt(full.slice(4, 6), 16) / 255;
   const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
   const L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-  return L > 0.45 ? '#0F0F10' : '#FFFFFF';
+  return L > 0.45 ? '#0A0A0A' : '#FFFFFF';
 }
 
 interface ThemeState {

@@ -13,7 +13,7 @@ function withAlpha(hex: string, alpha: number): string {
   const h = hex.replace('#', '');
   const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
   const n = parseInt(full, 16);
-  if (Number.isNaN(n) || full.length !== 6) return `rgba(15,15,16,${alpha})`;
+  if (Number.isNaN(n) || full.length !== 6) return `rgba(10,10,10,${alpha})`;
   const r = (n >> 16) & 255;
   const g = (n >> 8) & 255;
   const b = n & 255;
@@ -57,6 +57,16 @@ function App() {
           // 语义色留给状态，且全部降饱和（黑白灰基调下不允许出现彩色装饰）。
           colorPrimary: primaryColor,
           colorLink: primaryColor,
+          // 表面：浅色=白（内容空间），深色=黑底 + 深灰卡片
+          colorBgBase: darkMode ? '#0A0A0A' : '#FFFFFF',
+          colorBgContainer: darkMode ? '#202020' : '#FFFFFF',
+          colorBgElevated: darkMode ? '#262626' : '#FFFFFF',
+          colorBorder: darkMode ? 'rgba(255,255,255,0.14)' : 'rgba(10,10,10,0.15)',
+          colorBorderSecondary: darkMode ? 'rgba(255,255,255,0.08)' : 'rgba(10,10,10,0.08)',
+          colorText: darkMode ? '#FFFFFF' : '#0A0A0A',
+          colorTextSecondary: darkMode ? '#D4D4D4' : '#202020',
+          colorTextTertiary: darkMode ? '#999999' : '#777777',
+          colorTextQuaternary: darkMode ? '#777777' : '#9A9A9A',
           colorInfo: darkMode ? '#8B8B86' : '#5F6B72',
           colorSuccess: darkMode ? '#86A48D' : '#54785F',
           colorWarning: darkMode ? '#C2A56D' : '#8E6F3C',
@@ -82,16 +92,16 @@ function App() {
         },
         components: {
           Layout: {
-            siderBg: darkMode ? '#0c0c0e' : '#fafafa',
-            headerBg: darkMode ? 'rgba(9,9,11,0.85)' : 'rgba(255,255,255,0.88)',
-            bodyBg: darkMode ? '#09090b' : '#f8f8f8',
+            siderBg: darkMode ? '#0A0A0A' : '#FFFFFF',
+            headerBg: darkMode ? 'rgba(10,10,10,0.85)' : 'rgba(255,255,255,0.88)',
+            bodyBg: darkMode ? '#0A0A0A' : '#FFFFFF',
           },
           Menu: {
-            darkItemBg: '#0c0c0e',
-            darkSubMenuItemBg: '#0f0f11',
+            darkItemBg: '#0A0A0A',
+            darkSubMenuItemBg: '#141414',
           },
           Table: {
-            headerBg: darkMode ? '#111114' : '#fafafa',
+            headerBg: darkMode ? '#262626' : '#F7F7F7',
             headerSplitColor: 'transparent',
             cellPaddingBlock: 10,
             cellPaddingInline: 12,

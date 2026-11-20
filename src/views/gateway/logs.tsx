@@ -290,7 +290,7 @@ export default function GatewayLogs() {
                   <div>
                     <pre style={{
                       margin: 0, padding: 8, maxHeight: 320, overflow: 'auto',
-                      background: '#fafafa', border: '1px solid #f0f0f0', borderRadius: 4,
+                      background: 'var(--zb-surface2)', border: '1px solid var(--zb-border)', borderRadius: 4,
                       fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12, whiteSpace: 'pre-wrap',
                     }}>
                       {prettyBody(detail.request_body)}

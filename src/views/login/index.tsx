@@ -46,7 +46,7 @@ export default function LoginPage() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: isDark ? '#09090b' : '#f8f8f8',
+        background: isDark ? '#0A0A0A' : '#FFFFFF',
         position: 'relative',
         overflow: 'hidden',
         fontFamily: 'var(--zb-font-sans)',
@@ -105,7 +105,7 @@ export default function LoginPage() {
           <h1 className="zb-animate-in zb-delay-1" style={{
             margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '0.1em',
             fontFamily: 'var(--zb-font-mono)',
-            color: isDark ? '#f0f0f0' : '#111',
+            color: isDark ? '#FFFFFF' : '#0A0A0A',
             textTransform: 'uppercase',
           }}>
             ZEBRA<span style={{ color: 'var(--zb-accent)' }}>·</span>AIOPS

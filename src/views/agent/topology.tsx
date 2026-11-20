@@ -48,8 +48,8 @@ function authHeader(): Record<string, string> {
 function surface(kind: NodeKind, focal: boolean) {
   if (focal) return { bg: 'var(--zb-surface2)', stroke: 'var(--zb-accent)', width: 2 };
   if (kind === 'data' || kind === 'risk') return { bg: 'var(--zb-surface2)', stroke: 'var(--zb-border)', width: 1 };
-  if (kind === 'ext' || kind === 'cloud' || kind === 'tunnel') return { bg: '#fafafa', stroke: '#e2e8f0', width: 1 };
-  return { bg: '#ffffff', stroke: '#e2e8f0', width: 1 };
+  if (kind === 'ext' || kind === 'cloud' || kind === 'tunnel') return { bg: 'var(--zb-surface2)', stroke: 'var(--zb-border)', width: 1 };
+  return { bg: 'var(--zb-surface2)', stroke: 'var(--zb-border)', width: 1 };
 }
 
 export default function TopologyPage() {

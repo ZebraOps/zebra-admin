@@ -221,7 +221,7 @@ export function rippleFrom(btn: HTMLElement, ev?: MouseEvent) {
 
 /** 取主题主色的 rgb 三元组，供 rgba() 拼透明度 */
 function accentRgb(): string {
-  const hex = getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim() || '#0F0F10';
+  const hex = getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim() || '#0A0A0A';
   const m = /^#?([0-9a-f]{6})$/i.exec(hex);
   if (!m) return '20, 184, 166';
   const n = parseInt(m[1], 16);

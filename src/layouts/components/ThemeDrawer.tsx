@@ -7,7 +7,7 @@ import { useAppStore } from '@/store/app';
 
 /** 常用强调色。第一个是默认（墨），其余是可选的彩色。 */
 const PRESET_COLORS = [
-  { hex: '#0F0F10', name: '墨（默认）' },
+  { hex: '#0A0A0A', name: '黑（默认）' },
   { hex: '#14B8A6', name: '青绿' },
   { hex: '#2F6FED', name: '蓝' },
   { hex: '#6366F1', name: '靛' },
@@ -93,7 +93,7 @@ export default function ThemeDrawer() {
                       outlineOffset: 2,
                     }}
                   >
-                    {active && <CheckOutlined style={{ fontSize: 11, color: c.hex === '#0F0F10' ? '#fff' : '#0F0F10' }} />}
+                    {active && <CheckOutlined style={{ fontSize: 11, color: c.hex === '#0A0A0A' ? '#fff' : '#0A0A0A' }} />}
                   </button>
                 </Tooltip>
               );
