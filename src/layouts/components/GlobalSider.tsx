@@ -97,7 +97,7 @@ export default function GlobalSider() {
       {/* Logo bar */}
       <div
         style={{
-          height: 62,
+          height: 56,
           display: 'flex', alignItems: 'center',
           padding: collapsed ? '0' : '0 16px',
           justifyContent: collapsed ? 'center' : 'flex-start',
@@ -105,22 +105,20 @@ export default function GlobalSider() {
           gap: 10, flexShrink: 0,
         }}
       >
-        {/* 品牌：直接用官网那份 logo（深色底用反白版，浅色底用金属黑版）。
-            金属版放在近黑底上会看不清，所以这里必须按明暗切换，不能固定一张。 */}
-        {collapsed ? (
-          <img
-            src={darkMode ? '/brand/symbol-on-dark.png' : '/brand/symbol.png'}
-            alt="ZebraOps"
-            style={{ height: 22, width: 'auto', display: 'block' }}
-          />
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
-            <img
-              src={darkMode ? '/brand/logo-on-dark.png' : '/brand/logo-on-light.png'}
-              alt="ZebraOps"
-              style={{ height: 19, width: 'auto', display: 'block' }}
-            />
-            <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--zb-text-3)', letterSpacing: '0.06em', lineHeight: 1.3, whiteSpace: 'nowrap' }}>
+        {/* 版式保持原样，只把图标换成官网那份 Z 符号（深色底用反白版） */}
+        <img
+          src={darkMode ? '/brand/symbol-on-dark.png' : '/brand/symbol.png'}
+          alt="ZEBRA·AIOPS"
+          style={{ height: 26, width: 'auto', flexShrink: 0, display: 'block' }}
+        />
+        {!collapsed && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2, lineHeight: 1.2 }}>
+            <span style={{ fontFamily: 'var(--zb-font-mono)', fontSize: 13, letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>
+              <span style={{ fontWeight: 700, color: 'var(--zb-text-1)' }}>ZEBRA</span>
+              <span style={{ fontWeight: 700, color: 'var(--zb-accent)', margin: '0 1px' }}>·</span>
+              <span style={{ fontWeight: 700, color: 'var(--zb-text-1)' }}>AIOPS</span>
+            </span>
+            <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--zb-text-2)', letterSpacing: '0.06em', lineHeight: 1.4 }}>
               斑马智能运维平台
             </span>
           </div>

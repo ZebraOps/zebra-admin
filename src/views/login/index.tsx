@@ -93,13 +93,22 @@ export default function LoginPage() {
         }} />
         {/* Logo */}
         <div style={{ textAlign: 'center', marginBottom: 32, position: 'relative' }}>
-          {/* 与官网同一份品牌资产：深色底用反白 wordmark，浅色底用金属黑版 */}
+          {/* 版式保持原样，只把图标换成官网那份 Z 符号 */}
           <img
             className="zb-animate-scale zb-pulse-glow"
-            src={isDark ? '/brand/logo-on-dark.png' : '/brand/logo-on-light.png'}
-            alt="ZebraOps"
-            style={{ height: 34, width: 'auto', display: 'inline-block', marginBottom: 14 }}
+            src={isDark ? '/brand/symbol-on-dark.png' : '/brand/symbol.png'}
+            alt="ZEBRA·AIOPS"
+            height={48}
+            style={{ width: 'auto', display: 'inline-block', marginBottom: 16 }}
           />
+          <h1 className="zb-animate-in zb-delay-1" style={{
+            margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '0.1em',
+            fontFamily: 'var(--zb-font-mono)',
+            color: isDark ? '#FFFFFF' : '#0A0A0A',
+            textTransform: 'uppercase',
+          }}>
+            ZEBRA<span style={{ color: 'var(--zb-accent)' }}>·</span>AIOPS
+          </h1>
           <p className="zb-animate-in zb-delay-2" style={{
             margin: '8px 0 0', fontSize: 12,
             color: isDark ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.45)',
