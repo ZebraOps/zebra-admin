@@ -1,13 +1,12 @@
 import { Drawer, Space, Typography, Divider, Segmented, ColorPicker, Button, Tooltip } from 'antd';
 import { SunOutlined, MoonOutlined, LaptopOutlined, UndoOutlined, CheckOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
-import { useThemeStore } from '@/store/theme';
+import { useThemeStore, onAccentFor } from '@/store/theme';
 import type { ButtonFx } from '@/store/theme';
 import { useAppStore } from '@/store/app';
 
-/** 常用强调色。第一个是默认（墨），其余是可选的彩色。 */
+/** 常用强调色。第一项不是具体颜色，而是「跟随明暗」（浅底墨/深底白）。 */
 const PRESET_COLORS = [
-  { hex: '#0A0A0A', name: '黑（默认）' },
   { hex: '#14B8A6', name: '青绿' },
   { hex: '#2F6FED', name: '蓝' },
   { hex: '#6366F1', name: '靛' },
@@ -19,7 +18,7 @@ const PRESET_COLORS = [
 
 export default function ThemeDrawer() {
   const { t } = useTranslation();
-  const { themeScheme, primaryColor, customColor, buttonFx, setThemeScheme, setPrimaryColor, resetPrimaryColor, setButtonFx } =
+  const { themeScheme, primaryColor, customColor, accentAdjusted, darkMode, buttonFx, setThemeScheme, setPrimaryColor, resetPrimaryColor, setButtonFx } =
     useThemeStore();
   const { themeDrawerVisible, closeThemeDrawer } = useAppStore();
 
@@ -71,6 +70,30 @@ export default function ThemeDrawer() {
           </div>
 
           <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            {/* 默认：跟随明暗（浅底墨 / 深底白），不是某个固定色值 */}
+            <Tooltip title="默认 · 跟随明暗">
+              <button
+                type="button"
+                aria-label="默认跟随明暗"
+                onClick={resetPrimaryColor}
+                style={{
+                  width: 24,
+                  height: 24,
+                  borderRadius: 6,
+                  cursor: 'pointer',
+                  border: '1px solid rgba(128,128,128,.35)',
+                  background: 'linear-gradient(135deg, #0A0A0A 0 50%, #FFFFFF 50% 100%)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  outline: isDefault ? '2px solid var(--zb-accent)' : '2px solid transparent',
+                  outlineOffset: 2,
+                }}
+              >
+                {isDefault && <CheckOutlined style={{ fontSize: 11, color: darkMode ? '#0A0A0A' : '#FFFFFF' }} />}
+              </button>
+            </Tooltip>
+
             {PRESET_COLORS.map((c) => {
               const active = primaryColor.toLowerCase() === c.hex.toLowerCase();
               return (
@@ -93,7 +116,7 @@ export default function ThemeDrawer() {
                       outlineOffset: 2,
                     }}
                   >
-                    {active && <CheckOutlined style={{ fontSize: 11, color: c.hex === '#0A0A0A' ? '#fff' : '#0A0A0A' }} />}
+                    {active && <CheckOutlined style={{ fontSize: 11, color: onAccentFor(c.hex) }} />}
                   </button>
                 </Tooltip>
               );
@@ -121,8 +144,10 @@ export default function ThemeDrawer() {
 
           <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 8 }}>
             {isDefault
-              ? '默认跟随明暗：浅底墨、深底纸。挑一个颜色即改为自定义。'
-              : '已使用自定义颜色，主按钮文字会自动在黑白间取对比度更高的一侧。'}
+              ? '默认跟随明暗：浅底墨、深底白。挑一个颜色即改为自定义。'
+              : accentAdjusted
+                ? `所选颜色在当前${darkMode ? '深色' : '浅色'}底上对比过低（菜单和按钮会看不见），已临时退回默认墨/白；切回另一模式会恢复你的颜色。`
+                : '已使用自定义颜色，主按钮文字会自动取对比度更高的一侧。'}
           </Typography.Text>
         </div>
 

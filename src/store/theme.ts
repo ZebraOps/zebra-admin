@@ -24,6 +24,46 @@ export function accentFor(dark: boolean): string {
   return dark ? ACCENT_DARK : ACCENT_LIGHT;
 }
 
+/** 相对亮度（0..1） */
+function luminance(hex: string): number | null {
+  const h = hex.replace('#', '').trim();
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+  if (full.length !== 6 || !/^[0-9a-fA-F]{6}$/.test(full)) return null;
+  const r = parseInt(full.slice(0, 2), 16) / 255;
+  const g = parseInt(full.slice(2, 4), 16) / 255;
+  const b = parseInt(full.slice(4, 6), 16) / 255;
+  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+/** 两色对比度（WCAG，1..21） */
+export function contrastRatio(a: string, b: string): number {
+  const la = luminance(a);
+  const lb = luminance(b);
+  if (la === null || lb === null) return 21;
+  const [hi, lo] = la > lb ? [la, lb] : [lb, la];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** 当前模式的页面底色 */
+export function surfaceFor(dark: boolean): string {
+  return dark ? '#0A0A0A' : '#FFFFFF';
+}
+
+export const MIN_UI_CONTRAST = 3;
+
+/**
+ * 交互用的强调色。
+ * 用户自定义色如果和当前底色太接近（比如深色模式下选了墨黑），
+ * 菜单选中态和主按钮就会融进背景 —— 这时退回当前模式的墨/纸，保证可用。
+ * 返回 null 表示「被调整过」。
+ */
+export function uiAccentFor(custom: string | null, dark: boolean): { accent: string; adjusted: boolean } {
+  const accent = custom ?? accentFor(dark);
+  if (contrastRatio(accent, surfaceFor(dark)) >= MIN_UI_CONTRAST) return { accent, adjusted: false };
+  return { accent: accentFor(dark), adjusted: true };
+}
+
 /** 底色 → 前景色：亮底给墨字，暗底给白字（主按钮文字、选中态图标都靠它） */
 export function onAccentFor(hex: string): string {
   const h = hex.replace('#', '').trim();
@@ -41,8 +81,10 @@ interface ThemeState {
   themeScheme: ThemeScheme;
   /** 用户自选强调色；null = 跟随明暗模式的默认墨/纸 */
   customColor: string | null;
-  /** 当前生效的强调色（customColor ?? 墨/纸） */
+  /** 当前生效的强调色（customColor ?? 墨/纸；对比过低时已退回墨/纸） */
   primaryColor: string;
+  /** 用户选的色在当前明暗下对比过低、已退回默认 */
+  accentAdjusted: boolean;
   /** 强调色上的文字色 */
   onAccent: string;
   darkMode: boolean;
@@ -73,13 +115,14 @@ const savedColor = localStg.get<string>('primaryColor');
 const initialScheme: ThemeScheme = savedScheme;
 const initialDark = savedDark !== null ? savedDark : computeDarkMode(initialScheme);
 const initialCustom = typeof savedColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(savedColor) ? savedColor : null;
+const initialUi = uiAccentFor(initialCustom, initialDark);
 
 /**
  * 把主题落到 DOM：class + 强调色变量。
  * CSS 里所有强调都从 --color-primary 派生，--zb-on-accent 负责「压在强调色上的文字」。
  */
 export function syncAccentToDom(dark: boolean, custom: string | null): void {
-  const accent = custom ?? accentFor(dark);
+  const accent = uiAccentFor(custom, dark).accent;
   const root = document.documentElement;
   root.style.setProperty('--color-primary', accent);
   root.style.setProperty('--zb-on-accent', onAccentFor(accent));
@@ -95,8 +138,9 @@ syncAccentToDom(initialDark, initialCustom);
 export const useThemeStore = create<ThemeState>((set, get) => ({
   themeScheme: initialScheme,
   customColor: initialCustom,
-  primaryColor: initialCustom ?? accentFor(initialDark),
-  onAccent: onAccentFor(initialCustom ?? accentFor(initialDark)),
+  primaryColor: initialUi.accent,
+  accentAdjusted: initialUi.adjusted,
+  onAccent: onAccentFor(initialUi.accent),
   darkMode: initialDark,
   buttonFx: savedButtonFx,
 
@@ -108,14 +152,15 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   setPrimaryColor: (hex) => {
     localStg.set('primaryColor', hex);
     syncAccentToDom(get().darkMode, hex);
-    set({ customColor: hex, primaryColor: hex, onAccent: onAccentFor(hex) });
+    const ui = uiAccentFor(hex, get().darkMode);
+    set({ customColor: hex, primaryColor: ui.accent, accentAdjusted: ui.adjusted, onAccent: onAccentFor(ui.accent) });
   },
 
   resetPrimaryColor: () => {
     localStg.remove('primaryColor');
     const accent = accentFor(get().darkMode);
     syncAccentToDom(get().darkMode, null);
-    set({ customColor: null, primaryColor: accent, onAccent: onAccentFor(accent) });
+    set({ customColor: null, primaryColor: accent, accentAdjusted: false, onAccent: onAccentFor(accent) });
   },
 
   setThemeScheme: (scheme) => {
@@ -140,10 +185,10 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       document.documentElement.classList.remove('dark');
     }
     const custom = get().customColor;
-    const accent = custom ?? accentFor(dark);
+    const ui = uiAccentFor(custom, dark);
     syncAccentToDom(dark, custom);
     localStg.set('darkMode', dark);
-    set({ darkMode: dark, primaryColor: accent, onAccent: onAccentFor(accent) });
+    set({ darkMode: dark, primaryColor: ui.accent, accentAdjusted: ui.adjusted, onAccent: onAccentFor(ui.accent) });
   }
 }));
 
