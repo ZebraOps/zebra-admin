@@ -5,7 +5,12 @@ import {
   Col,
   Drawer,
   Empty,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
   Row,
+  Select,
   Space,
   Switch,
   Table,
@@ -15,7 +20,7 @@ import {
   message
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { ClockCircleOutlined, PlayCircleOutlined, ReloadOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined, EditOutlined, PlayCircleOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import * as api from '@/service/api/job';
 import type { JobRow, JobRun, SchedulerStatus } from '@/service/api/job';
@@ -59,6 +64,309 @@ function StatBlock({ label, value, hint }: { label: string; value: string | numb
   );
 }
 
+interface JobFormValues {
+  name: string;
+  kind: 'cron' | 'interval' | 'once';
+  cron?: string;
+  interval_s?: number;
+  target_type: 'http' | 'internal';
+  target: string;
+  method?: string;
+  headersText?: string;
+  bodyText?: string;
+  timeout_s: number;
+  max_retries: number;
+  retry_backoff_s: number;
+  concurrency: 'allow' | 'forbid' | 'replace';
+  misfire_policy: 'skip' | 'run_once' | 'catch_up';
+  severity: 'P0' | 'P1' | 'P2';
+  notify_alert: boolean;
+  enabled: boolean;
+}
+
+const DEFAULTS: Partial<JobFormValues> = {
+  kind: 'interval',
+  interval_s: 60,
+  target_type: 'http',
+  method: 'POST',
+  timeout_s: 60,
+  max_retries: 0,
+  retry_backoff_s: 30,
+  concurrency: 'forbid',
+  misfire_policy: 'skip',
+  severity: 'P1',
+  notify_alert: true,
+  enabled: true,
+  headersText: '{}',
+  bodyText: '{}'
+};
+
+function jsonOrEmpty(text?: string, field = 'JSON') {
+  if (!text || !text.trim()) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`${field} 不是合法 JSON`);
+  }
+}
+
+function JobFormModal({
+  open,
+  initial,
+  onClose,
+  onSaved
+}: {
+  open: boolean;
+  initial: JobRow | null;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [form] = Form.useForm<JobFormValues>();
+  const kind = Form.useWatch('kind', form);
+  const targetType = Form.useWatch('target_type', form);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    if (initial) {
+      form.setFieldsValue({
+        ...DEFAULTS,
+        ...initial,
+        cron: initial.cron || '',
+        headersText: JSON.stringify(initial.headers ?? {}, null, 0),
+        bodyText: JSON.stringify(initial.body ?? {}, null, 0)
+      } as JobFormValues);
+    } else {
+      form.resetFields();
+      form.setFieldsValue(DEFAULTS as JobFormValues);
+    }
+  }, [open, initial, form]);
+
+  const submit = async () => {
+    const v = await form.validateFields();
+    setSaving(true);
+    try {
+      const payload: Record<string, unknown> = {
+        name: v.name,
+        kind: v.kind,
+        cron: v.kind === 'cron' ? v.cron : '',
+        interval_s: v.interval_s ?? 60,
+        target_type: v.target_type,
+        target: v.target,
+        method: v.method || 'POST',
+        headers: jsonOrEmpty(v.headersText, 'headers'),
+        body: jsonOrEmpty(v.bodyText, 'body'),
+        timeout_s: v.timeout_s,
+        max_retries: v.max_retries,
+        retry_backoff_s: v.retry_backoff_s,
+        concurrency: v.concurrency,
+        misfire_policy: v.misfire_policy,
+        severity: v.severity,
+        notify_alert: v.notify_alert,
+        enabled: v.enabled
+      };
+      if (initial) await api.updateJob(initial.id, payload);
+      else await api.createJob(payload);
+      message.success(initial ? '已保存' : '任务已创建');
+      onSaved();
+      onClose();
+    } catch (err) {
+      if (!isHandledError(err)) {
+        const msg = (err as { message?: string })?.message || '保存失败';
+        message.error(msg);
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      open={open}
+      title={initial ? `编辑任务 · ${initial.name}` : '新建任务'}
+      onCancel={onClose}
+      onOk={submit}
+      okText="保存"
+      confirmLoading={saving}
+      width={720}
+      destroyOnClose
+    >
+      <Form form={form} layout="vertical" size="small" style={{ marginTop: 12 }}>
+        <Row gutter={12}>
+          <Col span={12}>
+            <Form.Item name="name" label="任务名" rules={[{ required: true, message: '必填' }]}>
+              <Input placeholder="例：alert.probe.tick" disabled={!!initial} />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item name="kind" label="类型" rules={[{ required: true }]}>
+              <Select
+                options={[
+                  { label: '间隔（interval）', value: 'interval' },
+                  { label: 'Cron 表达式', value: 'cron' },
+                  { label: '一次性（once）', value: 'once' }
+                ]}
+              />
+            </Form.Item>
+          </Col>
+        </Row>
+        {kind === 'cron' ? (
+          <Form.Item
+            name="cron"
+            label="Cron（5 段：分 时 日 月 周，按 Asia/Shanghai 解释）"
+            rules={[{ required: true, message: '必填' }]}
+            extra="例：0 3 * * *（每天 3 点）、*/15 9-18 * * 1-5（工作日 9-18 点每 15 分钟）"
+          >
+            <Input placeholder="0 3 * * *" />
+          </Form.Item>
+        ) : (
+          <Form.Item name="interval_s" label="间隔（秒）" rules={[{ required: true }]}>
+            <InputNumber min={1} max={2592000} style={{ width: 200 }} />
+          </Form.Item>
+        )}
+
+        <Row gutter={12}>
+          <Col span={6}>
+            <Form.Item name="target_type" label="目标类型" rules={[{ required: true }]}>
+              <Select
+                options={[
+                  { label: 'HTTP', value: 'http' },
+                  { label: '内建任务', value: 'internal' }
+                ]}
+              />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item
+              name="target"
+              label={targetType === 'internal' ? '内建任务名（alert.prune / noop）' : '目标 URL'}
+              rules={[{ required: true, message: '必填' }]}
+            >
+              <Input placeholder={targetType === 'internal' ? 'alert.prune' : 'http://127.0.0.1:4127/health'} />
+            </Form.Item>
+          </Col>
+          <Col span={6}>
+            <Form.Item name="method" label="方法">
+              <Select
+                options={['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(m => ({ label: m, value: m }))}
+              />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        {targetType === 'http' ? (
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item
+                name="headersText"
+                label="请求头（JSON）"
+                rules={[
+                  {
+                    validator: (_, v) => {
+                      try {
+                        jsonOrEmpty(v, 'headers');
+                        return Promise.resolve();
+                      } catch (e) {
+                        return Promise.reject(new Error((e as Error).message));
+                      }
+                    }
+                  }
+                ]}
+              >
+                <Input.TextArea rows={2} placeholder='{"Authorization":"Bearer ..."}' />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="bodyText"
+                label="请求体（JSON）"
+                rules={[
+                  {
+                    validator: (_, v) => {
+                      try {
+                        jsonOrEmpty(v, 'body');
+                        return Promise.resolve();
+                      } catch (e) {
+                        return Promise.reject(new Error((e as Error).message));
+                      }
+                    }
+                  }
+                ]}
+              >
+                <Input.TextArea rows={2} placeholder='{"days":30}' />
+              </Form.Item>
+            </Col>
+          </Row>
+        ) : null}
+
+        <Row gutter={12}>
+          <Col span={6}>
+            <Form.Item name="timeout_s" label="超时（秒）" rules={[{ required: true }]}>
+              <InputNumber min={1} max={3600} style={{ width: '100%' }} />
+            </Form.Item>
+          </Col>
+          <Col span={6}>
+            <Form.Item name="max_retries" label="重试次数">
+              <InputNumber min={0} max={10} style={{ width: '100%' }} />
+            </Form.Item>
+          </Col>
+          <Col span={6}>
+            <Form.Item name="retry_backoff_s" label="重试间隔（秒）">
+              <InputNumber min={0} max={3600} style={{ width: '100%' }} />
+            </Form.Item>
+          </Col>
+          <Col span={6}>
+            <Form.Item name="severity" label="失败告警级别">
+              <Select
+                options={[
+                  { label: 'P0', value: 'P0' },
+                  { label: 'P1', value: 'P1' },
+                  { label: 'P2', value: 'P2' }
+                ]}
+              />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Row gutter={12}>
+          <Col span={8}>
+            <Form.Item name="concurrency" label="并发策略" tooltip="上一轮没跑完时这一轮怎么办">
+              <Select
+                options={[
+                  { label: 'forbid · 跳过（推荐）', value: 'forbid' },
+                  { label: 'allow · 允许并行', value: 'allow' },
+                  { label: 'replace · 替换旧的', value: 'replace' }
+                ]}
+              />
+            </Form.Item>
+          </Col>
+          <Col span={8}>
+            <Form.Item name="misfire_policy" label="错过执行" tooltip="重启/选主切换期间漏掉的执行怎么处理">
+              <Select
+                options={[
+                  { label: 'skip · 跳过并记录（推荐）', value: 'skip' },
+                  { label: 'run_once · 补一次', value: 'run_once' },
+                  { label: 'catch_up · 按计划补', value: 'catch_up' }
+                ]}
+              />
+            </Form.Item>
+          </Col>
+          <Col span={4}>
+            <Form.Item name="notify_alert" label="失败告警" valuePropName="checked">
+              <Switch />
+            </Form.Item>
+          </Col>
+          <Col span={4}>
+            <Form.Item name="enabled" label="启用" valuePropName="checked">
+              <Switch />
+            </Form.Item>
+          </Col>
+        </Row>
+      </Form>
+    </Modal>
+  );
+}
+
 export default function JobCenter() {
   const [jobs, setJobs] = useState<JobRow[]>([]);
   const [status, setStatus] = useState<SchedulerStatus | null>(null);
@@ -66,6 +374,8 @@ export default function JobCenter() {
   const [loading, setLoading] = useState(false);
   const [detail, setDetail] = useState<{ job: JobRow; runs: JobRun[] } | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<JobRow | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -174,6 +484,17 @@ export default function JobCenter() {
       fixed: 'right',
       render: (_, r) => (
         <Space size={4}>
+          <Button
+            type="link"
+            size="small"
+            icon={<EditOutlined />}
+            onClick={() => {
+              setEditing(r);
+              setFormOpen(true);
+            }}
+          >
+            编辑
+          </Button>
           <Button type="link" size="small" onClick={() => openDetail(r)}>
             记录
           </Button>
@@ -237,9 +558,22 @@ export default function JobCenter() {
           </Space>
         }
         extra={
-          <Button size="small" icon={<ReloadOutlined />} onClick={load} loading={loading}>
-            刷新
-          </Button>
+          <Space>
+            <Button
+              size="small"
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => {
+                setEditing(null);
+                setFormOpen(true);
+              }}
+            >
+              新建任务
+            </Button>
+            <Button size="small" icon={<ReloadOutlined />} onClick={load} loading={loading}>
+              刷新
+            </Button>
+          </Space>
         }
       >
         <Table<JobRow>
@@ -267,6 +601,13 @@ export default function JobCenter() {
           scroll={{ x: 900 }}
         />
       </Card>
+
+      <JobFormModal
+        open={formOpen}
+        initial={editing}
+        onClose={() => setFormOpen(false)}
+        onSaved={load}
+      />
 
       <Drawer
         open={!!detail}

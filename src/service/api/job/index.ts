@@ -11,6 +11,8 @@ export interface JobRow {
   target_type: 'http' | 'internal';
   target: string;
   method: string;
+  headers: Record<string, string>;
+  body: Record<string, unknown>;
   timeout_s: number;
   max_retries: number;
   concurrency: 'allow' | 'forbid' | 'replace';
@@ -52,6 +54,9 @@ export const listJobs = () => http.get<{ items: JobRow[] }>('/job/api/jobs');
 export const listRuns = (limit = 50) => http.get<{ items: JobRun[] }>('/job/api/runs', { limit });
 export const getJobRuns = (id: number, limit = 20) =>
   http.get<{ items: JobRun[] }>(`/job/api/jobs/${id}/runs`, { limit });
+export const createJob = (body: Record<string, unknown>) =>
+  http.post<JobRow>('/job/api/jobs', body);
+export const deleteJob = (id: number) => http.delete<{ ok: boolean }>(`/job/api/jobs/${id}`);
 export const runNow = (id: number) => http.post<Record<string, unknown>>(`/job/api/jobs/${id}/run`);
 export const updateJob = (id: number, body: Record<string, unknown>) =>
   http.patch<JobRow>(`/job/api/jobs/${id}`, body);
