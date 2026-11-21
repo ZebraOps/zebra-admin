@@ -38,6 +38,17 @@ import { isHandledError } from '@/service/request';
  *    最近一次同名发布是 FAILED 还是 SUCCESS，决定了第一眼往哪查。
  */
 
+const KIND_LABEL: Record<string, string> = {
+  metric_alert: '指标',
+  cloud_event: '云事件',
+  middleware_event: '中间件',
+  log_anomaly: '日志',
+  probe: '探测',
+  job_failure: '任务',
+  manual: '人工',
+  unknown: '—'
+};
+
 const SEV_META: Record<string, { label: string; color: string }> = {
   P0: { label: 'P0', color: 'red' },
   P1: { label: 'P1', color: 'orange' },
@@ -161,6 +172,24 @@ export default function AlertCenter() {
 
   const columns: ColumnsType<AlertRow> = [
     { title: '级别', dataIndex: 'severity', width: 76, render: sevTag, filters: false },
+    {
+      title: '种类',
+      dataIndex: 'signal_kind',
+      width: 84,
+      render: v => <Tag style={{ marginInlineEnd: 0 }}>{KIND_LABEL[v as string] ?? v ?? '—'}</Tag>
+    },
+    {
+      title: '实体',
+      width: 160,
+      render: (_, r) =>
+        r.entity_kind || r.entity_id ? (
+          <Typography.Text style={{ fontSize: 12 }} ellipsis>
+            {r.entity_kind}:{r.entity_id}
+          </Typography.Text>
+        ) : (
+          <Typography.Text type="secondary">—</Typography.Text>
+        )
+    },
     {
       title: '服务 / 环境',
       dataIndex: 'service',

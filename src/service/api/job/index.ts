@@ -1,0 +1,57 @@
+import { httpRaw as http } from '../../request';
+
+/** ZebraJob（薄调度内核，4128）——裸 JSON 接口，走 /job 前缀 */
+export interface JobRow {
+  id: number;
+  name: string;
+  kind: 'cron' | 'interval' | 'once';
+  cron: string;
+  interval_s: number;
+  timezone: string;
+  target_type: 'http' | 'internal';
+  target: string;
+  method: string;
+  timeout_s: number;
+  max_retries: number;
+  concurrency: 'allow' | 'forbid' | 'replace';
+  misfire_policy: 'skip' | 'run_once' | 'catch_up';
+  severity: 'P0' | 'P1' | 'P2';
+  notify_alert: boolean;
+  enabled: boolean;
+  owner: string;
+  next_run_at: string | null;
+  last_run_at: string | null;
+  last_status: string;
+}
+
+export interface JobRun {
+  id: number;
+  job_id: number;
+  job_name?: string;
+  instance_id: string;
+  scheduled_at: string | null;
+  started_at: string;
+  finished_at: string | null;
+  status: 'running' | 'success' | 'failed' | 'timeout' | 'skipped' | 'blocked';
+  attempt: number;
+  duration_ms: number | null;
+  status_code: number | null;
+  output: string;
+  error: string;
+}
+
+export interface SchedulerStatus {
+  instance: string;
+  tick_seconds: number;
+  workers: number;
+  leader: { holder: string; expires_at: string; acquired_at: string } | null;
+}
+
+export const getStatus = () => http.get<SchedulerStatus>('/job/api/status');
+export const listJobs = () => http.get<{ items: JobRow[] }>('/job/api/jobs');
+export const listRuns = (limit = 50) => http.get<{ items: JobRun[] }>('/job/api/runs', { limit });
+export const getJobRuns = (id: number, limit = 20) =>
+  http.get<{ items: JobRun[] }>(`/job/api/jobs/${id}/runs`, { limit });
+export const runNow = (id: number) => http.post<Record<string, unknown>>(`/job/api/jobs/${id}/run`);
+export const updateJob = (id: number, body: Record<string, unknown>) =>
+  http.patch<JobRow>(`/job/api/jobs/${id}`, body);

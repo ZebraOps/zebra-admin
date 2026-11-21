@@ -5,6 +5,10 @@ export interface AlertRow {
   id: number;
   name: string;
   severity: 'P0' | 'P1' | 'P2';
+  signal_kind?: string;
+  entity_kind?: string;
+  entity_id?: string;
+  source_ref?: Record<string, string>;
   status: 'firing' | 'resolved';
   service: string;
   environment: string;

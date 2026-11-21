@@ -52,6 +52,10 @@ export default defineConfig(({ mode }) => {
           target: env.VITE_BASE_URL,
           changeOrigin: true
         },
+        '/job/': {
+          target: env.VITE_BASE_URL,
+          changeOrigin: true
+        },
         // 小马（平台内置助手）—— 独立进程 4126
         '/assistant': {
           target: 'http://127.0.0.1:4126',

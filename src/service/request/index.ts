@@ -199,7 +199,9 @@ async function rawRequest<T = unknown>(config: AxiosRequestConfig): Promise<T> {
 export const httpRaw = {
   get: <T = unknown>(url: string, params?: Record<string, unknown>) =>
     rawRequest<T>({ method: 'GET', url, params }),
-  post: <T = unknown>(url: string, data?: unknown) => rawRequest<T>({ method: 'POST', url, data })
+  post: <T = unknown>(url: string, data?: unknown) => rawRequest<T>({ method: 'POST', url, data }),
+  patch: <T = unknown>(url: string, data?: unknown) => rawRequest<T>({ method: 'PATCH', url, data }),
+  delete: <T = unknown>(url: string) => rawRequest<T>({ method: 'DELETE', url })
 };
 
 export const http = {

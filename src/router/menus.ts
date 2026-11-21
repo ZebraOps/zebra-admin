@@ -17,6 +17,13 @@ export const staticMenus: MenuNode[] = [
     order: 2
   },
   {
+    key: 'jobs',
+    label: 'route.jobs',
+    icon: 'mdi:clock-time-eight-outline',
+    path: '/jobs',
+    order: 3
+  },
+  {
     key: 'org',
     label: 'route.org',
     icon: 'mdi:account-group-outline',

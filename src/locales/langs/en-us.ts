@@ -69,6 +69,7 @@ const enUS = {
     '404': 'Not Found',
     '500': 'Server Error',
     'iframe-page': 'Iframe Page',
+    jobs: 'Schedules',
     alert: 'Alerts',
     home: 'Dashboard',
     agent: 'AIOps',
