@@ -79,6 +79,9 @@ export const updateJob = (id: number, body: Record<string, unknown>) =>
   http.patch<JobRow>(`/job/api/jobs/${id}`, body);
 
 export interface ApprovalRow {
+  min_approvals?: number;
+  vote_count?: number;
+  votes?: { actor: string; approve: boolean; reason?: string }[];
   id: number;
   job_id: number;
   job_name: string;

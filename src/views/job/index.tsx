@@ -206,9 +206,24 @@ function StepItem({
               <Input placeholder="即将清理 30 天前的告警数据，确认继续？" />
             </Form.Item>
           </Col>
-          <Col span={6}>
+          <Col span={9}>
             <Form.Item name={[field.name, 'timeout_minutes']} label="超时（分钟）" tooltip="到期没人批则中止">
               <InputNumber min={1} max={10080} style={{ width: '100%' }} placeholder="60" />
+            </Form.Item>
+          </Col>
+          <Col span={9}>
+            <Form.Item
+              name={[field.name, 'min_approvals']}
+              label="需几人批准"
+              tooltip="把高危操作交给人时，也要防「一个人手滑」。同一人不能重复计票，任一否决即中止"
+            >
+              <Select
+                options={[
+                  { label: '1 人（普通）', value: 1 },
+                  { label: '2 人（高危）', value: 2 },
+                  { label: '3 人（极高危）', value: 3 }
+                ]}
+              />
             </Form.Item>
           </Col>
         </Row>
@@ -359,6 +374,7 @@ function JobFormModal({
           return {
             name: st.name,
             type: 'approval',
+            min_approvals: Number(st.min_approvals ?? 1),
             prompt: st.prompt || '请确认是否继续执行后续步骤',
             timeout_minutes: st.timeout_minutes || 60
           };
@@ -880,6 +896,23 @@ export default function JobCenter() {
                     {dayjs().diff(dayjs(v), 'minute')} 分钟
                   </span>
                 )
+              },
+              {
+                title: '批准进度',
+                width: 130,
+                render: (_, r) => {
+                  const need = Number((r as any).min_approvals ?? 1);
+                  const got = Number((r as any).vote_count ?? 0);
+                  if (need <= 1) return <Tag>单人</Tag>;
+                  const voters = ((r as any).votes ?? []).map((v: any) => v.actor).join('、');
+                  return (
+                    <Tooltip title={voters ? `已投：${voters}` : '还没有人投'}>
+                      <Tag color={got + 1 >= need ? 'orange' : 'default'}>
+                        {got}/{need} 已批准
+                      </Tag>
+                    </Tooltip>
+                  );
+                }
               },
               { title: '执行记录', dataIndex: 'run_id', width: 100, render: v => `#${v}` },
               {
