@@ -154,6 +154,18 @@ pnpm preview
 
 排查顺序建议：源码 → dev server 返回的模块（`curl http://127.0.0.1:4120/src/views/xxx.tsx | grep 关键文案`）→ 页面渲染。第二步能立刻区分"没改到"和"改到了但没生效"。
 
+**4. 换了 dev 端口，所有写操作会 403（GET 却正常）。**
+网关的 CORS 白名单是硬编码的（`ZebraGateway/main.go`：4120、18080、`zebra.zops.org.cn` 等）。
+浏览器对非 GET 请求一律带 `Origin`，端口不在白名单 → gin-cors 直接返回 **403 且响应体为空**。
+现象极具误导性：列表能查（GET 无 Origin 校验），一保存就失败，看着像「接口没权限」。
+临时起在 4132 之类的端口验收时，要么换回 4120，要么把端口加进白名单——别去查 RBAC 权限点。
+
+**5. 后端 helper 名别想当然。** 本项目的裸 JSON 实例在 `service/api/*` 里是
+`import { httpRaw as http }`：写 `httpRaw.get(...)` 会 `ReferenceError`（整页白屏，
+只弹一个「加载失败」）；`httpRaw.get(url, params)` 的第二个参数**就是 query 本身**，
+再包一层 `{ params }` 会变成 `params[hours]=24`，后端 422，`Promise.all` 整体 reject，
+页面所有数据变空。多个请求并列时用 `Promise.allSettled`，别让次要区块拖垮整页。
+
 ## ⚙️ 环境变量
 
 在项目根目录创建 `.env.local` 文件（已在 `.gitignore` 中）：
