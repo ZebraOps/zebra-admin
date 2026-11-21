@@ -1,6 +1,8 @@
+import PageHead from '@/components/PageHead';
+import { metaFor } from '@/router/pageMeta';
 import { lazy, Suspense, useEffect } from 'react';
 import { Layout, Drawer } from 'antd';
-import { Outlet } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 import { useAppStore } from '@/store/app';
 
 const { Sider, Header, Content } = Layout;
@@ -20,6 +22,8 @@ export default function BaseLayout() {
   const setIsMobile = useAppStore((s) => s.setIsMobile);
   const mobileSiderOpen = useAppStore((s) => s.mobileSiderOpen);
   const setMobileSiderOpen = useAppStore((s) => s.setMobileSiderOpen);
+  const { pathname } = useLocation();
+  const meta = metaFor(pathname);
   const themeDrawerVisible = useAppStore((s) => s.themeDrawerVisible);
 
   useEffect(() => {
@@ -49,8 +53,8 @@ export default function BaseLayout() {
           <Sider
             collapsed={siderCollapsed}
             onCollapse={setSiderCollapsed}
-            width={220}
-            collapsedWidth={56}
+            width={224}
+            collapsedWidth={64}
             style={{
               position: 'fixed',
               left: 0,
@@ -135,6 +139,8 @@ export default function BaseLayout() {
                 <Suspense fallback={null}>
                   <GlobalBreadcrumb />
                 </Suspense>
+                {/* v3 统一页面头：极窄屏不显示，避免和内容抢空间 */}
+                {!isMobile && meta ? <PageHead {...meta} /> : null}
                 {reloadFlag && <Outlet />}
               </div>
             </div>

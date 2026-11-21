@@ -1,0 +1,372 @@
+/**
+ * ZebraOps Design System v3 — Monochrome Intelligence
+ * 唯一颜色/字号来源。组件只引用 --zo-* 或 .zo-text-*，不写死 hex、不临时拼字号。
+ * 规范见 docs/DESIGN-v3.md（黑白分明，运维有道）。
+ */
+
+:root {
+  /* ---- Core ---- */
+  --zo-bg: #f5f5f5;
+  --zo-surface: #ffffff;
+  --zo-surface-2: #f0f0f0;
+  --zo-surface-3: #e8e8e8;
+  --zo-border: #e5e5e5;
+  --zo-border-strong: #cfcfcf;
+  --zo-text-1: #111111;
+  --zo-text-2: #555555;
+  --zo-text-3: #888888;
+  --zo-inverse: #111111;
+  --zo-focus: #666666;
+
+  /* ---- Semantic（只用于状态，不做装饰） ---- */
+  --zo-success: #16a34a;
+  --zo-warning: #d97706;
+  --zo-danger: #dc2626;
+  --zo-info: #64748b;
+
+  /* 状态浅底：低饱和，避免铺满整张卡片 */
+  --zo-success-soft: #eef7f1;
+  --zo-warning-soft: #fdf4e7;
+  --zo-danger-soft: #fdeeee;
+  --zo-info-soft: #f1f3f6;
+
+  /* ---- Radius ---- */
+  --zo-radius-tag: 4px;
+  --zo-radius-control: 6px;
+  --zo-radius-card: 10px;
+  --zo-radius-modal: 12px;
+
+  /* ---- Space（8px 基准，4px 微调） ---- */
+  --zo-space-1: 4px;
+  --zo-space-2: 8px;
+  --zo-space-3: 12px;
+  --zo-space-4: 16px;
+  --zo-space-5: 24px;
+  --zo-space-6: 32px;
+  --zo-space-7: 48px;
+  --zo-space-8: 64px;
+
+  /* ---- Fonts ---- */
+  --zo-font-ui: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC',
+    'Microsoft YaHei', system-ui, sans-serif;
+  --zo-font-mono: 'JetBrains Mono', SFMono-Regular, Consolas, monospace;
+}
+
+.dark {
+  --zo-bg: #090909;
+  --zo-surface: #111111;
+  --zo-surface-2: #191919;
+  --zo-surface-3: #222222;
+  --zo-border: #2b2b2b;
+  --zo-border-strong: #444444;
+  --zo-text-1: #f5f5f5;
+  --zo-text-2: #b5b5b5;
+  /* 规范给的是 #777777；在 #111111 卡片上只有 4.5:1，实测截图偏弱（小字尤其），
+     这里提到 #8a8a8a（≈5.6:1）。这是对 v3 的一处有意偏离，理由是无障碍要求优先。 */
+  --zo-text-3: #8a8a8a;
+  --zo-inverse: #f5f5f5;
+  --zo-focus: #bdbdbd;
+
+  /* 深色下语义色提亮，保持低饱和 */
+  --zo-success: #4ade80;
+  --zo-warning: #fbbf24;
+  --zo-danger: #f87171;
+  --zo-info: #94a3b8;
+
+  --zo-success-soft: rgba(74, 222, 128, 0.12);
+  --zo-warning-soft: rgba(251, 191, 36, 0.12);
+  --zo-danger-soft: rgba(248, 113, 113, 0.12);
+  --zo-info-soft: rgba(148, 163, 184, 0.12);
+}
+
+/* ── 具名文本样式：需要新字号先加 token，不在组件里临时拼 ── */
+.zo-text-display {
+  font-size: 32px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+.zo-text-h1 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.zo-text-h2 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.zo-text-h3 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.zo-text-body {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.55;
+}
+.zo-text-table {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.zo-text-table-strong {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.zo-text-caption {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.zo-text-micro {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+}
+.zo-text-code {
+  font-family: var(--zo-font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 数字/时间/ID 一律等宽数字，列内右对齐靠 .zo-num */
+.zo-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 页面头：Eyebrow / Title / Description 三层 ── */
+.zo-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--zo-space-4);
+  margin-bottom: var(--zo-space-4);
+}
+.zo-page-head__eyebrow {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--zo-text-3);
+  margin-bottom: var(--zo-space-1);
+}
+.zo-page-head__title {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--zo-text-1);
+}
+.zo-page-head__desc {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--zo-text-2);
+  max-width: 68ch;
+  margin-top: var(--zo-space-1);
+}
+
+/* ── 表格规格（核心组件） ── */
+.zo-table .ant-table-thead > tr > th {
+  background: var(--zo-surface-2) !important;
+  color: var(--zo-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--zo-border);
+}
+.zo-table .ant-table-tbody > tr > td {
+  font-size: 13px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.zo-table .ant-table-tbody > tr:hover > td {
+  background: color-mix(in srgb, var(--zo-text-1) 4%, transparent) !important;
+}
+/* 表格内状态色只给状态本身，不给整行染色 */
+.zo-table .ant-tag {
+  border-radius: var(--zo-radius-tag);
+}
+
+/* ─────────────────────────────────────────────────────────────
+ * Ant Design 全局对齐（v3）
+ * 放在这里而不是逐页改：40 个页面各写一套样式必然走形，
+ * 统一在 token 层收口，页面作者不需要记得。
+ * ───────────────────────────────────────────────────────────── */
+
+/* 控件高度：标准 34 / 紧凑 28 / 大 40 */
+.ant-btn {
+  border-radius: var(--zo-radius-control);
+  font-weight: 550;
+}
+.ant-btn-sm {
+  height: 28px;
+  padding-inline: 10px;
+  font-size: 13px;
+}
+.ant-btn:not(.ant-btn-sm):not(.ant-btn-lg) {
+  height: 34px;
+  font-size: 13px;
+}
+.ant-btn-lg {
+  height: 40px;
+  font-size: 14px;
+}
+/* 主按钮不做渐变、不做投影，只靠黑白反差 */
+.ant-btn-primary {
+  box-shadow: none !important;
+  background: var(--zo-inverse);
+  border-color: var(--zo-inverse);
+}
+.ant-btn-primary:not(:disabled):hover {
+  opacity: 0.88;
+  background: var(--zo-inverse) !important;
+  border-color: var(--zo-inverse) !important;
+}
+
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-select-selector,
+.ant-input-number,
+.ant-picker {
+  border-radius: var(--zo-radius-control) !important;
+  border-color: var(--zo-border-strong) !important;
+  font-size: 13px;
+}
+.ant-input:focus,
+.ant-input-focused,
+.ant-input-affix-wrapper-focused,
+.ant-select-focused .ant-select-selector {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--zo-focus) 35%, transparent) !important;
+  border-color: var(--zo-focus) !important;
+}
+
+/* 卡片：无阴影，靠边框与明度分层 */
+.ant-card {
+  border-radius: var(--zo-radius-card);
+  border-color: var(--zo-border);
+  box-shadow: none;
+}
+.ant-card-head {
+  min-height: 48px;
+  border-bottom-color: var(--zo-border);
+}
+.ant-card-head-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* 表格：表头 12/600 灰底，行 13px，行高约 44px */
+.ant-table-thead > tr > th {
+  background: var(--zo-surface-2) !important;
+  color: var(--zo-text-2) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  border-bottom: 1px solid var(--zo-border) !important;
+}
+.ant-table-tbody > tr > td {
+  font-size: 13px;
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
+  border-bottom-color: var(--zo-border) !important;
+}
+.ant-table-tbody > tr:hover > td {
+  background: color-mix(in srgb, var(--zo-text-1) 4%, transparent) !important;
+}
+/* 数字、时间、ID：等宽数字，列宽不跳 */
+.ant-table-tbody td .ant-typography,
+.ant-table-tbody td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 标签：4px 圆角，状态色只给状态本身 */
+.ant-tag {
+  border-radius: var(--zo-radius-tag);
+  font-size: 12px;
+  font-weight: 500;
+  margin-inline-end: 6px;
+}
+
+/* 分页：28px 高，当前页黑白反差实底 */
+.ant-pagination .ant-pagination-item,
+.ant-pagination .ant-pagination-prev,
+.ant-pagination .ant-pagination-next {
+  min-width: 28px;
+  height: 28px;
+  line-height: 26px;
+  border-radius: var(--zo-radius-control);
+  font-size: 13px;
+}
+.ant-pagination .ant-pagination-item-active {
+  background: var(--zo-inverse);
+  border-color: var(--zo-inverse);
+}
+.ant-pagination .ant-pagination-item-active a {
+  color: var(--zo-surface) !important;
+}
+
+/* 抽屉/弹窗：12px 圆角，中性阴影 */
+.ant-modal-content,
+.ant-drawer-content {
+  border-radius: var(--zo-radius-modal);
+}
+
+/* 语义状态：低饱和浅底 + 深色文字，不铺满卡片 */
+.ant-tag-green {
+  background: var(--zo-success-soft) !important;
+  border-color: transparent !important;
+  color: var(--zo-success) !important;
+}
+.ant-tag-orange,
+.ant-tag-gold {
+  background: var(--zo-warning-soft) !important;
+  border-color: transparent !important;
+  color: var(--zo-warning) !important;
+}
+.ant-tag-red,
+.ant-tag-volcano {
+  background: var(--zo-danger-soft) !important;
+  border-color: transparent !important;
+  color: var(--zo-danger) !important;
+}
+.ant-tag-blue,
+.ant-tag-cyan,
+.ant-tag-purple {
+  background: var(--zo-info-soft) !important;
+  border-color: transparent !important;
+  color: var(--zo-info) !important;
+}
+
+/* 键盘焦点：中性灰环，不用彩色发光 */
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--zo-focus) 60%, transparent);
+  outline-offset: 2px;
+}
+
+/* 动效：120–220ms，尊重「减少动态效果」 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* 深色下表头与内容只差 8 个明度级，靠边框补一层分离（截图实测偏弱） */
+.dark .ant-table-thead > tr > th {
+  border-bottom: 1px solid var(--zo-border-strong) !important;
+}
+.dark .ant-card,
+.dark .ant-table-wrapper .ant-table {
+  border-color: var(--zo-border);
+}
+.dark .zo-page-head__eyebrow {
+  color: var(--zo-text-3);
+}

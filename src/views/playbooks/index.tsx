@@ -206,6 +206,7 @@ export default function Playbooks() {
           告警命中条件后会启动对应的处置编排；同一预案在冷却窗口内只触发一次。编排里的审批与验证由任务调度执行。
         </Typography.Paragraph>
         <Table<PlaybookRow>
+          className="zo-table"
           size="small"
           rowKey="id"
           loading={loading}

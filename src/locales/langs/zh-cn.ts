@@ -71,6 +71,7 @@ const zhCN = {
     'iframe-page': '外链页面',
     playbooks: '处置预案',
     jobs: '任务调度',
+    alerts: '告警中心',
     alert: '告警中心',
     home: '首页',
     agent: '智能运维',

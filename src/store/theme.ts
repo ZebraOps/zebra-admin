@@ -17,8 +17,8 @@ export type ButtonFx = 'none' | 'particles' | 'ripple';
  *   深色底 → 纸（近白）主按钮 = 白底黑字
  * 「黑白分明」是**默认**基调，不是强制：用户仍可在主题设置里挑自己的颜色。
  */
-export const ACCENT_LIGHT = '#0A0A0A'; // 黑
-export const ACCENT_DARK = '#FFFFFF'; // 白
+export const ACCENT_LIGHT = '#111111'; // 墨（v3 --zo-text-1 / --zo-inverse）
+export const ACCENT_DARK = '#F5F5F5'; // 纸（v3 深色反差按钮）
 
 export function accentFor(dark: boolean): string {
   return dark ? ACCENT_DARK : ACCENT_LIGHT;
@@ -47,7 +47,8 @@ export function contrastRatio(a: string, b: string): number {
 
 /** 当前模式的页面底色 */
 export function surfaceFor(dark: boolean): string {
-  return dark ? '#0A0A0A' : '#FFFFFF';
+  // v3：浅色页面底 #F5F5F5、卡片 #FFFFFF；深色底 #090909、卡片 #111111
+  return dark ? '#090909' : '#F5F5F5';
 }
 
 export const MIN_UI_CONTRAST = 3;

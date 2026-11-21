@@ -320,6 +320,7 @@ export default function AlertCenter() {
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="近 24 小时没有反复报的告警" />
         ) : (
           <Table<api.NoiseRow>
+            className="zo-table"
             size="small"
             rowKey={r => `${r.service}-${r.name}-${r.severity}`}
             dataSource={noise.slice(0, 6)}
@@ -398,6 +399,7 @@ export default function AlertCenter() {
         }
       >
         <Table<AlertRow>
+          className="zo-table"
           size="small"
           rowKey="id"
           loading={loading}
@@ -454,6 +456,7 @@ export default function AlertCenter() {
             <Card size="small" title="关联变更">
               {detail.related_changes?.length ? (
                 <Table
+                  className="zo-table"
                   size="small"
                   rowKey="task_id"
                   pagination={false}
@@ -480,6 +483,7 @@ export default function AlertCenter() {
             <Card size="small" title="触发的处置预案">
               {(detail.playbook_runs ?? []).length ? (
                 <Table
+                  className="zo-table"
                   size="small"
                   rowKey={(r, i) => `${r.playbook}-${i}`}
                   pagination={false}
@@ -527,6 +531,7 @@ export default function AlertCenter() {
             <Card size="small" title="推送记录">
               {(detail.notifications ?? []).length ? (
                 <Table
+                  className="zo-table"
                   size="small"
                   rowKey={(r, i) => `${r.channel}-${i}`}
                   pagination={false}

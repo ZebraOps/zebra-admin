@@ -926,6 +926,7 @@ export default function JobCenter() {
           extra={<Typography.Text type="secondary">执行已挂起，等待有人做决定</Typography.Text>}
         >
           <Table<ApprovalRow>
+            className="zo-table"
             size="small"
             rowKey="id"
             pagination={false}
@@ -1014,6 +1015,7 @@ export default function JobCenter() {
         }
       >
         <Table<JobRow>
+          className="zo-table"
           size="small"
           rowKey="id"
           loading={loading}
@@ -1027,6 +1029,7 @@ export default function JobCenter() {
 
       <Card size="small" title="最近执行">
         <Table<JobRun>
+          className="zo-table"
           size="small"
           rowKey="id"
           columns={[
@@ -1082,6 +1085,7 @@ export default function JobCenter() {
               失败通知 {detail.job.notify_alert ? `开（${detail.job.severity}）` : '关'}
             </Typography.Text>
             <Table<JobRun>
+              className="zo-table"
               size="small"
               rowKey="id"
               columns={runColumns}

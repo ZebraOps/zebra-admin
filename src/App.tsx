@@ -58,11 +58,11 @@ function App() {
           colorPrimary: primaryColor,
           colorLink: primaryColor,
           // 表面：浅色=白（内容空间），深色=黑底 + 深灰卡片
-          colorBgBase: darkMode ? '#0A0A0A' : '#FFFFFF',
-          colorBgContainer: darkMode ? '#202020' : '#FFFFFF',
-          colorBgElevated: darkMode ? '#262626' : '#FFFFFF',
-          colorBorder: darkMode ? 'rgba(255,255,255,0.20)' : 'rgba(10,10,10,0.15)',
-          colorBorderSecondary: darkMode ? 'rgba(255,255,255,0.08)' : 'rgba(10,10,10,0.08)',
+          colorBgBase: darkMode ? '#090909' : '#F5F5F5',
+          colorBgContainer: darkMode ? '#111111' : '#FFFFFF',
+          colorBgElevated: darkMode ? '#191919' : '#FFFFFF',
+          colorBorder: darkMode ? '#2B2B2B' : '#E5E5E5',
+          colorBorderSecondary: darkMode ? '#222222' : '#EFEFEF',
           colorText: darkMode ? '#FFFFFF' : '#0A0A0A',
           colorTextSecondary: darkMode ? '#D4D4D4' : '#202020',
           colorTextTertiary: darkMode ? '#999999' : '#777777',
@@ -84,7 +84,7 @@ function App() {
           borderRadiusLG: 10,
           borderRadiusSM: 4,
           fontSize: 14,
-          fontFamily: "'Rubik', 'Outfit', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif",
+          fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif",
           // 控件高度只有这一个来源。之前 CSS 里又把 input/select 钉成 38px，
           // 按钮走 token 是 34px，于是「搜索框 38、搜索按钮 34」差了 4px，
           // 工具条看着就是参差的。改高度只改这里。

@@ -8,7 +8,6 @@ import { useState, useRef } from 'react';
 import type { ProFormInstance } from '@ant-design/pro-components';
 import { useThemeStore } from '@/store/theme';
 import LoginBackdrop from './LoginBackdrop';
-import { TracedBorder } from '@/components/ui/button-border';
 
 interface LoginFormValues {
   userName: string;
@@ -104,14 +103,14 @@ export default function LoginPage() {
           <h1 className="zb-animate-in zb-delay-1" style={{
             margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '0.1em',
             fontFamily: 'var(--zb-font-mono)',
-            color: isDark ? '#FFFFFF' : '#0A0A0A',
+            color: 'var(--zo-text-1)',
             textTransform: 'uppercase',
           }}>
             ZEBRA<span style={{ color: 'var(--zb-accent)' }}>·</span>AIOPS
           </h1>
           <p className="zb-animate-in zb-delay-2" style={{
             margin: '8px 0 0', fontSize: 12,
-            color: isDark ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.45)',
+            color: 'var(--zo-text-2)',
             letterSpacing: '0.08em',
           }}>
             斑马智能运维平台
@@ -119,7 +118,7 @@ export default function LoginPage() {
           <p className="zb-animate-in zb-delay-3" style={{
             margin: '8px 0 0', fontSize: 11,
             fontFamily: 'var(--zb-font-mono)',
-            color: isDark ? 'rgba(255,255,255,.3)' : 'rgba(0,0,0,.35)',
+            color: 'var(--zo-text-3)',
             letterSpacing: '0.12em',
           }}>
             {t('page.login.welcomeBack', { defaultValue: 'SIGN IN TO YOUR ACCOUNT' })}
@@ -137,11 +136,8 @@ export default function LoginPage() {
               submitText: loading ? '正在备马…' : '上马出发',
             },
             render: (_, dom) => (
-              <div className="zb-submit-wrap">
-                {dom[1]}
-                {/* 边框流光：沿按钮外沿循环的高光，loading 时暂停，避免和进度圈抢注意力 */}
-                <TracedBorder color="#fff" size={44} radius={8} duration={4} inset={1} paused={loading} />
-              </div>
+              // v3：主按钮不做流光/发光装饰，黑白反差本身就是视觉重点
+              <div className="zb-submit-wrap">{dom[1]}</div>
             ),
             submitButtonProps: {
               type: 'primary',
@@ -151,13 +147,15 @@ export default function LoginPage() {
               className: 'zb-btn-glow',
               style: {
                 position: 'relative',
-                borderRadius: 8, height: 44,
-                fontFamily: 'var(--zb-font-mono)', fontSize: 12, fontWeight: 600,
-                letterSpacing: '0.1em',
-                background: 'linear-gradient(135deg, var(--zb-accent), var(--zb-accent-dim))',
+                borderRadius: 6, height: 40,
+                fontFamily: 'var(--zo-font-ui)', fontSize: 14, fontWeight: 600,
+                letterSpacing: '0.04em',
+                // v3 §7：主按钮无渐变、无投影，浅色黑底白字 / 深色白底黑字
+                background: 'var(--zo-inverse)',
+                color: 'var(--zo-surface)',
                 border: 'none',
-                boxShadow: loading ? 'none' : '0 4px 20px color-mix(in srgb, var(--zb-accent) 30%, transparent)',
-                transition: 'all 200ms ease',
+                boxShadow: 'none',
+                transition: 'opacity 160ms ease',
               },
             },
           }}

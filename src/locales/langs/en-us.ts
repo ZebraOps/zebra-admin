@@ -71,6 +71,7 @@ const enUS = {
     'iframe-page': 'Iframe Page',
     playbooks: 'Playbooks',
     jobs: 'Schedules',
+    alerts: 'Alert Center',
     alert: 'Alerts',
     home: 'Dashboard',
     agent: 'AIOps',
