@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Alert,
   Badge,
   Button,
   Card,
@@ -324,7 +325,29 @@ function JobFormModal({
   const kind = Form.useWatch('kind', form);
   const targetType = Form.useWatch('target_type', form);
   const mode = Form.useWatch('mode', form);
+  const stepsWatch = Form.useWatch('steps', form);
   const [saving, setSaving] = useState(false);
+  const [riskInfo, setRiskInfo] = useState<{ score: number; level: string; required: number; steps: { reasons: string[] }[] } | null>(null);
+
+  // 风险自检：边填边算，让人当场看到「这个 DELETE 会要求 3 个人批」。
+  // 不做这层提示，配置人只会按习惯填「1 人」，等出事才发现护栏没生效。
+  useEffect(() => {
+    if (!open) return;
+    const list = Array.isArray(stepsWatch) ? stepsWatch.filter(Boolean) : [];
+    if (!list.length) {
+      setRiskInfo(null);
+      return;
+    }
+    const timer = window.setTimeout(async () => {
+      try {
+        const r = await api.previewRisk({ steps: list });
+        setRiskInfo(r);
+      } catch {
+        setRiskInfo(null);
+      }
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [open, stepsWatch]);
 
   useEffect(() => {
     if (!open) return;
@@ -650,6 +673,30 @@ function JobFormModal({
             </Form.Item>
           </Col>
         </Row>
+        {riskInfo ? (
+          <Alert
+            type={riskInfo.required >= 3 ? 'error' : riskInfo.required === 2 ? 'warning' : 'info'}
+            showIcon
+            style={{ marginTop: 8 }}
+            message={
+              riskInfo.required >= 3
+                ? `风险高：审批步骤至少需要 3 人批准（声明值只能加严，不能放宽）`
+                : riskInfo.required === 2
+                  ? `风险中：审批步骤至少需要 2 人批准`
+                  : `风险低：1 人审批即可`
+            }
+            description={
+              <span style={{ fontSize: 12 }}>
+                评分 {riskInfo.score} ·{' '}
+                {riskInfo.steps
+                  .filter(st => st.reasons?.length)
+                  .map(st => st.reasons.join('、'))
+                  .filter((v, i, a) => a.indexOf(v) === i)
+                  .join('；')}
+              </span>
+            }
+          />
+        ) : null}
       </Form>
     </Modal>
   );

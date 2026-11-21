@@ -101,3 +101,13 @@ export const decideApproval = (id: number, approve: boolean, actor = 'admin', re
     `/job/api/approvals/${id}/decide`,
     { approve, actor, reason }
   );
+
+export interface RiskPreview {
+  score: number;
+  level: 'low' | 'medium' | 'high';
+  required: number;
+  steps: { index: number; name: string; score: number; reasons: string[] }[];
+}
+
+/** 风险自检：按步骤算「审批最少几人」。声明值只能加严，不能放宽。 */
+export const previewRisk = (body: { steps: unknown[] }) => http.post<RiskPreview>('/job/api/risk/preview', body);
