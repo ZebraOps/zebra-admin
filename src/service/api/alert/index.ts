@@ -28,6 +28,7 @@ export interface AlertRow {
   related_changes: RelatedChange[];
   events?: { kind: string; actor: string; at: string }[];
   notifications?: { channel: string; status: string; error: string; at: string }[];
+  playbook_runs?: PlaybookRun[];
 }
 
 export interface RelatedChange {
@@ -71,3 +72,30 @@ export const silenceAlert = (id: number, minutes = 60, reason = '', actor = 'ops
   });
 
 export const getAlertStats = () => http.get<AlertStats>('/alert/api/stats');
+
+export interface PlaybookRow {
+  id: number;
+  name: string;
+  match: { severity?: string[]; service?: string; signal_kind?: string; name_contains?: string; environment?: string };
+  job_name: string;
+  cooldown_minutes: number;
+  enabled: boolean;
+  last_fired_at: string | null;
+  fired_24h: number;
+}
+
+export interface PlaybookRun {
+  playbook: string;
+  job_name: string;
+  status: string;
+  error: string;
+  at: string;
+}
+
+export const listPlaybooks = () => http.get<{ items: PlaybookRow[] }>('/alert/api/playbooks');
+
+export const createPlaybook = (body: Record<string, unknown>) =>
+  http.post<PlaybookRow>('/alert/api/playbooks', body);
+
+export const deletePlaybook = (id: number) =>
+  http.delete<{ ok: boolean }>(`/alert/api/playbooks/${id}`);

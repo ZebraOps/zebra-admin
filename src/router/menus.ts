@@ -24,6 +24,13 @@ export const staticMenus: MenuNode[] = [
     order: 3
   },
   {
+    key: 'playbooks',
+    label: 'route.playbooks',
+    icon: 'mdi:lightning-bolt-outline',
+    path: '/playbooks',
+    order: 4
+  },
+  {
     key: 'org',
     label: 'route.org',
     icon: 'mdi:account-group-outline',

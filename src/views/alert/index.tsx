@@ -423,6 +423,37 @@ export default function AlertCenter() {
               )}
             </Card>
 
+            <Card size="small" title="触发的处置预案">
+              {(detail.playbook_runs ?? []).length ? (
+                <Table
+                  size="small"
+                  rowKey={(r, i) => `${r.playbook}-${i}`}
+                  pagination={false}
+                  dataSource={detail.playbook_runs}
+                  columns={[
+                    { title: '预案', dataIndex: 'playbook', width: 180, ellipsis: true },
+                    { title: '编排任务', dataIndex: 'job_name', width: 180, ellipsis: true },
+                    {
+                      title: '结果',
+                      dataIndex: 'status',
+                      width: 130,
+                      render: v => (
+                        <Tag color={v === 'triggered' ? 'green' : v === 'failed' ? 'red' : 'default'}>
+                          {v === 'triggered' ? '已触发' : v === 'skipped_cooldown' ? '冷却跳过' : '触发失败'}
+                        </Tag>
+                      )
+                    },
+                    { title: '说明', dataIndex: 'error', ellipsis: true },
+                    { title: '时间', dataIndex: 'at', width: 130, render: v => dayjs(v).format('MM-DD HH:mm') }
+                  ]}
+                />
+              ) : (
+                <Typography.Text type="secondary">
+                  这条告警没有触发任何预案（没有匹配的绑定，或仍在冷却窗口内）
+                </Typography.Text>
+              )}
+            </Card>
+
             <Card size="small" title="状态时间线">
               <Timeline
                 items={(detail.events ?? []).map(e => ({
