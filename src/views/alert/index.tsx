@@ -228,6 +228,19 @@ export default function AlertCenter() {
       render: v => <span style={{ fontVariantNumeric: 'tabular-nums' }}>{v}</span>
     },
     {
+      title: '抑制',
+      dataIndex: 'suppressed_by',
+      width: 96,
+      render: (v: number | null, r: AlertRow) =>
+        v ? (
+          <Tooltip title={`被「${(r as any).suppressed_by_name || `#${v}`}」抑制：仍然入库可查，只是不单独通知`}>
+            <Tag color="default">被抑制</Tag>
+          </Tooltip>
+        ) : (
+          <span style={{ color: 'var(--zo-text-3)' }}>—</span>
+        )
+    },
+    {
       title: '最近发生',
       dataIndex: 'last_seen_at',
       width: 150,
@@ -442,6 +455,16 @@ export default function AlertCenter() {
                 {detail.ends_at ? dayjs(detail.ends_at).format('YYYY-MM-DD HH:mm:ss') : '—'}
               </Descriptions.Item>
               <Descriptions.Item label="重复次数">{detail.repeat_count}</Descriptions.Item>
+              {(detail as any).suppressed_by ? (
+                <Descriptions.Item label="抑制关系">
+                  被「{(detail as any).suppressed_by_name || `#${(detail as any).suppressed_by}`}」抑制
+                  <span style={{ color: 'var(--zo-text-3)', marginLeft: 6 }}>（不单独通知）</span>
+                </Descriptions.Item>
+              ) : (detail as any).suppressed_children ? (
+                <Descriptions.Item label="抑制关系">
+                  压住 {(detail as any).suppressed_children} 条子告警
+                </Descriptions.Item>
+              ) : null}
               <Descriptions.Item label="确认">
                 {detail.ack_at ? `${detail.ack_by} · ${dayjs(detail.ack_at).format('MM-DD HH:mm')}` : '未确认'}
               </Descriptions.Item>
