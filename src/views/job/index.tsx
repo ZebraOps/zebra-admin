@@ -10,6 +10,7 @@ import {
   InputNumber,
   Modal,
   Row,
+  Segmented,
   Select,
   Space,
   Switch,
@@ -64,7 +65,19 @@ function StatBlock({ label, value, hint }: { label: string; value: string | numb
   );
 }
 
+interface StepFormValues {
+  name?: string;
+  target: string;
+  method?: string;
+  expect_status?: number;
+  verify_url?: string;
+  verify_status?: number;
+  on_failure?: 'stop' | 'continue';
+}
+
 interface JobFormValues {
+  mode: 'single' | 'steps';
+  steps?: StepFormValues[];
   name: string;
   kind: 'cron' | 'interval' | 'once';
   cron?: string;
@@ -85,6 +98,8 @@ interface JobFormValues {
 }
 
 const DEFAULTS: Partial<JobFormValues> = {
+  mode: 'single',
+  steps: [],
   kind: 'interval',
   interval_s: 60,
   target_type: 'http',
@@ -124,6 +139,7 @@ function JobFormModal({
   const [form] = Form.useForm<JobFormValues>();
   const kind = Form.useWatch('kind', form);
   const targetType = Form.useWatch('target_type', form);
+  const mode = Form.useWatch('mode', form);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -132,6 +148,16 @@ function JobFormModal({
       form.setFieldsValue({
         ...DEFAULTS,
         ...initial,
+        mode: (initial.steps?.length ?? 0) > 0 ? 'steps' : 'single',
+        steps: (initial.steps ?? []).map(st => ({
+          name: st.name,
+          target: st.target,
+          method: st.method || 'GET',
+          expect_status: st.expect_status,
+          verify_url: st.verify?.url,
+          verify_status: st.verify?.expect_status,
+          on_failure: st.on_failure || 'stop'
+        })),
         cron: initial.cron || '',
         headersText: JSON.stringify(initial.headers ?? {}, null, 0),
         bodyText: JSON.stringify(initial.body ?? {}, null, 0)
@@ -146,7 +172,23 @@ function JobFormModal({
     const v = await form.validateFields();
     setSaving(true);
     try {
+      if (v.mode === 'steps' && !(v.steps ?? []).length) {
+        message.error('多步骤模式至少要有一个步骤');
+        setSaving(false);
+        return;
+      }
+      const stepPayload = (v.mode === 'steps' ? v.steps ?? [] : []).map(st => ({
+        name: st.name,
+        target: st.target,
+        method: st.method || 'GET',
+        ...(st.expect_status ? { expect_status: st.expect_status } : {}),
+        ...(st.verify_url
+          ? { verify: { url: st.verify_url, ...(st.verify_status ? { expect_status: st.verify_status } : {}) } }
+          : {}),
+        on_failure: st.on_failure || 'stop'
+      }));
       const payload: Record<string, unknown> = {
+        steps: stepPayload,
         name: v.name,
         kind: v.kind,
         cron: v.kind === 'cron' ? v.cron : '',
@@ -188,8 +230,9 @@ function JobFormModal({
       onOk={submit}
       okText="保存"
       confirmLoading={saving}
-      width={720}
+      width={760}
       destroyOnClose
+      styles={{ body: { maxHeight: '64vh', overflowY: 'auto', paddingRight: 8 } }}
     >
       <Form form={form} layout="vertical" size="small" style={{ marginTop: 12 }}>
         <Row gutter={12}>
@@ -224,80 +267,176 @@ function JobFormModal({
             <InputNumber min={1} max={2592000} style={{ width: 200 }} />
           </Form.Item>
         )}
+        <Form.Item name="mode" label="执行方式" tooltip="多步骤编排会按顺序执行，失败默认中止">
+          <Segmented
+            options={[
+              { label: '单目标', value: 'single' },
+              { label: '多步骤编排', value: 'steps' }
+            ]}
+          />
+        </Form.Item>
 
-        <Row gutter={12}>
-          <Col span={6}>
-            <Form.Item name="target_type" label="目标类型" rules={[{ required: true }]}>
-              <Select
-                options={[
-                  { label: 'HTTP', value: 'http' },
-                  { label: '内建任务', value: 'internal' }
-                ]}
-              />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item
-              name="target"
-              label={targetType === 'internal' ? '内建任务名（alert.prune / noop）' : '目标 URL'}
-              rules={[{ required: true, message: '必填' }]}
-            >
-              <Input placeholder={targetType === 'internal' ? 'alert.prune' : 'http://127.0.0.1:4127/health'} />
-            </Form.Item>
-          </Col>
-          <Col span={6}>
-            <Form.Item name="method" label="方法">
-              <Select
-                options={['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(m => ({ label: m, value: m }))}
-              />
-            </Form.Item>
-          </Col>
-        </Row>
-
-        {targetType === 'http' ? (
+        {mode === 'single' ? (
+          <>
+  
           <Row gutter={12}>
-            <Col span={12}>
-              <Form.Item
-                name="headersText"
-                label="请求头（JSON）"
-                rules={[
-                  {
-                    validator: (_, v) => {
-                      try {
-                        jsonOrEmpty(v, 'headers');
-                        return Promise.resolve();
-                      } catch (e) {
-                        return Promise.reject(new Error((e as Error).message));
-                      }
-                    }
-                  }
-                ]}
-              >
-                <Input.TextArea rows={2} placeholder='{"Authorization":"Bearer ..."}' />
+            <Col span={6}>
+              <Form.Item name="target_type" label="目标类型" rules={[{ required: true }]}>
+                <Select
+                  options={[
+                    { label: 'HTTP', value: 'http' },
+                    { label: '内建任务', value: 'internal' }
+                  ]}
+                />
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item
-                name="bodyText"
-                label="请求体（JSON）"
-                rules={[
-                  {
-                    validator: (_, v) => {
-                      try {
-                        jsonOrEmpty(v, 'body');
-                        return Promise.resolve();
-                      } catch (e) {
-                        return Promise.reject(new Error((e as Error).message));
-                      }
-                    }
-                  }
-                ]}
+                name="target"
+                label={targetType === 'internal' ? '内建任务名（alert.prune / noop）' : '目标 URL'}
+                rules={[{ required: true, message: '必填' }]}
               >
-                <Input.TextArea rows={2} placeholder='{"days":30}' />
+                <Input placeholder={targetType === 'internal' ? 'alert.prune' : 'http://127.0.0.1:4127/health'} />
+              </Form.Item>
+            </Col>
+            <Col span={6}>
+              <Form.Item name="method" label="方法">
+                <Select
+                  options={['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(m => ({ label: m, value: m }))}
+                />
               </Form.Item>
             </Col>
           </Row>
-        ) : null}
+  
+          {targetType === 'http' ? (
+            <Row gutter={12}>
+              <Col span={12}>
+                <Form.Item
+                  name="headersText"
+                  label="请求头（JSON）"
+                  rules={[
+                    {
+                      validator: (_, v) => {
+                        try {
+                          jsonOrEmpty(v, 'headers');
+                          return Promise.resolve();
+                        } catch (e) {
+                          return Promise.reject(new Error((e as Error).message));
+                        }
+                      }
+                    }
+                  ]}
+                >
+                  <Input.TextArea rows={2} placeholder='{"Authorization":"Bearer ..."}' />
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item
+                  name="bodyText"
+                  label="请求体（JSON）"
+                  rules={[
+                    {
+                      validator: (_, v) => {
+                        try {
+                          jsonOrEmpty(v, 'body');
+                          return Promise.resolve();
+                        } catch (e) {
+                          return Promise.reject(new Error((e as Error).message));
+                        }
+                      }
+                    }
+                  ]}
+                >
+                  <Input.TextArea rows={2} placeholder='{"days":30}' />
+                </Form.Item>
+              </Col>
+            </Row>
+          ) : null}
+          </>
+        ) : (
+          <Form.List name="steps">
+            {(fields, { add, remove }) => (
+              <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                {fields.map((field, idx) => (
+                  <Card
+                    key={field.key}
+                    size="small"
+                    title={`步骤 ${idx + 1}`}
+                    extra={
+                      <Button
+                        size="small"
+                        type="link"
+                        danger
+                        disabled={fields.length <= 1}
+                        onClick={() => remove(field.name)}
+                      >
+                        删除
+                      </Button>
+                    }
+                  >
+                    <Row gutter={8}>
+                      <Col span={8}>
+                        <Form.Item name={[field.name, 'name']} label="步骤名">
+                          <Input placeholder="1-健康检查" />
+                        </Form.Item>
+                      </Col>
+                      <Col span={16}>
+                        <Form.Item
+                          name={[field.name, 'target']}
+                          label="目标 URL"
+                          rules={[{ required: true, message: '必填' }]}
+                        >
+                          <Input placeholder="http://127.0.0.1:4127/health" />
+                        </Form.Item>
+                      </Col>
+                    </Row>
+                    <Row gutter={8}>
+                      <Col span={6}>
+                        <Form.Item name={[field.name, 'method']} label="方法">
+                          <Select options={['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(m => ({ label: m, value: m }))} />
+                        </Form.Item>
+                      </Col>
+                      <Col span={6}>
+                        <Form.Item name={[field.name, 'expect_status']} label="期望状态码" tooltip="留空 = 2xx 都算成功">
+                          <InputNumber min={100} max={599} style={{ width: '100%' }} />
+                        </Form.Item>
+                      </Col>
+                      <Col span={12}>
+                        <Form.Item name={[field.name, 'on_failure']} label="失败后">
+                          <Select
+                            options={[
+                              { label: 'stop · 中止后续（推荐）', value: 'stop' },
+                              { label: 'continue · 继续执行', value: 'continue' }
+                            ]}
+                          />
+                        </Form.Item>
+                      </Col>
+                    </Row>
+                    <Row gutter={8}>
+                      <Col span={14}>
+                        <Form.Item
+                          name={[field.name, 'verify_url']}
+                          label="验证 URL（可选）"
+                          tooltip="动作执行后再查一次，确认效果真的达成了"
+                        >
+                          <Input placeholder="http://127.0.0.1:4127/health" />
+                        </Form.Item>
+                      </Col>
+                      <Col span={8}>
+                        <Form.Item name={[field.name, 'verify_status']} label="验证期望状态码">
+                          <InputNumber min={100} max={599} style={{ width: '100%' }} placeholder="200" />
+                        </Form.Item>
+                      </Col>
+                    </Row>
+                  </Card>
+                ))}
+                <Button type="dashed" block icon={<PlusOutlined />} onClick={() => add({ method: 'GET', on_failure: 'stop' })}>
+                  添加步骤
+                </Button>
+              </Space>
+            )}
+          </Form.List>
+        )}
 
         <Row gutter={12}>
           <Col span={6}>

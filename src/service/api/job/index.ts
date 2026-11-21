@@ -1,6 +1,17 @@
 import { httpRaw as http } from '../../request';
 
 /** ZebraJob（薄调度内核，4128）——裸 JSON 接口，走 /job 前缀 */
+export interface StepDef {
+  name?: string;
+  target: string;
+  method?: string;
+  headers?: Record<string, string>;
+  body?: Record<string, unknown>;
+  expect_status?: number;
+  verify?: { url: string; expect_status?: number; contains?: string };
+  on_failure?: 'stop' | 'continue';
+}
+
 export interface JobRow {
   id: number;
   name: string;
@@ -13,6 +24,7 @@ export interface JobRow {
   method: string;
   headers: Record<string, string>;
   body: Record<string, unknown>;
+  steps: StepDef[];
   timeout_s: number;
   max_retries: number;
   concurrency: 'allow' | 'forbid' | 'replace';
