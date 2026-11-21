@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Badge,
   Button,
   Card,
   Col,
@@ -21,10 +22,17 @@ import {
   message
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { ClockCircleOutlined, EditOutlined, PlayCircleOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import {
+  BellOutlined,
+  ClockCircleOutlined,
+  EditOutlined,
+  PlayCircleOutlined,
+  PlusOutlined,
+  ReloadOutlined
+} from '@ant-design/icons';
 import dayjs from 'dayjs';
 import * as api from '@/service/api/job';
-import type { JobRow, JobRun, SchedulerStatus } from '@/service/api/job';
+import type { ApprovalRow, JobRow, JobRun, SchedulerStatus } from '@/service/api/job';
 import { isHandledError } from '@/service/request';
 
 /**
@@ -515,14 +523,24 @@ export default function JobCenter() {
   const [busy, setBusy] = useState<number | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<JobRow | null>(null);
+  const [approvals, setApprovals] = useState<ApprovalRow[]>([]);
+  const [rejecting, setRejecting] = useState<ApprovalRow | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [deciding, setDeciding] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [list, st, runs] = await Promise.all([api.listJobs(), api.getStatus(), api.listRuns(20)]);
+      const [list, st, runs, aps] = await Promise.all([
+        api.listJobs(),
+        api.getStatus(),
+        api.listRuns(20),
+        api.listApprovals('pending')
+      ]);
       setJobs(list.items ?? []);
       setStatus(st);
       setRecent(runs.items ?? []);
+      setApprovals(aps.items ?? []);
     } catch (err) {
       if (!isHandledError(err)) message.error('加载任务失败');
     } finally {
@@ -558,6 +576,25 @@ export default function JobCenter() {
       if (!isHandledError(err)) message.error('执行失败');
     } finally {
       setBusy(null);
+    }
+  };
+
+  const decide = async (ap: ApprovalRow, approve: boolean, reason = '') => {
+    setDeciding(ap.id);
+    try {
+      const r = await api.decideApproval(ap.id, approve, 'admin', reason);
+      const resumed = String((r.resume?.status as string) ?? '');
+      if (!approve) message.warning(`已拒绝：${ap.job_name}`);
+      else if (resumed === 'success') message.success(`已批准并执行完成：${ap.job_name}`);
+      else if (resumed === 'blocked') message.info(`已批准，又在下一步再次挂起：${ap.job_name}`);
+      else message.warning(`已批准，后续执行失败：${ap.job_name}`);
+      setRejecting(null);
+      setRejectReason('');
+      load();
+    } catch (err) {
+      if (!isHandledError(err)) message.error('审批失败');
+    } finally {
+      setDeciding(null);
     }
   };
 
@@ -688,6 +725,62 @@ export default function JobCenter() {
         </Col>
       </Row>
 
+      {approvals.length ? (
+        <Card
+          size="small"
+          title={
+            <Space>
+              <BellOutlined />
+              待审批
+              <Badge count={approvals.length} />
+            </Space>
+          }
+          extra={<Typography.Text type="secondary">执行已挂起，等待有人做决定</Typography.Text>}
+        >
+          <Table<ApprovalRow>
+            size="small"
+            rowKey="id"
+            pagination={false}
+            dataSource={approvals}
+            columns={[
+              { title: '任务', dataIndex: 'job_name', width: 180, ellipsis: true },
+              { title: '步骤', dataIndex: 'step_name', width: 140 },
+              { title: '需要确认的事', dataIndex: 'prompt', ellipsis: true },
+              {
+                title: '等待时长',
+                dataIndex: 'requested_at',
+                width: 150,
+                render: v => (
+                  <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {dayjs().diff(dayjs(v), 'minute')} 分钟
+                  </span>
+                )
+              },
+              { title: '执行记录', dataIndex: 'run_id', width: 100, render: v => `#${v}` },
+              {
+                title: '操作',
+                width: 160,
+                render: (_, r) => (
+                  <Space size={4}>
+                    <Button
+                      type="primary"
+                      size="small"
+                      loading={deciding === r.id}
+                      onClick={() => decide(r, true)}
+                    >
+                      批准
+                    </Button>
+                    <Button size="small" danger onClick={() => setRejecting(r)}>
+                      拒绝
+                    </Button>
+                  </Space>
+                )
+              }
+            ]}
+          />
+        </Card>
+      ) : null}
+
       <Card
         size="small"
         title={
@@ -740,6 +833,29 @@ export default function JobCenter() {
           scroll={{ x: 900 }}
         />
       </Card>
+
+
+      <Modal
+        open={!!rejecting}
+        title={rejecting ? `拒绝审批 · ${rejecting.job_name}` : ''}
+        okText="确认拒绝"
+        okButtonProps={{ danger: true, loading: deciding === rejecting?.id }}
+        onOk={() => rejecting && decide(rejecting, false, rejectReason)}
+        onCancel={() => {
+          setRejecting(null);
+          setRejectReason('');
+        }}
+      >
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>
+          {rejecting?.prompt}
+        </Typography.Paragraph>
+        <Input.TextArea
+          rows={3}
+          placeholder="拒绝理由（会写进执行记录，给下一个看的人）"
+          value={rejectReason}
+          onChange={e => setRejectReason(e.target.value)}
+        />
+      </Modal>
 
       <JobFormModal
         open={formOpen}

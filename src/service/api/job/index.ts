@@ -72,3 +72,24 @@ export const deleteJob = (id: number) => http.delete<{ ok: boolean }>(`/job/api/
 export const runNow = (id: number) => http.post<Record<string, unknown>>(`/job/api/jobs/${id}/run`);
 export const updateJob = (id: number, body: Record<string, unknown>) =>
   http.patch<JobRow>(`/job/api/jobs/${id}`, body);
+
+export interface ApprovalRow {
+  id: number;
+  job_id: number;
+  job_name: string;
+  run_id: number;
+  step_index: number;
+  step_name: string;
+  prompt: string;
+  requested_at: string;
+  expires_at: string;
+}
+
+export const listApprovals = (status = 'pending') =>
+  http.get<{ items: ApprovalRow[] }>('/job/api/approvals', { status });
+
+export const decideApproval = (id: number, approve: boolean, actor = 'admin', reason = '') =>
+  http.post<{ ok: boolean; approval: { id: number; status: string }; resume: Record<string, unknown> }>(
+    `/job/api/approvals/${id}/decide`,
+    { approve, actor, reason }
+  );
