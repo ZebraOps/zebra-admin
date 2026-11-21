@@ -20,7 +20,8 @@ import {
   message
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { BellOutlined, ReloadOutlined } from '@ant-design/icons';
+import { BellOutlined, ReloadOutlined, ThunderboltOutlined
+} from '@ant-design/icons';
 import dayjs from 'dayjs';
 import * as api from '@/service/api/alert';
 import type { AlertRow, AlertStats } from '@/service/api/alert';
@@ -105,20 +106,24 @@ export default function AlertCenter() {
   const [severity, setSeverity] = useState<string | undefined>();
   const [keyword, setKeyword] = useState('');
   const [detail, setDetail] = useState<AlertRow | null>(null);
+  const [noise, setNoise] = useState<api.NoiseRow[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [list, st] = await Promise.all([
+      // 用 allSettled：噪声排名挂掉不该让整个告警页变空白
+      const [list, st, nz] = await Promise.allSettled([
         api.listAlerts({
           status: statusTab === 'all' ? undefined : statusTab,
           severity: (severity as 'P0' | 'P1' | 'P2') || undefined,
           limit: 200
         }),
-        api.getAlertStats()
+        api.getAlertStats(),
+        api.getNoise(24)
       ]);
-      setRows(list.items ?? []);
-      setStats(st);
+      setRows(list.status === 'fulfilled' ? list.value.items ?? [] : []);
+      setStats(st.status === 'fulfilled' ? st.value : null);
+      setNoise(nz.status === 'fulfilled' ? nz.value.items ?? [] : []);
     } catch (err) {
       if (!isHandledError(err)) message.error('加载告警失败');
     } finally {
@@ -295,6 +300,55 @@ export default function AlertCenter() {
           />
         </Col>
       </Row>
+
+      <Card
+        size="small"
+        title={
+          <Space>
+            <ThunderboltOutlined />
+            噪声 Top（近 24 小时）
+          </Space>
+        }
+        extra={
+          <span style={{ fontSize: 12, color: 'var(--zb-muted, #6d6d6d)' }}>
+            按翻转次数排序 · 该去修的是规则，不是逐条确认
+          </span>
+        }
+        loading={loading}
+      >
+        {noise.length === 0 ? (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="近 24 小时没有反复报的告警" />
+        ) : (
+          <Table<api.NoiseRow>
+            size="small"
+            rowKey={r => `${r.service}-${r.name}-${r.severity}`}
+            dataSource={noise.slice(0, 6)}
+            pagination={false}
+            columns={[
+              {
+                title: '告警',
+                dataIndex: 'name',
+                render: (v: string, r) => (
+                  <Space size={4}>
+                    {sevTag(r.severity)}
+                    <span>{v}</span>
+                    {r.ever_flapping ? <Tag color="orange">抖动</Tag> : null}
+                  </Space>
+                )
+              },
+              { title: '服务', dataIndex: 'service', width: 160, render: (v: string) => v || '—' },
+              {
+                title: '翻转',
+                dataIndex: 'total_flips',
+                width: 80,
+                render: (v: number) => (v > 0 ? <b>{v}</b> : '0')
+              },
+              { title: '重复', dataIndex: 'total_signals', width: 80 },
+              { title: '条数', dataIndex: 'occurrences', width: 80 }
+            ]}
+          />
+        )}
+      </Card>
 
       <Card
         size="small"

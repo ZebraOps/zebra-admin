@@ -99,3 +99,20 @@ export const createPlaybook = (body: Record<string, unknown>) =>
 
 export const deletePlaybook = (id: number) =>
   http.delete<{ ok: boolean }>(`/alert/api/playbooks/${id}`);
+
+export interface NoiseRow {
+  service: string | null;
+  name: string;
+  severity: string;
+  occurrences: number;
+  total_signals: number;
+  total_flips: number;
+  ever_flapping: boolean;
+  [key: string]: any;
+}
+
+export function getNoise(hours = 24) {
+  // 注意：httpRaw.get(url, params) 第二个参数就是 query 本身，别再包一层 { params }
+  // 包错时后端收到 params[hours]=24 → 422 → Promise.all 整体失败 → 整页空白（踩过）
+  return http.get<{ items: NoiseRow[] }>('/alert/api/noise', { hours });
+}
