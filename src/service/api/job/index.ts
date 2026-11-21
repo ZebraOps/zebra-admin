@@ -2,8 +2,13 @@ import { httpRaw as http } from '../../request';
 
 /** ZebraJob（薄调度内核，4128）——裸 JSON 接口，走 /job 前缀 */
 export interface StepDef {
+  type?: 'http' | 'approval';
   name?: string;
-  target: string;
+  target?: string;
+  prompt?: string;
+  timeout_minutes?: number;
+  when?: { url: string; expect_status?: number; contains?: string };
+  on_skip?: 'continue' | 'stop';
   method?: string;
   headers?: Record<string, string>;
   body?: Record<string, unknown>;

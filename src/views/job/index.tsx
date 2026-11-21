@@ -74,13 +74,23 @@ function StatBlock({ label, value, hint }: { label: string; value: string | numb
 }
 
 interface StepFormValues {
+  type?: 'http' | 'approval';
   name?: string;
-  target: string;
+  target?: string;
   method?: string;
   expect_status?: number;
   verify_url?: string;
   verify_status?: number;
   on_failure?: 'stop' | 'continue';
+  // 审批
+  prompt?: string;
+  timeout_minutes?: number;
+  // 前置条件
+  has_when?: boolean;
+  when_url?: string;
+  when_status?: number;
+  when_contains?: string;
+  on_skip?: 'continue' | 'stop';
 }
 
 interface JobFormValues {
@@ -133,6 +143,157 @@ function jsonOrEmpty(text?: string, field = 'JSON') {
   }
 }
 
+function StepItem({
+  field,
+  idx,
+  remove,
+  canRemove
+}: {
+  field: { key: number; name: number };
+  idx: number;
+  remove: (index: number) => void;
+  canRemove: boolean;
+}) {
+  const form = Form.useFormInstance();
+  const base = ['steps', field.name];
+  const type = (Form.useWatch([...base, 'type'], form) as string) || 'http';
+  const hasWhen = Form.useWatch([...base, 'has_when'], form) as boolean | undefined;
+
+  return (
+    <Card
+      size="small"
+      title={`步骤 ${idx + 1}`}
+      extra={
+        <Button size="small" type="link" danger disabled={!canRemove} onClick={() => remove(field.name)}>
+          删除
+        </Button>
+      }
+    >
+      <Row gutter={8}>
+        <Col span={6}>
+          <Form.Item name={[field.name, 'type']} label="步骤类型" initialValue="http">
+            <Select
+              options={[
+                { label: 'HTTP 请求', value: 'http' },
+                { label: '人工审批', value: 'approval' }
+              ]}
+            />
+          </Form.Item>
+        </Col>
+        <Col span={10}>
+          <Form.Item name={[field.name, 'name']} label="步骤名">
+            <Input placeholder={type === 'approval' ? '2-人工确认' : '1-健康检查'} />
+          </Form.Item>
+        </Col>
+        {type === 'http' ? (
+          <Col span={8}>
+            <Form.Item
+              name={[field.name, 'has_when']}
+              label="前置条件"
+              valuePropName="checked"
+              tooltip="满足才执行；不满足默认跳过本步（不算失败）"
+            >
+              <Switch size="small" />
+            </Form.Item>
+          </Col>
+        ) : null}
+      </Row>
+
+      {type === 'approval' ? (
+        <Row gutter={8}>
+          <Col span={18}>
+            <Form.Item name={[field.name, 'prompt']} label="需要确认的事">
+              <Input placeholder="即将清理 30 天前的告警数据，确认继续？" />
+            </Form.Item>
+          </Col>
+          <Col span={6}>
+            <Form.Item name={[field.name, 'timeout_minutes']} label="超时（分钟）" tooltip="到期没人批则中止">
+              <InputNumber min={1} max={10080} style={{ width: '100%' }} placeholder="60" />
+            </Form.Item>
+          </Col>
+        </Row>
+      ) : (
+        <>
+          <Row gutter={8}>
+            <Col span={16}>
+              <Form.Item name={[field.name, 'target']} label="目标 URL" rules={[{ required: true, message: '必填' }]}>
+                <Input placeholder="http://127.0.0.1:4127/health" />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item name={[field.name, 'method']} label="方法">
+                <Select options={['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(m => ({ label: m, value: m }))} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={8}>
+            <Col span={6}>
+              <Form.Item name={[field.name, 'expect_status']} label="期望状态码" tooltip="留空 = 2xx 都算成功">
+                <InputNumber min={100} max={599} style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+            <Col span={18}>
+              <Form.Item name={[field.name, 'on_failure']} label="失败后">
+                <Select
+                  options={[
+                    { label: 'stop · 中止后续（推荐）', value: 'stop' },
+                    { label: 'continue · 继续执行', value: 'continue' }
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={8}>
+            <Col span={16}>
+              <Form.Item
+                name={[field.name, 'verify_url']}
+                label="验证 URL（可选）"
+                tooltip="动作执行后再查一次，确认效果真的达成了"
+              >
+                <Input placeholder="http://127.0.0.1:4127/health" />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item name={[field.name, 'verify_status']} label="验证期望状态码">
+                <InputNumber min={100} max={599} style={{ width: '100%' }} placeholder="200" />
+              </Form.Item>
+            </Col>
+          </Row>
+          {hasWhen ? (
+            <Row gutter={8}>
+              <Col span={12}>
+                <Form.Item name={[field.name, 'when_url']} label="条件检查 URL" tooltip="GET 这个地址，结果满足才执行本步">
+                  <Input placeholder="http://127.0.0.1:4127/health" />
+                </Form.Item>
+              </Col>
+              <Col span={4}>
+                <Form.Item name={[field.name, 'when_status']} label="条件状态码">
+                  <InputNumber min={100} max={599} style={{ width: '100%' }} placeholder="200" />
+                </Form.Item>
+              </Col>
+              <Col span={4}>
+                <Form.Item name={[field.name, 'when_contains']} label="包含文本">
+                  <Input placeholder="可选" />
+                </Form.Item>
+              </Col>
+              <Col span={4}>
+                <Form.Item name={[field.name, 'on_skip']} label="不满足时">
+                  <Select
+                    options={[
+                      { label: '跳过继续', value: 'continue' },
+                      { label: '中止编排', value: 'stop' }
+                    ]}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+          ) : null}
+        </>
+      )}
+    </Card>
+  );
+}
+
 function JobFormModal({
   open,
   initial,
@@ -158,13 +319,21 @@ function JobFormModal({
         ...initial,
         mode: (initial.steps?.length ?? 0) > 0 ? 'steps' : 'single',
         steps: (initial.steps ?? []).map(st => ({
+          type: (st.type as 'http' | 'approval') || 'http',
           name: st.name,
           target: st.target,
           method: st.method || 'GET',
           expect_status: st.expect_status,
           verify_url: st.verify?.url,
           verify_status: st.verify?.expect_status,
-          on_failure: st.on_failure || 'stop'
+          on_failure: st.on_failure || 'stop',
+          prompt: (st as unknown as { prompt?: string }).prompt,
+          timeout_minutes: (st as unknown as { timeout_minutes?: number }).timeout_minutes ?? 60,
+          has_when: !!st.when,
+          when_url: st.when?.url,
+          when_status: st.when?.expect_status,
+          when_contains: st.when?.contains,
+          on_skip: (st as unknown as { on_skip?: 'continue' | 'stop' }).on_skip || 'continue'
         })),
         cron: initial.cron || '',
         headersText: JSON.stringify(initial.headers ?? {}, null, 0),
@@ -185,16 +354,36 @@ function JobFormModal({
         setSaving(false);
         return;
       }
-      const stepPayload = (v.mode === 'steps' ? v.steps ?? [] : []).map(st => ({
-        name: st.name,
-        target: st.target,
-        method: st.method || 'GET',
-        ...(st.expect_status ? { expect_status: st.expect_status } : {}),
-        ...(st.verify_url
-          ? { verify: { url: st.verify_url, ...(st.verify_status ? { expect_status: st.verify_status } : {}) } }
-          : {}),
-        on_failure: st.on_failure || 'stop'
-      }));
+      const stepPayload = (v.mode === 'steps' ? v.steps ?? [] : []).map(st => {
+        if (st.type === 'approval') {
+          return {
+            name: st.name,
+            type: 'approval',
+            prompt: st.prompt || '请确认是否继续执行后续步骤',
+            timeout_minutes: st.timeout_minutes || 60
+          };
+        }
+        return {
+          name: st.name,
+          target: st.target,
+          method: st.method || 'GET',
+          ...(st.expect_status ? { expect_status: st.expect_status } : {}),
+          ...(st.verify_url
+            ? { verify: { url: st.verify_url, ...(st.verify_status ? { expect_status: st.verify_status } : {}) } }
+            : {}),
+          on_failure: st.on_failure || 'stop',
+          ...(st.has_when && st.when_url
+            ? {
+                when: {
+                  url: st.when_url,
+                  ...(st.when_status ? { expect_status: st.when_status } : {}),
+                  ...(st.when_contains ? { contains: st.when_contains } : {})
+                },
+                on_skip: st.on_skip || 'continue'
+              }
+            : {})
+        };
+      });
       const payload: Record<string, unknown> = {
         steps: stepPayload,
         name: v.name,
@@ -366,77 +555,13 @@ function JobFormModal({
             {(fields, { add, remove }) => (
               <Space direction="vertical" size={8} style={{ width: '100%' }}>
                 {fields.map((field, idx) => (
-                  <Card
+                  <StepItem
                     key={field.key}
-                    size="small"
-                    title={`步骤 ${idx + 1}`}
-                    extra={
-                      <Button
-                        size="small"
-                        type="link"
-                        danger
-                        disabled={fields.length <= 1}
-                        onClick={() => remove(field.name)}
-                      >
-                        删除
-                      </Button>
-                    }
-                  >
-                    <Row gutter={8}>
-                      <Col span={8}>
-                        <Form.Item name={[field.name, 'name']} label="步骤名">
-                          <Input placeholder="1-健康检查" />
-                        </Form.Item>
-                      </Col>
-                      <Col span={16}>
-                        <Form.Item
-                          name={[field.name, 'target']}
-                          label="目标 URL"
-                          rules={[{ required: true, message: '必填' }]}
-                        >
-                          <Input placeholder="http://127.0.0.1:4127/health" />
-                        </Form.Item>
-                      </Col>
-                    </Row>
-                    <Row gutter={8}>
-                      <Col span={6}>
-                        <Form.Item name={[field.name, 'method']} label="方法">
-                          <Select options={['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(m => ({ label: m, value: m }))} />
-                        </Form.Item>
-                      </Col>
-                      <Col span={6}>
-                        <Form.Item name={[field.name, 'expect_status']} label="期望状态码" tooltip="留空 = 2xx 都算成功">
-                          <InputNumber min={100} max={599} style={{ width: '100%' }} />
-                        </Form.Item>
-                      </Col>
-                      <Col span={12}>
-                        <Form.Item name={[field.name, 'on_failure']} label="失败后">
-                          <Select
-                            options={[
-                              { label: 'stop · 中止后续（推荐）', value: 'stop' },
-                              { label: 'continue · 继续执行', value: 'continue' }
-                            ]}
-                          />
-                        </Form.Item>
-                      </Col>
-                    </Row>
-                    <Row gutter={8}>
-                      <Col span={14}>
-                        <Form.Item
-                          name={[field.name, 'verify_url']}
-                          label="验证 URL（可选）"
-                          tooltip="动作执行后再查一次，确认效果真的达成了"
-                        >
-                          <Input placeholder="http://127.0.0.1:4127/health" />
-                        </Form.Item>
-                      </Col>
-                      <Col span={8}>
-                        <Form.Item name={[field.name, 'verify_status']} label="验证期望状态码">
-                          <InputNumber min={100} max={599} style={{ width: '100%' }} placeholder="200" />
-                        </Form.Item>
-                      </Col>
-                    </Row>
-                  </Card>
+                    field={{ key: field.key, name: field.name }}
+                    idx={idx}
+                    remove={remove}
+                    canRemove={fields.length > 1}
+                  />
                 ))}
                 <Button type="dashed" block icon={<PlusOutlined />} onClick={() => add({ method: 'GET', on_failure: 'stop' })}>
                   添加步骤
