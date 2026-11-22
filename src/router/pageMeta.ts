@@ -29,6 +29,11 @@ export const pageMeta: Record<string, PageMeta> = {
     title: '任务调度',
     description: '定时与编排任务：顺序步骤、条件分支、执行验证与人工审批；高危操作按风险要求多人批准。'
   },
+  '/mappings': {
+    eyebrow: 'INGEST MAPPINGS',
+    title: '接入映射',
+    description: '把各种来源的原生字段翻译成平台统一结构；改配置不改代码，用真实样本当场验证。'
+  },
   '/playbooks': {
     eyebrow: 'RESPONSE PLAYBOOKS',
     title: '处置预案',

@@ -200,6 +200,7 @@ export const httpRaw = {
   get: <T = unknown>(url: string, params?: Record<string, unknown>) =>
     rawRequest<T>({ method: 'GET', url, params }),
   post: <T = unknown>(url: string, data?: unknown) => rawRequest<T>({ method: 'POST', url, data }),
+  put: <T = unknown>(url: string, data?: unknown) => rawRequest<T>({ method: 'PUT', url, data }),
   patch: <T = unknown>(url: string, data?: unknown) => rawRequest<T>({ method: 'PATCH', url, data }),
   delete: <T = unknown>(url: string) => rawRequest<T>({ method: 'DELETE', url })
 };

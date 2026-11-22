@@ -69,6 +69,7 @@ const zhCN = {
     '404': '页面不存在',
     '500': '服务器错误',
     'iframe-page': '外链页面',
+    mappings: '接入映射',
     playbooks: '处置预案',
     jobs: '任务调度',
     alerts: '告警中心',

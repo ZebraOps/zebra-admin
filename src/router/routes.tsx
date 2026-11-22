@@ -11,6 +11,7 @@ const HomePage = lazy(() => import('@/views/home'));
 const AlertCenter = lazy(() => import('@/views/alert'));
 const JobCenter = lazy(() => import('@/views/job'));
 const Playbooks = lazy(() => import('@/views/playbooks'));
+const Mappings = lazy(() => import('@/views/mappings'));
 const Page403 = lazy(() => import('@/views/error/403'));
 const Page404 = lazy(() => import('@/views/error/404'));
 const Page500 = lazy(() => import('@/views/error/500'));
@@ -90,7 +91,9 @@ const routeConfig: RouteObject[] = [
       // 任务调度（ZebraJob）
       { path: '/jobs', element: <RouteOutlet><JobCenter /></RouteOutlet> },
       // 处置预案（告警 → 编排绑定）
+      { path: '/mappings', element: <Mappings /> },
       { path: '/playbooks', element: <RouteOutlet><Playbooks /></RouteOutlet> },
+      { path: '/mappings', element: <RouteOutlet><Mappings /></RouteOutlet> },
       // Org
       { path: '/org/dept', element: <RouteOutlet><OrgDept /></RouteOutlet> },
       { path: '/org/job', element: <RouteOutlet><OrgJob /></RouteOutlet> },

@@ -69,6 +69,7 @@ const enUS = {
     '404': 'Not Found',
     '500': 'Server Error',
     'iframe-page': 'Iframe Page',
+    mappings: 'Ingest Mappings',
     playbooks: 'Playbooks',
     jobs: 'Schedules',
     alerts: 'Alert Center',

@@ -116,3 +116,41 @@ export function getNoise(hours = 24) {
   // 包错时后端收到 params[hours]=24 → 422 → Promise.all 整体失败 → 整页空白（踩过）
   return http.get<{ items: NoiseRow[] }>('/alert/api/noise', { hours });
 }
+
+export interface MappingRow {
+  id?: number;
+  name: string;
+  description?: string;
+  source_kind?: string;
+  mapping: Record<string, unknown>;
+  enabled?: boolean;
+  updated_at?: string;
+}
+
+export interface MappingTestRow {
+  name: string;
+  severity: string;
+  service: string;
+  environment: string;
+  entity_kind: string;
+  entity_id: string;
+  status: string;
+  summary: string;
+  fingerprint: string;
+}
+
+export interface MappingTestResult {
+  count: number;
+  normalized: MappingTestRow[];
+}
+
+export const listMappings = () => http.get<{ items: MappingRow[] }>('/alert/api/mappings');
+
+export const putMapping = (body: { name: string; description?: string; mapping: Record<string, unknown> }) =>
+  http.put<MappingRow>('/alert/api/mappings', body);
+
+export const deleteMapping = (name: string) => http.delete<{ ok: boolean }>(`/alert/api/mappings/${name}`);
+
+/** 试映射：给真实样本看翻译结果，不落库 */
+export const testMapping = (name: string, payload: Record<string, unknown>) =>
+  http.post<MappingTestResult>(`/alert/api/mappings/${name}/test`, payload);
