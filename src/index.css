@@ -106,12 +106,12 @@
   /* antd 主按钮文字用的是 colorTextLightSolid（白）；深色下主按钮是纸白底，
      白字等于不可见 —— 这里由基调覆盖成墨黑（只影响深色模式的主按钮） */
   /* Sidebar — pitch */
-  --zb-sider-bg:          #0a0a0a;
+  --zb-sider-bg:          #080808;
   --zb-sider-item-hover:  color-mix(in srgb, var(--zb-accent) 8%, transparent);
   --zb-sider-item-active: color-mix(in srgb, var(--zb-accent) 16%, transparent);
 
   /* Header — smoked glass */
-  --zb-header-bg: rgba(10, 10, 10, 0.85);
+  --zb-header-bg: rgba(8, 8, 8, 0.88);
 
   --zb-shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.6);
   --zb-shadow:    0 4px 24px rgba(0, 0, 0, 0.7);

@@ -53,12 +53,13 @@
 }
 
 .dark {
-  --zo-bg: #090909;
-  --zo-surface: #111111;
-  --zo-surface-2: #191919;
-  --zo-surface-3: #222222;
-  --zo-border: #2b2b2b;
-  --zo-border-strong: #444444;
+  /* 深色下卡片边界几乎看不见：底/卡片/嵌套各拉开一档，再靠 1px 边框兜住 */
+  --zo-bg: #080808;
+  --zo-surface: #131313;
+  --zo-surface-2: #1b1b1b;
+  --zo-surface-3: #242424;
+  --zo-border: #2e2e2e;
+  --zo-border-strong: #3a3a3a;
   --zo-text-1: #f5f5f5;
   --zo-text-2: #b5b5b5;
   /* 规范给的是 #777777；在 #111111 卡片上只有 4.5:1，实测截图偏弱（小字尤其），
@@ -369,4 +370,42 @@
 }
 .dark .zo-page-head__eyebrow {
   color: var(--zo-text-3);
+}
+
+/* ── 表格内状态：圆点 + 中性字 ─────────────────────────────────
+   表格一屏能看到十几个标签，满格底色会让人先看到颜色而不是内容。
+   规则：表格内的语义标签去掉底色，改成 6px 圆点 + 主文字色；
+   表格外（详情、抽屉标题）仍保留色块，因为那里数量少、需要一眼定位。 */
+.ant-table-tbody .ant-tag {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--zo-text-1) !important;
+  padding-inline: 0 !important;
+  margin-inline-end: 10px !important;
+  font-size: 13px;
+}
+.ant-table-tbody .ant-tag::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+  background: var(--zo-text-faint);
+}
+.ant-table-tbody .ant-tag-red::before,
+.ant-table-tbody .ant-tag-volcano::before { background: var(--zo-danger); }
+.ant-table-tbody .ant-tag-orange::before,
+.ant-table-tbody .ant-tag-gold::before { background: var(--zo-warning); }
+.ant-table-tbody .ant-tag-green::before { background: var(--zo-success); }
+.ant-table-tbody .ant-tag-blue::before,
+.ant-table-tbody .ant-tag-cyan::before,
+.ant-table-tbody .ant-tag-purple::before,
+.ant-table-tbody .ant-tag-geekblue::before,
+.ant-table-tbody .ant-tag-magenta::before { background: var(--zo-info); }
+/* 唯一的例外：最危险的那一行保留极淡底色，扫视时能立刻停住 */
+.ant-table-tbody .ant-tag-red {
+  background: color-mix(in srgb, var(--zo-danger) 6%, transparent) !important;
+  padding-inline: 4px !important;
 }
