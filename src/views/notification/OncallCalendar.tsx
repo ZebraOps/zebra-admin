@@ -102,6 +102,10 @@ export default function OncallCalendar({ rotation, onChanged }: Props) {
 
   const cell = (d: api.CalendarDay | undefined, key: string, opts?: { compact?: boolean }) => {
     if (!d) return <div key={key} style={{ minHeight: 64 }} />;
+    // 一天里可能只有一段（每周/每月一换）也可能有好几班（小时制）。
+    // 起始班次显示完整时段，跨夜延续只显示「至」——避免一天里出现三行同样的人。
+    const starting = d.shifts.filter(x => dayjs(x.origin_start || x.start).format('YYYY-MM-DD') === d.date);
+    const shown = starting.length ? starting : d.shifts.slice(-1);
     return (
       <div
         key={key}
@@ -119,19 +123,28 @@ export default function OncallCalendar({ rotation, onChanged }: Props) {
         }}
       >
         <span style={{ fontSize: 11, color: 'var(--zo-text-3)' }}>{dayjs(d.date).format('MM-DD ddd')}</span>
-        {(d.shifts.filter(s => dayjs(s.origin_start || s.start).format('YYYY-MM-DD') === d.date)).length ? (
-          d.shifts
-            .filter(s => dayjs(s.origin_start || s.start).format('YYYY-MM-DD') === d.date)
-            .map(s => (
-            <span key={s.start} style={{ fontSize: 12 }}>
-              <Tag color={s.override ? 'orange' : 'default'} style={{ marginInlineEnd: 4 }}>
-                {s.member}
+        {d.member ? (
+          <>
+            <span style={{ fontSize: 12 }}>
+              <Tag color={d.override ? 'orange' : 'default'} style={{ marginInlineEnd: 4 }}>
+                {d.member}
               </Tag>
-                <span style={{ color: 'var(--zo-text-3)', fontSize: 11 }}>
-                  {dayjs(s.start).format('HH:mm')}-{dayjs(s.end).format('HH:mm')}
+              {d.multi_shift ? <span style={{ color: 'var(--zo-text-3)', fontSize: 11 }}>多班</span> : null}
+            </span>
+            {shown.map(s => {
+              const os = dayjs(s.origin_start || s.start);
+              const oe = dayjs(s.origin_end || s.end);
+              if (!starting.length) return null; // 延续段不重复报时
+              const spansDays = oe.diff(os, 'hour') > 24;
+              return (
+                <span key={s.origin_start || s.start} style={{ color: 'var(--zo-text-3)', fontSize: 11 }}>
+                  {spansDays
+                    ? `${os.format('MM-DD HH:mm')} → ${oe.format('MM-DD HH:mm')}`
+                    : `${os.format('HH:mm')}-${oe.format('HH:mm')}`}
                 </span>
-              </span>
-            ))
+              );
+            })}
+          </>
         ) : (
           <span style={{ color: 'var(--zo-text-3)', fontSize: 12 }}>未排班</span>
         )}
@@ -157,7 +170,14 @@ export default function OncallCalendar({ rotation, onChanged }: Props) {
         <Button size="small" onClick={() => step(1)}>下一{unit === 'day' ? '天' : unit === 'week' ? '周' : '月'}</Button>
         <Typography.Text strong>{shiftLabel(anchor)}</Typography.Text>
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          每 {rotation.period_hours ?? 24}h 一班 · {rotation.handoff_time || '09:00'} 交接 · 点格子直接改班
+          {(() => {
+            const unit = rotation.period_unit || 'day';
+            const n = Number(rotation.period_count ?? 1);
+            const label: Record<string, string> = { hour: '小时', day: '天', week: '周', month: '月' };
+            return unit === 'hour'
+              ? `每 ${rotation.period_hours ?? n} 小时换一班`
+              : `每 ${n} ${label[unit] || '天'}换一班`;
+          })()} · {rotation.handoff_time || '09:00'} 交接 · 点格子直接改班
         </Typography.Text>
       </Space>
 
@@ -175,7 +195,15 @@ export default function OncallCalendar({ rotation, onChanged }: Props) {
                     background: s.override ? 'var(--zo-warning-soft)' : 'var(--zo-surface)'
                   }}
                 >
-                  <span className="zo-text-code">{dayjs(s.start).format('HH:mm')} - {dayjs(s.end).format('HH:mm')}</span>
+                  <span className="zo-text-code">
+                    {(() => {
+                      const os = dayjs(s.origin_start || s.start);
+                      const oe = dayjs(s.origin_end || s.end);
+                      return oe.diff(os, 'hour') > 24
+                        ? `${os.format('MM-DD HH:mm')} → ${oe.format('MM-DD HH:mm')}`
+                        : `${os.format('HH:mm')} - ${oe.format('HH:mm')}`;
+                    })()}
+                  </span>
                   <Tag color={s.override ? 'orange' : 'green'}>{s.member}</Tag>
                   {s.override ? <Tag>换班</Tag> : null}
                   {dayjs(s.origin_start || s.start).format('YYYY-MM-DD') < (days[0]?.date ?? '')

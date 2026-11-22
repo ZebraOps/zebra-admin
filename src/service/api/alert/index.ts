@@ -190,6 +190,8 @@ export interface RouteRow {
   updated_at?: string;
 }
 
+export type PeriodUnit = 'hour' | 'day' | 'week' | 'month';
+
 export interface RotationRow {
   id?: number;
   name: string;
@@ -197,6 +199,8 @@ export interface RotationRow {
   timezone?: string;
   start_date?: string;
   period_hours?: number;
+  period_unit?: PeriodUnit;
+  period_count?: number;
   handoff_time?: string;
   today?: {
     member: string;
@@ -246,6 +250,8 @@ export const putOncall = (b: {
   members: string[];
   start_date?: string;
   period_hours?: number;
+  period_unit?: PeriodUnit;
+  period_count?: number;
   handoff_time?: string;
 }) => http.put<RotationRow>('/alert/api/oncall', b);
 export const deleteOncall = (name: string) => http.delete<{ ok: boolean }>(`/alert/api/oncall/${name}`);
@@ -262,6 +268,7 @@ export interface CalendarShift {
   start: string;   // 裁到区间后的开始
   end: string;
   origin_start?: string; // 这一班真正的开始（跨夜班次用它判断属哪天）
+  origin_end?: string;   // 这一班真正的结束（显示用，不按天裁剪）
 }
 
 export interface CalendarDay {

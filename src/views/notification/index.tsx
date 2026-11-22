@@ -15,6 +15,7 @@ import {
   Space,
   Table,
   Tabs,
+  TimePicker,
   Tag,
   Typography
 } from 'antd';
@@ -24,10 +25,22 @@ import * as api from '@/service/api/alert';
 import OncallCalendar from './OncallCalendar';
 import { isHandledError } from '@/service/request';
 
+
+const UNIT_LABEL: Record<string, string> = { hour: '小时', day: '天', week: '周', month: '月' };
+
+/** 每 1 周 / 每 12 小时 / 每 2 月 */
+const periodText = (r: api.RotationRow) => {
+  const unit = r.period_unit || 'day';
+  const n = Number(r.period_count ?? 1);
+  if (unit === 'hour') return `每 ${r.period_hours ?? n} 小时换一班`;
+  return `每 ${n} ${UNIT_LABEL[unit] || '天'}换一班`;
+};
+
 export default function Notification() {
   const [channels, setChannels] = useState<api.ChannelRow[]>([]);
   const [routes, setRoutes] = useState<api.RouteRow[]>([]);
   const [tab, setTab] = useState('route');
+  const [calRot, setCalRot] = useState<string>('');
   const [rotations, setRotations] = useState<api.RotationRow[]>([]);
   const [overrides, setOverrides] = useState<api.OverrideRow[]>([]);
   const [ovOpen, setOvOpen] = useState(false);
@@ -104,8 +117,9 @@ export default function Notification() {
         .split(/[,，\s]+/)
         .filter(Boolean),
       start_date: v.start_date ? dayjs(v.start_date).format('YYYY-MM-DD') : undefined,
-      period_hours: Number(v.period_hours ?? 24),
-      handoff_time: v.handoff_time || '09:00'
+      period_unit: v.period_unit || 'day',
+      period_count: Number(v.period_count ?? 1),
+      handoff_time: v.handoff_time ? dayjs(v.handoff_time).format('HH:mm') : '09:00'
     });
     setOcOpen(false);
     load();
@@ -265,7 +279,15 @@ export default function Notification() {
               children: (
                 <Space direction="vertical" size={12} style={{ width: '100%' }}>
                   <Button type="primary" size="small" icon={<PlusOutlined />} onClick={() => {
-                    ocForm.setFieldsValue({ name: 'default', members: '大明, 小王', start_date: dayjs() });
+                    ocForm.resetFields();
+                    ocForm.setFieldsValue({
+                      name: '',
+                      members: '',
+                      start_date: dayjs().format('YYYY-MM-DD'),
+                      handoff_time: dayjs('09:00', 'HH:mm'),
+                      period_count: 1,
+                      period_unit: 'day'
+                    });
                     setOcOpen(true);
                   }}>
                     新建值班表
@@ -302,41 +324,70 @@ export default function Notification() {
                           )
                       },
                       {
-                        title: '班次',
-                        width: 170,
+                        title: '轮换周期',
+                        width: 190,
                         render: (_, r) => (
                           <span className="zo-text-caption">
-                            每 {r.period_hours ?? 24}h · {r.handoff_time || '09:00'} 交接
+                            {periodText(r)} · {r.handoff_time || '09:00'} 交接
                           </span>
                         )
                       },
                       { title: '起始日', dataIndex: 'start_date', width: 110 },
                       {
                         title: '操作',
-                        width: 90,
+                        width: 150,
                         render: (_, r) => (
-                          <Popconfirm title="删除这张值班表？" onConfirm={async () => {
-                            await api.deleteOncall(r.name);
-                            load();
-                          }}>
-                            <Button size="small" danger>删除</Button>
-                          </Popconfirm>
+                          <Space size={4}>
+                            <Button size="small" onClick={() => {
+                              ocForm.resetFields();
+                              ocForm.setFieldsValue({
+                                name: r.name,
+                                members: (r.members ?? []).join(', '),
+                                start_date: r.start_date,
+                                handoff_time: dayjs(r.handoff_time || '09:00', 'HH:mm'),
+                                period_count: r.period_count ?? 1,
+                                period_unit: r.period_unit ?? 'day'
+                              });
+                              setOcOpen(true);
+                            }}>
+                              编辑
+                            </Button>
+                            <Popconfirm title="删除这张值班表？" onConfirm={async () => {
+                              await api.deleteOncall(r.name);
+                              load();
+                            }}>
+                              <Button size="small" danger>删除</Button>
+                            </Popconfirm>
+                          </Space>
                         )
                       }
                     ]}
                   />
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    按班次轮换：每 <b>period_hours</b> 一班，从起始日 + 交接时间算起，第 N 班由 members[N % 人数] 值班。
-                    24h = 每天一换，12h = 白/夜两班倒，8h = 三班倒。
+                    从「起始日 + 交接时间」开始算第 0 班，每 <b>1 日 / 1 周 / 1 月</b>换一个人，按成员顺序轮。
+                    月按自然月加（1-31 加一月落到 2-28/29），不做 30 天近似。
                   </Typography.Text>
 
                   <div style={{ marginTop: 16, marginBottom: 8 }}>
-                    <Typography.Text strong>值班日历</Typography.Text>
-                    <Typography.Text type="secondary" style={{ fontSize: 12, marginLeft: 8 }}>
-                      点格子直接改班（按天或按班次）
-                    </Typography.Text>
+                    <Space size={8} wrap>
+                      <Typography.Text strong>值班日历</Typography.Text>
+                      <Select
+                        size="small"
+                        style={{ minWidth: 160 }}
+                        value={calRot || rotations[0]?.name}
+                        onChange={setCalRot}
+                        options={rotations.map(r => ({ label: `${r.name}（${periodText(r)}）`, value: r.name }))}
+                        placeholder="选择值班表"
+                      />
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        点格子直接改班（按天或按班次）
+                      </Typography.Text>
+                    </Space>
                   </div>
-                  <OncallCalendar rotation={rotations[0] ?? null} onChanged={load} />
+                  <OncallCalendar
+                    rotation={rotations.find(r => r.name === (calRot || rotations[0]?.name)) ?? null}
+                    onChanged={load}
+                  />
 
                   <Space style={{ marginTop: 16 }}>
                     <Typography.Text strong>临时换班</Typography.Text>
@@ -501,17 +552,27 @@ export default function Notification() {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="handoff_time" label="交接时间" tooltip="每天/每班在这个时刻交班（本地时区）">
-                <Input placeholder="09:00" />
+              <Form.Item name="handoff_time" label="交接时间" tooltip="每班在这个时刻交班（本地时区）">
+                <TimePicker format="HH:mm" minuteStep={5} style={{ width: '100%' }} placeholder="09:00" />
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item name="period_hours" label="每班时长（小时）" tooltip="24=每天一换 · 12=白/夜两班倒 · 8=三班倒">
-            <Select options={[
-              { label: '24 小时（每天一换）', value: 24 },
-              { label: '12 小时（白/夜两班）', value: 12 },
-              { label: '8 小时（三班倒）', value: 8 }
-            ]} />
+          <Form.Item label="轮换周期" tooltip="每几个「日/周/月」换一个人：日=每天一换，周=每周一换，月=每月一换" required>
+            <Space.Compact style={{ width: '100%' }}>
+              <Form.Item name="period_count" noStyle initialValue={1}>
+                <InputNumber min={1} max={60} style={{ width: 90 }} placeholder="1" />
+              </Form.Item>
+              <Form.Item name="period_unit" noStyle initialValue="day">
+                <Select
+                  style={{ flex: 1 }}
+                  options={[
+                    { label: '日', value: 'day' },
+                    { label: '周', value: 'week' },
+                    { label: '月', value: 'month' }
+                  ]}
+                />
+              </Form.Item>
+            </Space.Compact>
           </Form.Item>
         </Form>
       </Modal>
