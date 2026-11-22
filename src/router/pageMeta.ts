@@ -37,7 +37,7 @@ export const pageMeta: Record<string, PageMeta> = {
   '/notification': {
     eyebrow: 'NOTIFICATION ROUTING',
     title: '通知路由',
-    description: '哪类告警发到哪个群、现在谁值班。按优先级匹配，命中即停；值班按自然日轮换并写进消息。'
+    description: '哪类告警发到哪个群、现在谁值班。路由按优先级匹配命中即停；值班按班次轮换（8/12/24 小时），支持临时换班。'
   },
   '/playbooks': {
     eyebrow: 'RESPONSE PLAYBOOKS',

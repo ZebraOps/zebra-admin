@@ -196,7 +196,28 @@ export interface RotationRow {
   members: string[];
   timezone?: string;
   start_date?: string;
-  today?: { member: string; index: number; members: string[]; date?: string };
+  period_hours?: number;
+  handoff_time?: string;
+  today?: {
+    member: string;
+    index: number;
+    members: string[];
+    date?: string;
+    override?: boolean;
+    reason?: string;
+    shift_index?: number;
+    shift_start?: string;
+    shift_end?: string;
+  };
+}
+
+export interface OverrideRow {
+  id: number;
+  rotation_name: string;
+  member: string;
+  start_at: string;
+  end_at: string;
+  reason?: string;
 }
 
 export interface RoutePreview {
@@ -218,7 +239,19 @@ export const deleteRoute = (name: string) => http.delete<{ ok: boolean }>(`/aler
 export const previewRoute = (payload: Record<string, unknown>) =>
   http.post<RoutePreview>('/alert/api/routes/preview', payload);
 
-export const listOncall = () => http.get<{ items: RotationRow[] }>('/alert/api/oncall');
-export const putOncall = (b: { name: string; members: string[]; start_date?: string }) =>
-  http.put<RotationRow>('/alert/api/oncall', b);
+export const listOncall = () =>
+  http.get<{ items: RotationRow[]; overrides: OverrideRow[] }>('/alert/api/oncall');
+export const putOncall = (b: {
+  name: string;
+  members: string[];
+  start_date?: string;
+  period_hours?: number;
+  handoff_time?: string;
+}) => http.put<RotationRow>('/alert/api/oncall', b);
 export const deleteOncall = (name: string) => http.delete<{ ok: boolean }>(`/alert/api/oncall/${name}`);
+
+export const listOverrides = (rotation_name?: string) =>
+  http.get<{ items: OverrideRow[] }>('/alert/api/oncall/overrides', rotation_name ? { rotation_name } : undefined);
+export const createOverride = (b: { rotation_name: string; member: string; start_at: string; end_at: string; reason?: string }) =>
+  http.post<OverrideRow>('/alert/api/oncall/overrides', b);
+export const deleteOverride = (id: number) => http.delete<{ ok: boolean }>(`/alert/api/oncall/overrides/${id}`);

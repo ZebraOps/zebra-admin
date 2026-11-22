@@ -3,6 +3,7 @@ import {
   Button,
   Card,
   Col,
+  DatePicker,
   Form,
   Input,
   InputNumber,
@@ -26,6 +27,9 @@ export default function Notification() {
   const [channels, setChannels] = useState<api.ChannelRow[]>([]);
   const [routes, setRoutes] = useState<api.RouteRow[]>([]);
   const [rotations, setRotations] = useState<api.RotationRow[]>([]);
+  const [overrides, setOverrides] = useState<api.OverrideRow[]>([]);
+  const [ovOpen, setOvOpen] = useState(false);
+  const [ovForm] = Form.useForm();
   const [loading, setLoading] = useState(false);
 
   // 通道弹窗
@@ -47,6 +51,7 @@ export default function Notification() {
       setChannels(c.items ?? []);
       setRoutes(r.items ?? []);
       setRotations(o.items ?? []);
+      setOverrides(o.overrides ?? []);
     } catch (err) {
       if (!isHandledError(err)) message.error('加载通知配置失败');
     } finally {
@@ -96,9 +101,24 @@ export default function Notification() {
       members: String(v.members || '')
         .split(/[,，\s]+/)
         .filter(Boolean),
-      start_date: v.start_date ? dayjs(v.start_date).format('YYYY-MM-DD') : undefined
+      start_date: v.start_date ? dayjs(v.start_date).format('YYYY-MM-DD') : undefined,
+      period_hours: Number(v.period_hours ?? 24),
+      handoff_time: v.handoff_time || '09:00'
     });
     setOcOpen(false);
+    load();
+  };
+
+  const saveOverride = async () => {
+    const v = await ovForm.validateFields();
+    await api.createOverride({
+      rotation_name: v.rotation_name,
+      member: v.member,
+      start_at: dayjs(v.range[0]).toISOString(),
+      end_at: dayjs(v.range[1]).toISOString(),
+      reason: v.reason || ''
+    });
+    setOvOpen(false);
     load();
   };
 
@@ -263,11 +283,33 @@ export default function Notification() {
                         render: (m: string[]) => (m ?? []).map(x => <Tag key={x}>{x}</Tag>)
                       },
                       {
-                        title: '今天',
-                        width: 140,
-                        render: (_, r) => (r.today?.member ? <Tag color="green">{r.today.member}</Tag> : <Typography.Text type="secondary">未排班</Typography.Text>)
+                        title: '现在谁',
+                        width: 200,
+                        render: (_, r) =>
+                          r.today?.member ? (
+                            <Space size={4} wrap>
+                              <Tag color={r.today.override ? 'orange' : 'green'}>{r.today.member}</Tag>
+                              {r.today.override ? <Tag>换班</Tag> : null}
+                              {r.today.shift_end ? (
+                                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                                  至 {dayjs(r.today.shift_end).format('MM-DD HH:mm')}
+                                </Typography.Text>
+                              ) : null}
+                            </Space>
+                          ) : (
+                            <Typography.Text type="secondary">未排班</Typography.Text>
+                          )
                       },
-                      { title: '起始日', dataIndex: 'start_date', width: 120 },
+                      {
+                        title: '班次',
+                        width: 170,
+                        render: (_, r) => (
+                          <span className="zo-text-caption">
+                            每 {r.period_hours ?? 24}h · {r.handoff_time || '09:00'} 交接
+                          </span>
+                        )
+                      },
+                      { title: '起始日', dataIndex: 'start_date', width: 110 },
                       {
                         title: '操作',
                         width: 90,
@@ -283,8 +325,49 @@ export default function Notification() {
                     ]}
                   />
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    按自然日轮换：起始日当班是第一个成员，之后每天下移一位；推送时会把「当前值班」写进消息。
+                    按班次轮换：每 <b>period_hours</b> 一班，从起始日 + 交接时间算起，第 N 班由 members[N % 人数] 值班。
+                    24h = 每天一换，12h = 白/夜两班倒，8h = 三班倒。
                   </Typography.Text>
+
+                  <Space style={{ marginTop: 8 }}>
+                    <Typography.Text strong>临时换班</Typography.Text>
+                    <Button size="small" icon={<PlusOutlined />} onClick={() => {
+                      ovForm.setFieldsValue({ rotation_name: rotations[0]?.name, range: [dayjs(), dayjs().add(1, 'day')] });
+                      setOvOpen(true);
+                    }}>
+                      新增
+                    </Button>
+                  </Space>
+                  <Table<api.OverrideRow>
+                    size="small"
+                    className="zo-table"
+                    rowKey="id"
+                    dataSource={overrides}
+                    pagination={false}
+                    columns={[
+                      { title: '值班表', dataIndex: 'rotation_name', width: 140 },
+                      { title: '顶班人', dataIndex: 'member', width: 120, render: (v: string) => <Tag color="orange">{v}</Tag> },
+                      {
+                        title: '时段',
+                        width: 260,
+                        render: (_, r) => (
+                          <span className="zo-text-caption">
+                            {dayjs(r.start_at).format('MM-DD HH:mm')} → {dayjs(r.end_at).format('MM-DD HH:mm')}
+                          </span>
+                        )
+                      },
+                      { title: '原因', dataIndex: 'reason', ellipsis: true },
+                      {
+                        title: '操作',
+                        width: 90,
+                        render: (_, r) => (
+                          <Popconfirm title="删除这条换班记录？" onConfirm={async () => { await api.deleteOverride(r.id); load(); }}>
+                            <Button size="small" danger>删除</Button>
+                          </Popconfirm>
+                        )
+                      }
+                    ]}
+                  />
                 </Space>
               )
             }
@@ -369,6 +452,30 @@ export default function Notification() {
         </Form>
       </Modal>
 
+      {/* 临时换班 */}
+      <Modal open={ovOpen} title="临时换班" onCancel={() => setOvOpen(false)} onOk={saveOverride} okText="保存" destroyOnClose>
+        <Form form={ovForm} layout="vertical">
+          <Row gutter={8}>
+            <Col span={12}>
+              <Form.Item name="rotation_name" label="值班表" rules={[{ required: true }]}>
+                <Select options={rotations.map(r => ({ label: r.name, value: r.name }))} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="member" label="顶班人" rules={[{ required: true }]}>
+                <Input placeholder="老李" />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item name="range" label="时段" rules={[{ required: true }]}>
+            <DatePicker.RangePicker showTime style={{ width: '100%' }} />
+          </Form.Item>
+          <Form.Item name="reason" label="原因">
+            <Input placeholder="老王请假" />
+          </Form.Item>
+        </Form>
+      </Modal>
+
       {/* 值班 */}
       <Modal open={ocOpen} title="值班表" onCancel={() => setOcOpen(false)} onOk={saveRotation} okText="保存" destroyOnClose>
         <Form form={ocForm} layout="vertical">
@@ -378,8 +485,24 @@ export default function Notification() {
           <Form.Item name="members" label="成员（按顺序轮换）" rules={[{ required: true }]}>
             <Input placeholder="大明, 小王, 小李" />
           </Form.Item>
-          <Form.Item name="start_date" label="起始日" tooltip="起始日当班的是第一个成员">
-            <Input placeholder="2026-11-22" />
+          <Row gutter={8}>
+            <Col span={12}>
+              <Form.Item name="start_date" label="起始日" tooltip="起始日 + 交接时间 = 第 0 班的开始">
+                <Input placeholder="2026-11-22" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="handoff_time" label="交接时间" tooltip="每天/每班在这个时刻交班（本地时区）">
+                <Input placeholder="09:00" />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item name="period_hours" label="每班时长（小时）" tooltip="24=每天一换 · 12=白/夜两班倒 · 8=三班倒">
+            <Select options={[
+              { label: '24 小时（每天一换）', value: 24 },
+              { label: '12 小时（白/夜两班）', value: 12 },
+              { label: '8 小时（三班倒）', value: 8 }
+            ]} />
           </Form.Item>
         </Form>
       </Modal>
