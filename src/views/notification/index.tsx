@@ -21,11 +21,13 @@ import {
 import { PlusOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import * as api from '@/service/api/alert';
+import OncallCalendar from './OncallCalendar';
 import { isHandledError } from '@/service/request';
 
 export default function Notification() {
   const [channels, setChannels] = useState<api.ChannelRow[]>([]);
   const [routes, setRoutes] = useState<api.RouteRow[]>([]);
+  const [tab, setTab] = useState('route');
   const [rotations, setRotations] = useState<api.RotationRow[]>([]);
   const [overrides, setOverrides] = useState<api.OverrideRow[]>([]);
   const [ovOpen, setOvOpen] = useState(false);
@@ -133,8 +135,7 @@ export default function Notification() {
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       <Card size="small" loading={loading}>
-        <Tabs
-          items={[
+        <Tabs activeKey={tab} onChange={setTab}items={[
             {
               key: 'routes',
               label: `路由（${routes.length}）`,
@@ -329,7 +330,15 @@ export default function Notification() {
                     24h = 每天一换，12h = 白/夜两班倒，8h = 三班倒。
                   </Typography.Text>
 
-                  <Space style={{ marginTop: 8 }}>
+                  <div style={{ marginTop: 16, marginBottom: 8 }}>
+                    <Typography.Text strong>值班日历</Typography.Text>
+                    <Typography.Text type="secondary" style={{ fontSize: 12, marginLeft: 8 }}>
+                      点格子直接改班（按天或按班次）
+                    </Typography.Text>
+                  </div>
+                  <OncallCalendar rotation={rotations[0] ?? null} onChanged={load} />
+
+                  <Space style={{ marginTop: 16 }}>
                     <Typography.Text strong>临时换班</Typography.Text>
                     <Button size="small" icon={<PlusOutlined />} onClick={() => {
                       ovForm.setFieldsValue({ rotation_name: rotations[0]?.name, range: [dayjs(), dayjs().add(1, 'day')] });

@@ -255,3 +255,30 @@ export const listOverrides = (rotation_name?: string) =>
 export const createOverride = (b: { rotation_name: string; member: string; start_at: string; end_at: string; reason?: string }) =>
   http.post<OverrideRow>('/alert/api/oncall/overrides', b);
 export const deleteOverride = (id: number) => http.delete<{ ok: boolean }>(`/alert/api/oncall/overrides/${id}`);
+
+export interface CalendarShift {
+  member: string;
+  override: boolean;
+  start: string;   // 裁到区间后的开始
+  end: string;
+  origin_start?: string; // 这一班真正的开始（跨夜班次用它判断属哪天）
+}
+
+export interface CalendarDay {
+  date: string;
+  member: string;
+  override: boolean;
+  multi_shift: boolean;
+  shifts: CalendarShift[];
+}
+
+/** 值班日历：把每个班次铺到日/周/月三个维度上 */
+export const oncallCalendar = (rotation: string, start: string, end: string) =>
+  http.get<{ rotation: string; period_hours: number; handoff_time: string; members: string[]; days: CalendarDay[] }>(
+    '/alert/api/oncall/calendar',
+    { rotation, start, end }
+  );
+
+/** 直接改班：给某天或某个时段指定人（覆盖轮换） */
+export const assignOncall = (b: { rotation_name: string; member: string; date?: string; start_at?: string; end_at?: string }) =>
+  http.put<{ ok: boolean; removed: number }>('/alert/api/oncall/assign', b);
