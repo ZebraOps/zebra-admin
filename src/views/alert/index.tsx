@@ -228,6 +228,20 @@ export default function AlertCenter() {
       render: v => <span style={{ fontVariantNumeric: 'tabular-nums' }}>{v}</span>
     },
     {
+      title: '影响',
+      dataIndex: 'related_topology',
+      width: 84,
+      align: 'right',
+      render: (t: any) =>
+        t && t.impact_count ? (
+          <Tooltip title={`依赖它的服务：${(t.affected_direct || []).join('、') || '—'}`}>
+            <span style={{ fontWeight: 600 }}>{t.impact_count}</span>
+          </Tooltip>
+        ) : (
+          <span style={{ color: 'var(--zo-text-3)' }}>—</span>
+        )
+    },
+    {
       title: '抑制',
       dataIndex: 'suppressed_by',
       width: 96,
@@ -503,6 +517,48 @@ export default function AlertCenter() {
               )}
             </Card>
 
+            <Card size="small" title="影响面（拓扑）" style={{ marginTop: 12 }}>
+              {(detail as any).related_topology ? (
+                <>
+                  <Space size={8} wrap style={{ marginBottom: 8 }}>
+                    <Tag>{((detail as any).related_topology.node_title) || (detail as any).related_topology.node}</Tag>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      节点状态：{(detail as any).related_topology.state || '未知'} · 计算于 {(detail as any).related_topology.checked_at}
+                    </Typography.Text>
+                  </Space>
+                  <div style={{ marginBottom: 8 }}>
+                    <div style={{ fontSize: 12, color: 'var(--zo-text-2)', marginBottom: 4 }}>
+                      直接依赖它（会被影响）：
+                    </div>
+                    <Space size={4} wrap>
+                      {(((detail as any).related_topology.affected_direct || []) as string[]).length
+                        ? ((detail as any).related_topology.affected_direct as string[]).map((x) => <Tag key={x}>{x}</Tag>)
+                        : <Typography.Text type="secondary">无</Typography.Text>}
+                    </Space>
+                  </div>
+                  <div style={{ marginBottom: 8 }}>
+                    <div style={{ fontSize: 12, color: 'var(--zo-text-2)', marginBottom: 4 }}>
+                      间接波及（上游链路，共 {(detail as any).related_topology.impact_count} 个节点）：
+                    </div>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {(((detail as any).related_topology.affected || []) as string[]).join(' › ') || '无'}
+                    </Typography.Text>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 12, color: 'var(--zo-text-2)', marginBottom: 4 }}>它依赖的服务：</div>
+                    <Space size={4} wrap>
+                      {(((detail as any).related_topology.depends_on || []) as string[]).length
+                        ? ((detail as any).related_topology.depends_on as string[]).map((x) => <Tag key={x}>{x}</Tag>)
+                        : <Typography.Text type="secondary">无</Typography.Text>}
+                    </Space>
+                  </div>
+                </>
+              ) : (
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  没有匹配到拓扑节点，或拓扑服务未接入 —— 影响面未知时不要凭空推断。
+                </Typography.Text>
+              )}
+            </Card>
             <Card size="small" title="触发的处置预案">
               {(detail.playbook_runs ?? []).length ? (
                 <Table
