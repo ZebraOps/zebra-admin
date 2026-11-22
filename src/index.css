@@ -47,7 +47,7 @@
   /* 状态色：黑白灰基调下只保留「能分辨」的最低饱和度，面积 < 5% */
   --zb-success: #54785F;
   --zb-warning: #8E6F3C;
-  --zb-danger: #9C4F48;
+  --zb-danger: #B42318;
   --zb-info: #5F6B72;
   /* 官方四色：黑 #0A0A0A（主视觉）/ 白 #FFFFFF（内容空间）/ 灰 #777777（辅助）/
      深灰 #202020（数据面板、卡片）。层次与边框一律由「黑按透明度」派生，不再引入第五个色相。 */
@@ -100,7 +100,7 @@
   /* 状态色（深色下提亮，仍是低饱和） */
   --zb-success: #86A48D;
   --zb-warning: #C2A56D;
-  --zb-danger:  #C8827B;
+  --zb-danger:  #F97066;
   --zb-info:    #9B9B96;
 
   /* antd 主按钮文字用的是 colorTextLightSolid（白）；深色下主按钮是纸白底，
@@ -2291,4 +2291,33 @@ body.zb-resizing iframe { pointer-events: none; }
 }
 .ant-btn-primary.zb-btn-login:active {
   transform: translateY(0.5px);
+}
+
+/* ── 破坏性动作（删除/驳回）的统一观感 ──────────────────────────
+   1) 表格里的「删除」是文字按钮：去边框、去底色，只在 hover 时给一层淡红底。
+      之前它带着 45% 透明度的红边框 + 透明底，看着像没长完的按钮，也确实和
+      黑白灰的表格划不来。
+   2) 确认弹窗里的「确定」保持实底红——那一步必须停下来看一眼。 */
+.ant-btn-link.ant-btn-dangerous {
+  border: 0 !important;
+  box-shadow: none !important;
+  padding-inline: 6px !important;
+  color: var(--zb-danger) !important;
+}
+.ant-btn-link.ant-btn-dangerous:not(:disabled):hover {
+  background: color-mix(in srgb, var(--zb-danger) 10%, transparent) !important;
+  color: var(--zb-danger) !important;
+}
+.ant-btn-link.ant-btn-dangerous:not(:disabled):active {
+  background: color-mix(in srgb, var(--zb-danger) 16%, transparent) !important;
+}
+/* 实底破坏性按钮：小红块只在确认场景出现 */
+.ant-btn-primary.ant-btn-dangerous {
+  background: var(--zb-danger) !important;
+  border-color: var(--zb-danger) !important;
+  color: #fff !important;
+}
+.ant-btn-primary.ant-btn-dangerous:not(:disabled):hover {
+  background: color-mix(in srgb, var(--zb-danger) 86%, #000) !important;
+  border-color: color-mix(in srgb, var(--zb-danger) 86%, #000) !important;
 }

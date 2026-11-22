@@ -21,13 +21,13 @@
   /* ---- Semantic（只用于状态，不做装饰） ---- */
   --zo-success: #16a34a;
   --zo-warning: #d97706;
-  --zo-danger: #dc2626;
+  --zo-danger: #b42318;
   --zo-info: #64748b;
 
   /* 状态浅底：低饱和，避免铺满整张卡片 */
   --zo-success-soft: #eef7f1;
   --zo-warning-soft: #fdf4e7;
-  --zo-danger-soft: #fdeeee;
+  --zo-danger-soft: #fcebe9;
   --zo-info-soft: #f1f3f6;
 
   /* ---- Radius ---- */
@@ -70,12 +70,12 @@
   /* 深色下语义色提亮，保持低饱和 */
   --zo-success: #4ade80;
   --zo-warning: #fbbf24;
-  --zo-danger: #f87171;
+  --zo-danger: #f97066;
   --zo-info: #94a3b8;
 
   --zo-success-soft: rgba(74, 222, 128, 0.12);
   --zo-warning-soft: rgba(251, 191, 36, 0.12);
-  --zo-danger-soft: rgba(248, 113, 113, 0.12);
+  --zo-danger-soft: rgba(249, 112, 102, 0.12);
   --zo-info-soft: rgba(148, 163, 184, 0.12);
 }
 
