@@ -154,3 +154,18 @@ export const deleteMapping = (name: string) => http.delete<{ ok: boolean }>(`/al
 /** 试映射：给真实样本看翻译结果，不落库 */
 export const testMapping = (name: string, payload: Record<string, unknown>) =>
   http.post<MappingTestResult>(`/alert/api/mappings/${name}/test`, payload);
+
+export interface AlertMetrics {
+  window_hours: number;
+  total: number;
+  suppressed_ratio: number;
+  flapping_ratio: number;
+  short_lived_ratio: number;
+  avg_repeat: number;
+  mtta_minutes: number;
+  mttr_minutes: number;
+  by_service: { service: string; count: number; flapping: number; avg_repeat: number }[];
+}
+
+/** 告警质量度量：数量看不出「准不准」，这组指标才行 */
+export const getMetrics = (hours = 24) => http.get<AlertMetrics>('/alert/api/metrics', { hours });

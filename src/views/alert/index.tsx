@@ -20,7 +20,7 @@ import {
   message
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { BellOutlined, ReloadOutlined, ThunderboltOutlined
+import { BellOutlined, FieldTimeOutlined, ReloadOutlined, ThunderboltOutlined
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import * as api from '@/service/api/alert';
@@ -107,23 +107,26 @@ export default function AlertCenter() {
   const [keyword, setKeyword] = useState('');
   const [detail, setDetail] = useState<AlertRow | null>(null);
   const [noise, setNoise] = useState<api.NoiseRow[]>([]);
+  const [metrics, setMetrics] = useState<api.AlertMetrics | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       // 用 allSettled：噪声排名挂掉不该让整个告警页变空白
-      const [list, st, nz] = await Promise.allSettled([
+      const [list, st, nz, mt] = await Promise.allSettled([
         api.listAlerts({
           status: statusTab === 'all' ? undefined : statusTab,
           severity: (severity as 'P0' | 'P1' | 'P2') || undefined,
           limit: 200
         }),
         api.getAlertStats(),
-        api.getNoise(24)
+        api.getNoise(24),
+        api.getMetrics(24)
       ]);
       setRows(list.status === 'fulfilled' ? list.value.items ?? [] : []);
       setStats(st.status === 'fulfilled' ? st.value : null);
       setNoise(nz.status === 'fulfilled' ? nz.value.items ?? [] : []);
+      setMetrics(mt.status === 'fulfilled' ? mt.value : null);
     } catch (err) {
       if (!isHandledError(err)) message.error('加载告警失败');
     } finally {
@@ -376,6 +379,48 @@ export default function AlertCenter() {
             ]}
           />
         )}
+      </Card>
+
+      <Card
+        size="small"
+        title={<Space><FieldTimeOutlined />质量度量（近 24 小时）</Space>}
+        extra={
+          <span style={{ fontSize: 12, color: 'var(--zo-text-3)' }}>
+            数量看不出准不准：确认时延偏高 → 通知没送到人；短命占比高 → 规则太敏感
+          </span>
+        }
+        loading={loading}
+      >
+        <Row gutter={12}>
+          <Col xs={12} md={6}>
+            <StatBlock
+              label="平均确认时延"
+              value={metrics ? `${metrics.mtta_minutes} 分钟` : '—'}
+              hint="starts_at → ack_at"
+            />
+          </Col>
+          <Col xs={12} md={6}>
+            <StatBlock
+              label="平均恢复时延"
+              value={metrics ? `${metrics.mttr_minutes} 分钟` : '—'}
+              hint="starts_at → ends_at"
+            />
+          </Col>
+          <Col xs={12} md={6}>
+            <StatBlock
+              label="短命告警占比"
+              value={metrics ? `${(metrics.short_lived_ratio * 100).toFixed(0)}%` : '—'}
+              hint="5 分钟内恢复，偏高＝规则过敏"
+            />
+          </Col>
+          <Col xs={12} md={6}>
+            <StatBlock
+              label="被抑制占比"
+              value={metrics ? `${(metrics.suppressed_ratio * 100).toFixed(0)}%` : '—'}
+              hint={metrics ? `平均重复 ${metrics.avg_repeat} 次` : '父告警压住的比例'}
+            />
+          </Col>
+        </Row>
       </Card>
 
       <Card
