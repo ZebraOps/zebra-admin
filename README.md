@@ -4,6 +4,29 @@
 
 基于 React 19 + TypeScript + Vite 构建的现代化运维管理平台前端。
 
+## 页面与菜单（2026-11-22 重排）
+
+菜单按「一条告警的生命周期」组织，7 组：
+
+| 组 | 页面 |
+|---|---|
+| 总览 | 首页（值班视角） |
+| **告警与响应** | 告警中心 · 处置预案 · 任务调度 · 接入映射 |
+| 智能运维 | 事件中心 · 审批中心 · 系统架构 · 能力管理 · 模型配置 · 记忆管理 · MCP |
+| 知识库 | 知识检索 · 文档管理 · 集合管理 |
+| 发布中心 | 发布任务 · 项目管理 · 环境配置 · 发布模板（构建/部署/参数） |
+| 基础设施 | 容器集群 · 主机管理 · 代码仓库 · 镜像仓库 · 云厂商 · 语言环境 · 操作审计 |
+| 平台管理 | 组织 · 菜单权限 · 网关配置 · 平台治理 · 平台设置 |
+
+菜单结构有两处来源，必须同时改：前端 `src/router/menus.ts`（超管兜底）与数据库
+`zebra_rbac.menus`（普通用户实际看到的树）。同步脚本：`python scripts/sync-menus.py`
+（幂等，同时重建角色可见性；组节点 path 不能与子节点相同，否则 RBAC 拼树会成环）。
+
+UI 规范见 `docs/DESIGN-v3.md`：token 在 `src/styles/zo-tokens.css`，页面头由布局层统一渲染
+（元数据在 `src/router/pageMeta.ts`），表格/按钮/分页等 antd 规格全局收口。
+
+
+
 ![React](https://img.shields.io/badge/React-19-61dafb?logo=react)
 ![Vite](https://img.shields.io/badge/Vite-6-646cff?logo=vite)
 ![Ant Design](https://img.shields.io/badge/Ant%20Design-5-0170FE?logo=antdesign)

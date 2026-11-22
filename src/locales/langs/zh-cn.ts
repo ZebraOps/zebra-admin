@@ -64,6 +64,9 @@ const zhCN = {
     tokenExpired: 'token已过期'
   },
   route: {
+    platform: '平台管理',
+    alert_ops: '告警与响应',
+    overview: '总览',
     login: '登录',
     '403': '无权限',
     '404': '页面不存在',

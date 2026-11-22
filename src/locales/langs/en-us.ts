@@ -64,6 +64,9 @@ const enUS = {
     tokenExpired: 'Token expired'
   },
   route: {
+    platform: 'Platform Admin',
+    alert_ops: 'Alerting & Response',
+    overview: 'Overview',
     login: 'Login',
     '403': 'Forbidden',
     '404': 'Not Found',
