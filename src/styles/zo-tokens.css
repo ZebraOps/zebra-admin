@@ -19,16 +19,16 @@
   --zo-focus: #666666;
 
   /* ---- Semantic（只用于状态，不做装饰） ---- */
-  --zo-success: #16a34a;
-  --zo-warning: #d97706;
+  --zo-success: #067647;
+  --zo-warning: #b45309;
   --zo-danger: #b42318;
-  --zo-info: #64748b;
+  --zo-info: #475467;
 
   /* 状态浅底：低饱和，避免铺满整张卡片 */
-  --zo-success-soft: #eef7f1;
-  --zo-warning-soft: #fdf4e7;
+  --zo-success-soft: #ecfdf3;
+  --zo-warning-soft: #fcf0e3;
   --zo-danger-soft: #fcebe9;
-  --zo-info-soft: #f1f3f6;
+  --zo-info-soft: #f2f4f7;
 
   /* ---- Radius ---- */
   --zo-radius-tag: 4px;
@@ -68,15 +68,15 @@
   --zo-focus: #bdbdbd;
 
   /* 深色下语义色提亮，保持低饱和 */
-  --zo-success: #4ade80;
-  --zo-warning: #fbbf24;
+  --zo-success: #47cd89;
+  --zo-warning: #fdb022;
   --zo-danger: #f97066;
-  --zo-info: #94a3b8;
+  --zo-info: #98a2b3;
 
-  --zo-success-soft: rgba(74, 222, 128, 0.12);
-  --zo-warning-soft: rgba(251, 191, 36, 0.12);
+  --zo-success-soft: rgba(71, 205, 137, 0.12);
+  --zo-warning-soft: rgba(253, 176, 34, 0.12);
   --zo-danger-soft: rgba(249, 112, 102, 0.12);
-  --zo-info-soft: rgba(148, 163, 184, 0.12);
+  --zo-info-soft: rgba(152, 162, 179, 0.12);
 }
 
 /* ── 具名文本样式：需要新字号先加 token，不在组件里临时拼 ── */
