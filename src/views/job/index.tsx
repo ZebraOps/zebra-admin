@@ -201,33 +201,60 @@ function StepItem({
       </Row>
 
       {type === 'approval' ? (
-        <Row gutter={8}>
-          <Col span={18}>
-            <Form.Item name={[field.name, 'prompt']} label="需要确认的事">
-              <Input placeholder="即将清理 30 天前的告警数据，确认继续？" />
-            </Form.Item>
-          </Col>
-          <Col span={9}>
-            <Form.Item name={[field.name, 'timeout_minutes']} label="超时（分钟）" tooltip="到期没人批则中止">
-              <InputNumber min={1} max={10080} style={{ width: '100%' }} placeholder="60" />
-            </Form.Item>
-          </Col>
-          <Col span={9}>
-            <Form.Item
-              name={[field.name, 'min_approvals']}
-              label="需几人批准"
-              tooltip="把高危操作交给人时，也要防「一个人手滑」。同一人不能重复计票，任一否决即中止"
-            >
-              <Select
-                options={[
-                  { label: '1 人（普通）', value: 1 },
-                  { label: '2 人（高危）', value: 2 },
-                  { label: '3 人（极高危）', value: 3 }
-                ]}
-              />
-            </Form.Item>
-          </Col>
-        </Row>
+        <>
+          <Row gutter={8}>
+            <Col span={24}>
+              <Form.Item name={[field.name, 'prompt']} label="需要确认的事">
+                <Input placeholder="即将清理 30 天前的告警数据，确认继续？" />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={8}>
+            <Col span={6}>
+              <Form.Item name={[field.name, 'timeout_minutes']} label="超时（分钟）" tooltip="到期进入下一步动作">
+                <InputNumber min={1} max={10080} style={{ width: '100%' }} placeholder="60" />
+              </Form.Item>
+            </Col>
+            <Col span={6}>
+              <Form.Item
+                name={[field.name, 'on_timeout']}
+                label="超时后"
+                tooltip="升级：先提醒并给宽限，期间仍可批准；中止：到点直接判失败"
+              >
+                <Select
+                  options={[
+                    { label: '升级提醒', value: 'escalate' },
+                    { label: '直接中止', value: 'abort' }
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={6}>
+              <Form.Item
+                name={[field.name, 'grace_minutes']}
+                label="宽限（分钟）"
+                tooltip="仅「升级提醒」生效：这段时间内仍可批准，超时才中止"
+              >
+                <InputNumber min={0} max={1440} style={{ width: '100%' }} placeholder="15" />
+              </Form.Item>
+            </Col>
+            <Col span={6}>
+              <Form.Item
+                name={[field.name, 'min_approvals']}
+                label="需几人批准"
+                tooltip="同一人不能重复计票，任一否决即中止；高危操作按风险自动提高"
+              >
+                <Select
+                  options={[
+                    { label: '1 人（普通）', value: 1 },
+                    { label: '2 人（高危）', value: 2 },
+                    { label: '3 人（极高危）', value: 3 }
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+        </>
       ) : (
         <>
           <Row gutter={8}>
@@ -398,6 +425,8 @@ function JobFormModal({
             name: st.name,
             type: 'approval',
             min_approvals: Number(st.min_approvals ?? 1),
+            on_timeout: (st as any).on_timeout || 'escalate',
+            grace_minutes: Number((st as any).grace_minutes ?? 15),
             prompt: st.prompt || '请确认是否继续执行后续步骤',
             timeout_minutes: st.timeout_minutes || 60
           };
@@ -944,6 +973,25 @@ export default function JobCenter() {
                     {dayjs().diff(dayjs(v), 'minute')} 分钟
                   </span>
                 )
+              },
+              {
+                title: '超时',
+                width: 132,
+                render: (_, r: any) => {
+                  if (r.is_escalated) {
+                    return (
+                      <Tooltip title={`已超时升级；宽限至 ${dayjs(r.grace_until).format('MM-DD HH:mm')}，此前仍可批准`}>
+                        <Tag color="orange">已升级</Tag>
+                      </Tooltip>
+                    );
+                  }
+                  const mins = dayjs(r.expires_at).diff(dayjs(), 'minute');
+                  return mins > 0 ? (
+                    <span style={{ color: 'var(--zo-text-3)' }}>{mins} 分钟后</span>
+                  ) : (
+                    <Tag>待升级</Tag>
+                  );
+                }
               },
               {
                 title: '批准进度',
