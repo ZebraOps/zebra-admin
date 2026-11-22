@@ -1,3 +1,4 @@
+import { TracedBorder } from '@/components/ui/button-border';
 import { ProForm, ProFormText } from '@ant-design/pro-components';
 import { Button, Checkbox, message } from 'antd';
 import { UserOutlined, LockOutlined, BulbOutlined } from '@ant-design/icons';
@@ -136,26 +137,28 @@ export default function LoginPage() {
               submitText: loading ? '正在备马…' : '上马出发',
             },
             render: (_, dom) => (
-              // v3：主按钮不做流光/发光装饰，黑白反差本身就是视觉重点
-              <div className="zb-submit-wrap">{dom[1]}</div>
+              <div className="zb-submit-wrap">
+                {dom[1]}
+                {/* 边框流光：沿按钮外沿循环的高光，loading 时暂停，避免和进度圈抢注意力 */}
+                <TracedBorder color="#fff" size={44} radius={8} duration={4} inset={1} paused={loading} />
+              </div>
             ),
             submitButtonProps: {
               type: 'primary',
               size: 'large',
               loading,
               block: true,
-              className: 'zb-btn-glow',
+              className: 'zb-btn-glow zb-btn-login',
               style: {
                 position: 'relative',
-                borderRadius: 6, height: 40,
-                fontFamily: 'var(--zo-font-ui)', fontSize: 14, fontWeight: 600,
-                letterSpacing: '0.04em',
-                // v3 §7：主按钮无渐变、无投影，浅色黑底白字 / 深色白底黑字
-                background: 'var(--zo-inverse)',
-                color: 'var(--zo-surface)',
+                borderRadius: 8, height: 44,
+                fontFamily: 'var(--zb-font-mono)', fontSize: 12, fontWeight: 600,
+                letterSpacing: '0.1em',
+                // 大明指定保留：登录按钮渐变 + 边框流光（区别于后台其它主按钮）
+                background: 'linear-gradient(135deg, var(--zb-accent), var(--zb-accent-dim))',
                 border: 'none',
-                boxShadow: 'none',
-                transition: 'opacity 160ms ease',
+                boxShadow: loading ? 'none' : '0 4px 20px color-mix(in srgb, var(--zb-accent) 30%, transparent)',
+                transition: 'all 200ms ease',
               },
             },
           }}

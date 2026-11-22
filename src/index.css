@@ -2266,3 +2266,29 @@ body.zb-resizing iframe { pointer-events: none; }
 .ant-alert-warning .ant-alert-message, .ant-alert-warning .ant-alert-description { color: var(--zb-warning) !important; }
 .ant-alert-success .ant-alert-message, .ant-alert-success .ant-alert-description { color: var(--zb-success) !important; }
 .ant-alert-info .ant-alert-message, .ant-alert-info .ant-alert-description { color: var(--zb-text-1) !important; }
+
+
+/* ── 登录页提交按钮：渐变 + 边框流光（大明指定保留的例外） ──────────────
+ * 全局 .ant-btn-primary 用 !important 强制实底强调色，会吃掉内联渐变；
+ * 这里给它一个更高优先级的例外，别在别的按钮上复用这个 class。 */
+.ant-btn-primary.zb-btn-login {
+  /* 渐变要看得出来：accent 是近黑时 accent→accent-dim 几乎是纯黑，
+     所以末端掺一点白（仍是中性灰，不引入新的品牌色）。 */
+  background: linear-gradient(
+    135deg,
+    var(--zb-accent) 0%,
+    color-mix(in srgb, var(--zb-accent) 82%, #ffffff) 100%
+  ) !important;
+  border: none !important;
+  border-radius: 8px !important;
+  color: var(--zb-on-accent, #fff) !important;
+}
+.ant-btn-primary.zb-btn-login:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--zb-accent-dim), var(--zb-accent)) !important;
+  border-color: transparent !important;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--zb-accent) 32%, transparent) !important;
+}
+.ant-btn-primary.zb-btn-login:active {
+  transform: translateY(0.5px);
+}
