@@ -23,11 +23,12 @@ SPEC: list[tuple[str, str, str, str, str | None, int]] = [
     ("overview", "总览", "/home", "mdi:monitor-dashboard", None, 1),
 
     # 组节点的 path 只作占位：不能等于任何一个子节点的 path，否则 RBAC 拼树会成环。
-    ("alert_ops", "告警与响应", "/alerting", "mdi:bullhorn-outline", None, 2),
+    ("alert_ops", "告警处置", "/alerting", "mdi:bullhorn-outline", None, 2),
     ("alert", "告警中心", "/alerts", "mdi:bell-alert-outline", "alert_ops", 1),
     ("playbooks", "处置预案", "/playbooks", "mdi:lightning-bolt-outline", "alert_ops", 2),
     ("jobs", "任务调度", "/jobs", "mdi:clock-time-eight-outline", "alert_ops", 3),
     ("mappings", "接入映射", "/mappings", "mdi:table-arrow-down", "alert_ops", 4),
+    ("notification", "通知路由", "/notification", "mdi:send-outline", "alert_ops", 5),
 
     ("agent", "智能运维", "/agent", "mdi:robot-outline", None, 3),
     ("agent_console", "事件中心", "/agent/console", "mdi:timeline-clock-outline", "agent", 1),

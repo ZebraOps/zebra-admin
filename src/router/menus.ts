@@ -5,7 +5,7 @@ import type { MenuNode } from '@/store/route';
  *
  * 分组原则（2026-11 重排，7 组）：
  *   1. 总览          —— 一屏看清「现在有没有事」
- *   2. 告警与响应     —— 从「收到信号」到「处置完成」的整条链路，按使用顺序排
+ *   2. 告警处置      —— 从「收到信号」到「处置完成」的整条链路，按使用顺序排
  *   3. AI 智能运维    —— 平台智能能力：事件、审批、拓扑、能力、模型、记忆、MCP
  *   4. 知识库        —— 值班查资料（检索优先）
  *   5. 发布与变更     —— 变更侧；和告警并列，因为变更是主要故障来源
@@ -39,7 +39,8 @@ export const staticMenus: MenuNode[] = [
       { key: 'alert', label: 'route.alert', icon: 'mdi:bell-alert-outline', path: '/alerts', order: 1 },
       { key: 'playbooks', label: 'route.playbooks', icon: 'mdi:lightning-bolt-outline', path: '/playbooks', order: 2 },
       { key: 'jobs', label: 'route.jobs', icon: 'mdi:clock-time-eight-outline', path: '/jobs', order: 3 },
-      { key: 'mappings', label: 'route.mappings', icon: 'mdi:table-arrow-down', path: '/mappings', order: 4 }
+      { key: 'mappings', label: 'route.mappings', icon: 'mdi:table-arrow-down', path: '/mappings', order: 4 },
+      { key: 'notification', label: 'route.notification', icon: 'mdi:send-outline', path: '/notification', order: 5 }
     ]
   },
 

@@ -34,6 +34,11 @@ export const pageMeta: Record<string, PageMeta> = {
     title: '接入映射',
     description: '把各种来源的原生字段翻译成平台统一结构；改配置不改代码，用真实样本当场验证。'
   },
+  '/notification': {
+    eyebrow: 'NOTIFICATION ROUTING',
+    title: '通知路由',
+    description: '哪类告警发到哪个群、现在谁值班。按优先级匹配，命中即停；值班按自然日轮换并写进消息。'
+  },
   '/playbooks': {
     eyebrow: 'RESPONSE PLAYBOOKS',
     title: '处置预案',

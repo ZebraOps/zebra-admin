@@ -65,7 +65,7 @@ const zhCN = {
   },
   route: {
     platform: '平台管理',
-    alert_ops: '告警与响应',
+    alert_ops: '告警处置',
     overview: '总览',
     login: '登录',
     '403': '无权限',
@@ -73,6 +73,7 @@ const zhCN = {
     '500': '服务器错误',
     'iframe-page': '外链页面',
     mappings: '接入映射',
+    notification: '通知路由',
     playbooks: '处置预案',
     jobs: '任务调度',
     alerts: '告警中心',

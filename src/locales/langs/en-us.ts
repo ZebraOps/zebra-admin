@@ -65,7 +65,7 @@ const enUS = {
   },
   route: {
     platform: 'Platform Admin',
-    alert_ops: 'Alerting & Response',
+    alert_ops: 'Alert Handling',
     overview: 'Overview',
     login: 'Login',
     '403': 'Forbidden',
@@ -73,6 +73,7 @@ const enUS = {
     '500': 'Server Error',
     'iframe-page': 'Iframe Page',
     mappings: 'Ingest Mappings',
+    notification: 'Notification Routing',
     playbooks: 'Playbooks',
     jobs: 'Schedules',
     alerts: 'Alert Center',

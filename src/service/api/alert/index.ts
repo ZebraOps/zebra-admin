@@ -169,3 +169,56 @@ export interface AlertMetrics {
 
 /** 告警质量度量：数量看不出「准不准」，这组指标才行 */
 export const getMetrics = (hours = 24) => http.get<AlertMetrics>('/alert/api/metrics', { hours });
+
+export interface ChannelRow {
+  id?: number;
+  name: string;
+  kind: string;
+  config: Record<string, unknown>;
+  description?: string;
+  enabled?: boolean;
+  updated_at?: string;
+}
+
+export interface RouteRow {
+  id?: number;
+  name: string;
+  priority: number;
+  matcher: Record<string, unknown>;
+  channel_names: string[];
+  enabled?: boolean;
+  updated_at?: string;
+}
+
+export interface RotationRow {
+  id?: number;
+  name: string;
+  members: string[];
+  timezone?: string;
+  start_date?: string;
+  today?: { member: string; index: number; members: string[]; date?: string };
+}
+
+export interface RoutePreview {
+  matched_route: string;
+  channels: string[];
+  oncall: string;
+  rotation: string;
+}
+
+export const listChannels = () => http.get<{ items: ChannelRow[] }>('/alert/api/channels');
+export const putChannel = (b: { name: string; kind: string; config: Record<string, unknown>; description?: string }) =>
+  http.put<ChannelRow>('/alert/api/channels', b);
+export const deleteChannel = (name: string) => http.delete<{ ok: boolean }>(`/alert/api/channels/${name}`);
+
+export const listRoutes = () => http.get<{ items: RouteRow[] }>('/alert/api/routes');
+export const putRoute = (b: { name: string; priority: number; matcher: Record<string, unknown>; channel_names: string[] }) =>
+  http.put<RouteRow>('/alert/api/routes', b);
+export const deleteRoute = (name: string) => http.delete<{ ok: boolean }>(`/alert/api/routes/${name}`);
+export const previewRoute = (payload: Record<string, unknown>) =>
+  http.post<RoutePreview>('/alert/api/routes/preview', payload);
+
+export const listOncall = () => http.get<{ items: RotationRow[] }>('/alert/api/oncall');
+export const putOncall = (b: { name: string; members: string[]; start_date?: string }) =>
+  http.put<RotationRow>('/alert/api/oncall', b);
+export const deleteOncall = (name: string) => http.delete<{ ok: boolean }>(`/alert/api/oncall/${name}`);
