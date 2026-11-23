@@ -1,3 +1,4 @@
+import ApprovalRules from './ApprovalRules';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
@@ -765,6 +766,7 @@ export default function JobCenter() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<JobRow | null>(null);
   const [approvals, setApprovals] = useState<ApprovalRow[]>([]);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [rejecting, setRejecting] = useState<ApprovalRow | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [deciding, setDeciding] = useState<number | null>(null);
@@ -987,6 +989,14 @@ export default function JobCenter() {
             columns={[
               { title: '任务', dataIndex: 'job_name', width: 180, ellipsis: true },
               { title: '步骤', dataIndex: 'step_name', width: 140 },
+              {
+                title: '该谁批',
+                width: 150,
+                render: (_, r: ApprovalRow) =>
+                  r.approver_group?.length && !r.approver_group.includes('*')
+                    ? r.approver_group.map(x => <Tag key={x} style={{ marginInlineEnd: 4 }}>{x}</Tag>)
+                    : <Tag>不限</Tag>
+              },
               { title: '需要确认的事', dataIndex: 'prompt', ellipsis: true },
               {
                 title: '等待时长',
@@ -1080,6 +1090,9 @@ export default function JobCenter() {
             >
               新建任务
             </Button>
+            <Button size="small" onClick={() => setRulesOpen(true)}>
+              审批路由
+            </Button>
             <Button size="small" icon={<ReloadOutlined />} onClick={load} loading={loading}>
               刷新
             </Button>
@@ -1167,6 +1180,8 @@ export default function JobCenter() {
           </Space>
         ) : null}
       </Drawer>
+
+      <ApprovalRules open={rulesOpen} onClose={() => setRulesOpen(false)} />
     </Space>
   );
 }

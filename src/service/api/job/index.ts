@@ -83,6 +83,9 @@ export const updateJob = (id: number, body: Record<string, unknown>) =>
   http.patch<JobRow>(`/job/api/jobs/${id}`, body);
 
 export interface ApprovalRow {
+  approver_group?: string[];
+  route_name?: string;
+  route_rule_id?: number;
   min_approvals?: number;
   vote_count?: number;
   votes?: { actor: string; approve: boolean; reason?: string }[];
@@ -115,3 +118,32 @@ export interface RiskPreview {
 
 /** 风险自检：按步骤算「审批最少几人」。声明值只能加严，不能放宽。 */
 export const previewRisk = (body: { steps: unknown[] }) => http.post<RiskPreview>('/job/api/risk/preview', body);
+
+/** 审批按业务域路由：什么操作归谁批 */
+export interface ApprovalRule {
+  id?: number;
+  name: string;
+  priority: number;
+  enabled?: boolean;
+  match: { host?: string; keyword?: string; job_name?: string; method?: string };
+  approvers: string[];
+  /** >0 时抬升最少审批人数（只能加严） */
+  min_approvals?: number;
+  note?: string;
+}
+
+export interface RulePreview {
+  matched: boolean;
+  rule: string;
+  approvers: string[];
+  min_approvals: number;
+}
+
+export const listApprovalRules = () =>
+  http.get<{ items: ApprovalRule[]; count: number }>('/job/api/approval-rules');
+export const saveApprovalRule = (b: ApprovalRule) =>
+  http.put<ApprovalRule>('/job/api/approval-rules', b);
+export const deleteApprovalRule = (name: string) =>
+  http.delete<{ ok: boolean }>(`/job/api/approval-rules/${encodeURIComponent(name)}`);
+export const previewApprovalRule = (b: { job_name: string; target: string; method: string; step_name: string }) =>
+  http.post<RulePreview>('/job/api/approval-rules/preview', b);
