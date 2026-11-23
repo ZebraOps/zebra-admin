@@ -116,13 +116,22 @@ export default function OncallCalendar({ rotation, onChanged }: Props) {
           border: '1px solid var(--zo-border)',
           borderRadius: 6,
           cursor: 'pointer',
-          background: d.override ? 'var(--zo-warning-soft)' : 'var(--zo-surface)',
+          background: d.override
+            ? 'var(--zo-warning-soft)'
+            : d.working_day === false
+              ? 'var(--zb-bg)'
+              : 'var(--zo-surface)',
+          opacity: d.working_day === false ? 0.72 : 1,
           display: 'flex',
           flexDirection: 'column',
           gap: 4
         }}
       >
-        <span style={{ fontSize: 11, color: 'var(--zo-text-3)' }}>{dayjs(d.date).format('MM-DD ddd')}</span>
+        <span style={{ fontSize: 11, color: 'var(--zo-text-3)', display: 'flex', gap: 4, alignItems: 'center' }}>
+          {dayjs(d.date).format('MM-DD ddd')}
+          {d.working_day === false ? <span style={{ color: 'var(--zb-text-3)' }}>休</span> : null}
+          {d.day_kind === 'workday' ? <span style={{ color: 'var(--zb-accent)' }}>班</span> : null}
+        </span>
         {d.member ? (
           <>
             <span style={{ fontSize: 12 }}>

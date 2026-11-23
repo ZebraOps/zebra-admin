@@ -212,6 +212,7 @@ export interface RotationRow {
   period_hours?: number;
   period_unit?: PeriodUnit;
   period_count?: number;
+  workdays_only?: boolean;
   handoff_time?: string;
   today?: {
     member: string;
@@ -263,6 +264,7 @@ export const putOncall = (b: {
   period_hours?: number;
   period_unit?: PeriodUnit;
   period_count?: number;
+  workdays_only?: boolean;
   handoff_time?: string;
 }) => http.put<RotationRow>('/alert/api/oncall', b);
 export const deleteOncall = (name: string) => http.delete<{ ok: boolean }>(`/alert/api/oncall/${name}`);
@@ -287,6 +289,9 @@ export interface CalendarDay {
   member: string;
   override: boolean;
   multi_shift: boolean;
+  working_day?: boolean;
+  day_kind?: string;   // weekend | holiday | workday | ''
+  holiday?: string;
   shifts: CalendarShift[];
 }
 
@@ -352,3 +357,20 @@ export const lookupContact = (name: string, channel = 'feishu') =>
     '/alert/api/contacts/lookup',
     { name, channel }
   );
+
+/** 节假日 / 调休上班：工作日值班靠它判断哪天不换人 */
+export interface HolidayRow {
+  day: string;
+  name?: string;
+  kind: 'holiday' | 'workday';
+  note?: string;
+}
+
+export const listHolidays = (from?: string, to?: string) =>
+  http.get<{ items: HolidayRow[]; count: number; holidays: number; workdays: number }>(
+    '/alert/api/oncall/holidays',
+    { from, to }
+  );
+export const putHoliday = (b: HolidayRow) => http.put<HolidayRow>('/alert/api/oncall/holidays', b);
+export const deleteHoliday = (day: string) =>
+  http.delete<{ ok: boolean }>(`/alert/api/oncall/holidays/${day}`);

@@ -13,6 +13,7 @@ import {
   Row,
   Select,
   Space,
+  Switch,
   Table,
   Tabs,
   TimePicker,
@@ -45,6 +46,9 @@ export default function Notification() {
   const [overrides, setOverrides] = useState<api.OverrideRow[]>([]);
   const [health, setHealth] = useState<api.ChannelHealth[]>([]);
   const [contacts, setContacts] = useState<api.ContactRow[]>([]);
+  const [holidays, setHolidays] = useState<api.HolidayRow[]>([]);
+  const [hdOpen, setHdOpen] = useState(false);
+  const [hdForm] = Form.useForm();
   const [ctOpen, setCtOpen] = useState(false);
   const [ctForm] = Form.useForm();
   const [healthSummary, setHealthSummary] = useState<{ channels: number; attempted: number; failed: number; worst: api.ChannelHealth | null } | null>(null);
@@ -67,14 +71,16 @@ export default function Notification() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [c, r, o, h, ct] = await Promise.all([
+      const [c, r, o, h, ct, hd] = await Promise.all([
         api.listChannels(),
         api.listRoutes(),
         api.listOncall(),
         api.channelsHealth(24).catch(() => null),
-        api.listContacts().catch(() => null)
+        api.listContacts().catch(() => null),
+        api.listHolidays().catch(() => null)
       ]);
       setContacts(ct?.items ?? []);
+      setHolidays(hd?.items ?? []);
       if (h) {
         setHealth(h.items ?? []);
         setHealthSummary(h.summary ?? null);
@@ -135,9 +141,22 @@ export default function Notification() {
       start_date: v.start_date ? dayjs(v.start_date).format('YYYY-MM-DD') : undefined,
       period_unit: v.period_unit || 'day',
       period_count: Number(v.period_count ?? 1),
+      workdays_only: !!v.workdays_only,
       handoff_time: v.handoff_time ? dayjs(v.handoff_time).format('HH:mm') : '09:00'
     });
     setOcOpen(false);
+    load();
+  };
+
+  const saveHoliday = async () => {
+    const v = await hdForm.validateFields();
+    await api.putHoliday({
+      day: dayjs(v.day).format('YYYY-MM-DD'),
+      name: v.name || '',
+      kind: v.kind || 'holiday',
+      note: ''
+    });
+    setHdOpen(false);
     load();
   };
 
@@ -421,6 +440,7 @@ export default function Notification() {
                         render: (_, r) => (
                           <span className="zo-text-caption">
                             {periodText(r)} · {r.handoff_time || '09:00'} 交接
+                            {r.workdays_only ? <Tag style={{ marginLeft: 6 }}>仅工作日</Tag> : null}
                           </span>
                         )
                       },
@@ -479,6 +499,48 @@ export default function Notification() {
                   <OncallCalendar
                     rotation={rotations.find(r => r.name === (calRot || rotations[0]?.name)) ?? null}
                     onChanged={load}
+                  />
+
+                  <Space style={{ marginTop: 16, marginBottom: 6 }}>
+                    <Typography.Text strong>节假日 / 调休</Typography.Text>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      「仅工作日」的值班表靠它判断哪天不换人；调休上班（周六补班）按工作日算
+                    </Typography.Text>
+                    <Button size="small" icon={<PlusOutlined />} onClick={() => {
+                      hdForm.setFieldsValue({ kind: 'holiday' });
+                      setHdOpen(true);
+                    }}>
+                      新增
+                    </Button>
+                  </Space>
+                  <Table<api.HolidayRow>
+                    size="small"
+                    className="zo-table"
+                    rowKey="day"
+                    dataSource={holidays}
+                    pagination={false}
+                    columns={[
+                      { title: '日期', dataIndex: 'day', width: 120 },
+                      { title: '名称', dataIndex: 'name', width: 160 },
+                      {
+                        title: '类型',
+                        dataIndex: 'kind',
+                        width: 110,
+                        render: (v: string) => (v === 'workday' ? <Tag color="blue">调休上班</Tag> : <Tag>节假日</Tag>)
+                      },
+                      {
+                        title: '操作',
+                        width: 90,
+                        render: (_, r) => (
+                          <Popconfirm title="删除这条日期？" onConfirm={async () => {
+                            await api.deleteHoliday(r.day);
+                            load();
+                          }}>
+                            <Button size="small" danger>删除</Button>
+                          </Popconfirm>
+                        )
+                      }
+                    ]}
                   />
 
                   <Space style={{ marginTop: 16, marginBottom: 6 }}>
@@ -652,6 +714,25 @@ export default function Notification() {
         </Form>
       </Modal>
 
+      {/* 节假日 */}
+      <Modal open={hdOpen} title="新增节假日 / 调休" onCancel={() => setHdOpen(false)} onOk={saveHoliday} okText="保存" destroyOnClose>
+        <Form form={hdForm} layout="vertical">
+          <Form.Item name="day" label="日期" rules={[{ required: true }]}>
+            <DatePicker style={{ width: '100%' }} />
+          </Form.Item>
+          <Form.Item name="name" label="名称">
+            <Input placeholder="国庆节 / 春节补班" />
+          </Form.Item>
+          <Form.Item name="kind" label="类型" initialValue="holiday"
+            tooltip="节假日=不交接；调休上班=虽然周末但要交接">
+            <Select options={[
+              { label: '节假日（休息）', value: 'holiday' },
+              { label: '调休上班（周六补班）', value: 'workday' }
+            ]} />
+          </Form.Item>
+        </Form>
+      </Modal>
+
       {/* 联系人绑定 */}
       <Modal open={ctOpen} title="联系人绑定" onCancel={() => setCtOpen(false)} onOk={saveContact} okText="保存" destroyOnClose>
         <Form form={ctForm} layout="vertical">
@@ -721,6 +802,11 @@ export default function Notification() {
               </Form.Item>
             </Col>
           </Row>
+          <Form.Item name="workdays_only" label="只在工作日交接" valuePropName="checked"
+            tooltip="开启后周末/节假日不换人，由上一个工作日的人继续值——周末出事也得有人。仅「日」周期生效。"
+            initialValue={false}>
+            <Switch size="small" checkedChildren="是" unCheckedChildren="否" />
+          </Form.Item>
           <Form.Item label="轮换周期" tooltip="每几个「日/周/月」换一个人：日=每天一换，周=每周一换，月=每月一换" required>
             <Space.Compact style={{ width: '100%' }}>
               <Form.Item name="period_count" noStyle initialValue={1}>
