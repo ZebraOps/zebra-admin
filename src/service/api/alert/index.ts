@@ -71,6 +71,17 @@ export const silenceAlert = (id: number, minutes = 60, reason = '', actor = 'ops
     actor
   });
 
+/** 批量确认：单次上限 200（后端也拦）——「全选确认」等于把告警系统关掉 */
+export const ackBatch = (ids: number[], actor = 'ops') =>
+  http.post<{ ok: boolean; updated: number[]; missing: number[] }>('/alert/api/alerts/ack-batch', { ids, actor });
+
+/** 批量静默：只停推送，不改状态；恢复通知仍会发 */
+export const silenceBatch = (ids: number[], minutes = 60, reason = '', actor = 'ops') =>
+  http.post<{ ok: boolean; updated: number[]; missing: number[]; silenced_until: string }>(
+    `/alert/api/alerts/silence-batch?minutes=${minutes}&reason=${encodeURIComponent(reason)}`,
+    { ids, actor }
+  );
+
 export const getAlertStats = () => http.get<AlertStats>('/alert/api/stats');
 
 export interface PlaybookRow {

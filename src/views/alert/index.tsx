@@ -8,6 +8,7 @@ import {
   Drawer,
   Empty,
   Input,
+  Modal,
   Row,
   Segmented,
   Select,
@@ -102,6 +103,11 @@ export default function AlertCenter() {
   const [rows, setRows] = useState<AlertRow[]>([]);
   const [stats, setStats] = useState<AlertStats | null>(null);
   const [loading, setLoading] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [batchBusy, setBatchBusy] = useState(false);
+  const [silenceOpen, setSilenceOpen] = useState(false);
+  const [silenceMinutes, setSilenceMinutes] = useState(60);
+  const [silenceReason, setSilenceReason] = useState('批量静默');
   const [statusTab, setStatusTab] = useState<'firing' | 'resolved' | 'all'>('firing');
   const [severity, setSeverity] = useState<string | undefined>();
   const [keyword, setKeyword] = useState('');
@@ -175,6 +181,37 @@ export default function AlertCenter() {
       load();
     } catch (err) {
       if (!isHandledError(err)) message.error('静默失败');
+    }
+  };
+
+  const batchAck = async () => {
+    if (!selectedIds.length) return;
+    setBatchBusy(true);
+    try {
+      const r = await api.ackBatch(selectedIds, 'admin');
+      message.success(`已确认 ${r.updated.length} 条${r.missing.length ? `，${r.missing.length} 条已不存在` : ''}`);
+      setSelectedIds([]);
+      load();
+    } catch (err) {
+      if (!isHandledError(err)) message.error('批量确认失败');
+    } finally {
+      setBatchBusy(false);
+    }
+  };
+
+  const batchSilence = async () => {
+    if (!selectedIds.length) return;
+    setBatchBusy(true);
+    try {
+      const r = await api.silenceBatch(selectedIds, silenceMinutes, silenceReason, 'admin');
+      message.success(`已静默 ${r.updated.length} 条 ${silenceMinutes} 分钟`);
+      setSilenceOpen(false);
+      setSelectedIds([]);
+      load();
+    } catch (err) {
+      if (!isHandledError(err)) message.error('批量静默失败');
+    } finally {
+      setBatchBusy(false);
     }
   };
 
@@ -467,6 +504,20 @@ export default function AlertCenter() {
             <Button size="small" icon={<ReloadOutlined />} onClick={load} loading={loading}>
               刷新
             </Button>
+            {selectedIds.length ? (
+              <>
+                <span style={{ fontSize: 12, color: 'var(--zb-text-2)' }}>已选 {selectedIds.length} 条</span>
+                <Button size="small" type="primary" loading={batchBusy} onClick={batchAck}>
+                  批量确认
+                </Button>
+                <Button size="small" loading={batchBusy} onClick={() => setSilenceOpen(true)}>
+                  批量静默
+                </Button>
+                <Button size="small" type="text" onClick={() => setSelectedIds([])}>
+                  取消选择
+                </Button>
+              </>
+            ) : null}
           </Space>
         }
       >
@@ -476,6 +527,12 @@ export default function AlertCenter() {
           rowKey="id"
           loading={loading}
           columns={columns}
+          rowSelection={{
+            selectedRowKeys: selectedIds,
+            onChange: keys => setSelectedIds(keys as number[]),
+            preserveSelectedRowKeys: false,
+            getCheckboxProps: r => ({ disabled: r.status === 'resolved' })
+          }}
           dataSource={filtered}
           scroll={{ x: 1080 }}
           pagination={{ pageSize: 20, showSizeChanger: false, showTotal: t => `共 ${t} 条` }}
@@ -489,6 +546,40 @@ export default function AlertCenter() {
           }}
         />
       </Card>
+
+      <Modal
+        open={silenceOpen}
+        title={`批量静默 ${selectedIds.length} 条告警`}
+        okText="静默"
+        okButtonProps={{ loading: batchBusy }}
+        onOk={batchSilence}
+        onCancel={() => setSilenceOpen(false)}
+        destroyOnClose
+      >
+        <Space direction="vertical" size={12} style={{ width: '100%' }}>
+          <div>
+            <div className="zo-text-caption" style={{ marginBottom: 4 }}>静默时长</div>
+            <Select
+              style={{ width: '100%' }}
+              value={silenceMinutes}
+              onChange={setSilenceMinutes}
+              options={[
+                { label: '30 分钟', value: 30 },
+                { label: '1 小时', value: 60 },
+                { label: '4 小时', value: 240 },
+                { label: '24 小时', value: 1440 }
+              ]}
+            />
+          </div>
+          <div>
+            <div className="zo-text-caption" style={{ marginBottom: 4 }}>原因（会记进事件流）</div>
+            <Input value={silenceReason} onChange={e => setSilenceReason(e.target.value)} />
+          </div>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            静默只停止推送，不改告警状态；恢复通知仍会发。要「标记已处理」请用批量确认。
+          </Typography.Text>
+        </Space>
+      </Modal>
 
       <Drawer
         open={!!detail}
