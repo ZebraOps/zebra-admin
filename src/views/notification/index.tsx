@@ -43,6 +43,8 @@ export default function Notification() {
   const [calRot, setCalRot] = useState<string>('');
   const [rotations, setRotations] = useState<api.RotationRow[]>([]);
   const [overrides, setOverrides] = useState<api.OverrideRow[]>([]);
+  const [health, setHealth] = useState<api.ChannelHealth[]>([]);
+  const [healthSummary, setHealthSummary] = useState<{ channels: number; attempted: number; failed: number; worst: api.ChannelHealth | null } | null>(null);
   const [ovOpen, setOvOpen] = useState(false);
   const [ovForm] = Form.useForm();
   const [loading, setLoading] = useState(false);
@@ -62,7 +64,16 @@ export default function Notification() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [c, r, o] = await Promise.all([api.listChannels(), api.listRoutes(), api.listOncall()]);
+      const [c, r, o, h] = await Promise.all([
+        api.listChannels(),
+        api.listRoutes(),
+        api.listOncall(),
+        api.channelsHealth(24).catch(() => null)
+      ]);
+      if (h) {
+        setHealth(h.items ?? []);
+        setHealthSummary(h.summary ?? null);
+      }
       setChannels(c.items ?? []);
       setRoutes(r.items ?? []);
       setRotations(o.items ?? []);
@@ -267,6 +278,69 @@ export default function Notification() {
                       }
                     ]}
                   />
+
+                  <div style={{ marginTop: 8 }}>
+                    <Space size={8} wrap style={{ marginBottom: 6 }}>
+                      <Typography.Text strong>通道健康度</Typography.Text>
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        近 24 小时 · 只算已发送/失败，跳过（静默、冷却、抖动抑制）不算失败
+                      </Typography.Text>
+                      {healthSummary?.worst && healthSummary.worst.success_rate !== null && (healthSummary.worst.success_rate as number) < 1 ? (
+                        <Tag color="red">
+                          最差：{healthSummary.worst.channel} {Math.round((healthSummary.worst.success_rate ?? 0) * 100)}%
+                        </Tag>
+                      ) : null}
+                    </Space>
+                    <Table<api.ChannelHealth>
+                      size="small"
+                      className="zo-table"
+                      rowKey="channel"
+                      pagination={false}
+                      dataSource={health}
+                      columns={[
+                        { title: '通道', dataIndex: 'channel', width: 150 },
+                        {
+                          title: '成功率',
+                          width: 190,
+                          render: (_, r) =>
+                            r.success_rate === null ? (
+                              <Typography.Text type="secondary" style={{ fontSize: 12 }}>无投递</Typography.Text>
+                            ) : (
+                              <Space size={8}>
+                                <div style={{ width: 80, height: 6, borderRadius: 3, background: 'var(--zb-surface2)' }}>
+                                  <div
+                                    style={{
+                                      width: `${Math.round(r.success_rate * 100)}%`,
+                                      height: '100%',
+                                      borderRadius: 3,
+                                      background:
+                                        r.success_rate >= 1 ? 'var(--zb-success)'
+                                        : r.success_rate >= 0.8 ? 'var(--zb-warning)' : 'var(--zb-danger)'
+                                    }}
+                                  />
+                                </div>
+                                <span className="zb-num" style={{ fontSize: 12 }}>{Math.round(r.success_rate * 100)}%</span>
+                              </Space>
+                            )
+                        },
+                        { title: '成功', dataIndex: 'sent', width: 64, className: 'zb-num' },
+                        { title: '失败', dataIndex: 'failed', width: 64, className: 'zb-num' },
+                        { title: '跳过', dataIndex: 'skipped', width: 64, className: 'zb-num' },
+                        {
+                          title: '最近失败原因',
+                          render: (_, r) =>
+                            r.last_error ? (
+                              <Typography.Text type="secondary" style={{ fontSize: 12 }} ellipsis>{r.last_error}</Typography.Text>
+                            ) : <Typography.Text type="secondary" style={{ fontSize: 12 }}>—</Typography.Text>
+                        },
+                        {
+                          title: '最后推送',
+                          width: 120,
+                          render: (_, r) => (r.last_at ? <span className="zo-text-caption">{dayjs(r.last_at).format('MM-DD HH:mm')}</span> : '—')
+                        }
+                      ]}
+                    />
+                  </div>
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                     类型：<code>feishu</code> 飞书群机器人 / <code>webhook</code> 通用 POST {`{"text": ...}`} / <code>log</code> 只落库不发送（验证路由用）
                   </Typography.Text>

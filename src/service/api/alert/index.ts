@@ -289,3 +289,35 @@ export const oncallCalendar = (rotation: string, start: string, end: string) =>
 /** 直接改班：给某天或某个时段指定人（覆盖轮换） */
 export const assignOncall = (b: { rotation_name: string; member: string; date?: string; start_at?: string; end_at?: string }) =>
   http.put<{ ok: boolean; removed: number }>('/alert/api/oncall/assign', b);
+
+/** 通道健康度：每通道 24h 成功率（skipped 不算失败） */
+export interface ChannelHealth {
+  channel: string;
+  total: number;
+  sent: number;
+  failed: number;
+  skipped: number;
+  attempted: number;
+  success_rate: number | null;
+  last_at?: string;
+  last_failed_at?: string;
+  last_error?: string;
+}
+
+export const channelsHealth = (hours = 24) =>
+  http.get<{
+    hours: number;
+    items: ChannelHealth[];
+    summary: { channels: number; attempted: number; failed: number; worst: ChannelHealth | null };
+  }>('/alert/api/channels/health', { hours });
+
+/** 按小时分桶的告警趋势（新触发 / 已恢复） */
+export interface TrendPoint {
+  label: string;
+  ts: string;
+  fired: number;
+  resolved: number;
+}
+
+export const metricsSeries = (hours = 24) =>
+  http.get<{ hours: number; points: TrendPoint[] }>('/alert/api/metrics/series', { hours });

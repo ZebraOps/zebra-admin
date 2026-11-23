@@ -13,6 +13,7 @@ import * as taskApi from '@/service/api/publish/deploy-task';
 import * as k8sApi from '@/service/api/publish/k8s-cluster';
 import * as auditApi from '@/service/api/publish/audit';
 import * as statsApi from '@/service/api/publish/stats';
+import AlertTrend from './components/AlertTrend';
 
 // 首页分两个视角：
 //   研发 —— 「我发的东西成了没、为什么没成」
@@ -455,6 +456,10 @@ export default function HomePage() {
               <Kpi label="今日高危操作" value={loading ? '—' : auditToday} hint="终端 / 批量命令 / 启停" icon={<SafetyOutlined />} />
             </Col>
           </Row>
+
+          <Section title="近 24 小时告警趋势" en="ALERT TREND">
+            <AlertTrend />
+          </Section>
 
           <Row gutter={[16, 16]}>
             <Col xs={24} lg={12}>
