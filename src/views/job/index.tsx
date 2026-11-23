@@ -83,6 +83,8 @@ interface StepFormValues {
   verify_url?: string;
   verify_status?: number;
   on_failure?: 'stop' | 'continue';
+  retries?: number;
+  retry_backoff_s?: number;
   // 审批
   prompt?: string;
   timeout_minutes?: number;
@@ -278,7 +280,7 @@ function StepItem({
                 <InputNumber min={100} max={599} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
-            <Col span={18}>
+            <Col span={10}>
               <Form.Item name={[field.name, 'on_failure']} label="失败后">
                 <Select
                   options={[
@@ -286,6 +288,20 @@ function StepItem({
                     { label: 'continue · 继续执行', value: 'continue' }
                   ]}
                 />
+              </Form.Item>
+            </Col>
+            <Col span={4}>
+              <Form.Item
+                name={[field.name, 'retries']}
+                label="重试"
+                tooltip="只对瞬时故障（连不上 / 5xx / 429）重试；4xx 和「验证不通过」不重试——重放动作可能重复创建"
+              >
+                <InputNumber min={0} max={5} style={{ width: '100%' }} placeholder="0" />
+              </Form.Item>
+            </Col>
+            <Col span={4}>
+              <Form.Item name={[field.name, 'retry_backoff_s']} label="间隔(s)">
+                <InputNumber min={0} max={300} style={{ width: '100%' }} placeholder="5" />
               </Form.Item>
             </Col>
           </Row>
@@ -395,6 +411,8 @@ function JobFormModal({
           verify_url: st.verify?.url,
           verify_status: st.verify?.expect_status,
           on_failure: st.on_failure || 'stop',
+          retries: st.retries ?? 0,
+          retry_backoff_s: st.retry_backoff_s ?? 5,
           prompt: (st as unknown as { prompt?: string }).prompt,
           timeout_minutes: (st as unknown as { timeout_minutes?: number }).timeout_minutes ?? 60,
           has_when: !!st.when,
@@ -443,6 +461,8 @@ function JobFormModal({
             ? { verify: { url: st.verify_url, ...(st.verify_status ? { expect_status: st.verify_status } : {}) } }
             : {}),
           on_failure: st.on_failure || 'stop',
+          ...(st.retries ? { retries: Number(st.retries) } : {}),
+          ...(st.retry_backoff_s ? { retry_backoff_s: Number(st.retry_backoff_s) } : {}),
           ...(st.has_when && st.when_url
             ? {
                 when: {
@@ -649,7 +669,8 @@ function JobFormModal({
             </Form.Item>
           </Col>
           <Col span={6}>
-            <Form.Item name="max_retries" label="重试次数">
+            <Form.Item name="max_retries" label="重试次数"
+              tooltip="任务级：失败后整单重跑。多步骤任务慎用——前面已生效的步骤会被再做一遍；多步骤请用步骤里的「重试」">
               <InputNumber min={0} max={10} style={{ width: '100%' }} />
             </Form.Item>
           </Col>

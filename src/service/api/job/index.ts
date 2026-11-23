@@ -15,6 +15,10 @@ export interface StepDef {
   expect_status?: number;
   verify?: { url: string; expect_status?: number; contains?: string };
   on_failure?: 'stop' | 'continue';
+  /** 失败重试次数（0–5）：只对瞬时故障生效，4xx 与验证不通过不重试 */
+  retries?: number;
+  /** 重试间隔秒（默认 5，上限 300） */
+  retry_backoff_s?: number;
 }
 
 export interface JobRow {
