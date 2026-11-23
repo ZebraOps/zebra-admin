@@ -332,3 +332,23 @@ export interface TrendPoint {
 
 export const metricsSeries = (hours = 24) =>
   http.get<{ hours: number; points: TrendPoint[] }>('/alert/api/metrics/series', { hours });
+
+/** 联系人绑定：值班人 → 通道外部 ID（飞书 open_id 等） */
+export interface ContactRow {
+  id?: number;
+  name: string;
+  channel: string;
+  external_id: string;
+  note?: string;
+  enabled?: boolean;
+}
+
+export const listContacts = () => http.get<{ items: ContactRow[] }>('/alert/api/contacts');
+export const putContact = (b: ContactRow) => http.put<ContactRow>('/alert/api/contacts', b);
+export const deleteContact = (name: string, channel = 'feishu') =>
+  http.delete<{ ok: boolean }>(`/alert/api/contacts/${encodeURIComponent(name)}?channel=${channel}`);
+export const lookupContact = (name: string, channel = 'feishu') =>
+  http.get<{ name: string; channel: string; external_id: string; bound: boolean }>(
+    '/alert/api/contacts/lookup',
+    { name, channel }
+  );

@@ -44,6 +44,9 @@ export default function Notification() {
   const [rotations, setRotations] = useState<api.RotationRow[]>([]);
   const [overrides, setOverrides] = useState<api.OverrideRow[]>([]);
   const [health, setHealth] = useState<api.ChannelHealth[]>([]);
+  const [contacts, setContacts] = useState<api.ContactRow[]>([]);
+  const [ctOpen, setCtOpen] = useState(false);
+  const [ctForm] = Form.useForm();
   const [healthSummary, setHealthSummary] = useState<{ channels: number; attempted: number; failed: number; worst: api.ChannelHealth | null } | null>(null);
   const [ovOpen, setOvOpen] = useState(false);
   const [ovForm] = Form.useForm();
@@ -64,12 +67,14 @@ export default function Notification() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [c, r, o, h] = await Promise.all([
+      const [c, r, o, h, ct] = await Promise.all([
         api.listChannels(),
         api.listRoutes(),
         api.listOncall(),
-        api.channelsHealth(24).catch(() => null)
+        api.channelsHealth(24).catch(() => null),
+        api.listContacts().catch(() => null)
       ]);
+      setContacts(ct?.items ?? []);
       if (h) {
         setHealth(h.items ?? []);
         setHealthSummary(h.summary ?? null);
@@ -133,6 +138,19 @@ export default function Notification() {
       handoff_time: v.handoff_time ? dayjs(v.handoff_time).format('HH:mm') : '09:00'
     });
     setOcOpen(false);
+    load();
+  };
+
+  const saveContact = async () => {
+    const v = await ctForm.validateFields();
+    await api.putContact({
+      name: v.name,
+      channel: v.channel || 'feishu',
+      external_id: v.external_id,
+      note: v.note || '',
+      enabled: true
+    });
+    setCtOpen(false);
     load();
   };
 
@@ -463,6 +481,54 @@ export default function Notification() {
                     onChanged={load}
                   />
 
+                  <Space style={{ marginTop: 16, marginBottom: 6 }}>
+                    <Typography.Text strong>联系人绑定</Typography.Text>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      飞书 @ 人需要 open_id；没绑定就只发纯文本（不猜，避免 @ 错人）
+                    </Typography.Text>
+                    <Button size="small" icon={<PlusOutlined />} onClick={() => {
+                      ctForm.setFieldsValue({ channel: 'feishu' });
+                      setCtOpen(true);
+                    }}>
+                      新增
+                    </Button>
+                  </Space>
+                  <Table<api.ContactRow>
+                    size="small"
+                    className="zo-table"
+                    rowKey={r => `${r.name}-${r.channel}`}
+                    dataSource={contacts}
+                    pagination={false}
+                    columns={[
+                      { title: '值班人', dataIndex: 'name', width: 140 },
+                      { title: '通道', dataIndex: 'channel', width: 100, render: (v: string) => <Tag>{v}</Tag> },
+                      {
+                        title: '外部 ID',
+                        dataIndex: 'external_id',
+                        render: (v: string) => <span className="zo-text-code" style={{ fontSize: 11 }}>{v}</span>
+                      },
+                      { title: '备注', dataIndex: 'note', ellipsis: true },
+                      {
+                        title: '操作',
+                        width: 150,
+                        render: (_, r) => (
+                          <Space size={4}>
+                            <Button size="small" onClick={() => {
+                              ctForm.setFieldsValue(r);
+                              setCtOpen(true);
+                            }}>编辑</Button>
+                            <Popconfirm title="删除这条绑定？删除后不再 @ 到此人" onConfirm={async () => {
+                              await api.deleteContact(r.name, r.channel);
+                              load();
+                            }}>
+                              <Button size="small" danger>删除</Button>
+                            </Popconfirm>
+                          </Space>
+                        )
+                      }
+                    ]}
+                  />
+
                   <Space style={{ marginTop: 16 }}>
                     <Typography.Text strong>临时换班</Typography.Text>
                     <Button size="small" icon={<PlusOutlined />} onClick={() => {
@@ -582,6 +648,30 @@ export default function Notification() {
           </Row>
           <Form.Item name="channel_names" label="发给哪些通道" rules={[{ required: true, message: '至少选一个通道' }]}>
             <Select mode="multiple" options={channels.map(c => ({ label: c.name, value: c.name }))} />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* 联系人绑定 */}
+      <Modal open={ctOpen} title="联系人绑定" onCancel={() => setCtOpen(false)} onOk={saveContact} okText="保存" destroyOnClose>
+        <Form form={ctForm} layout="vertical">
+          <Row gutter={8}>
+            <Col span={12}>
+              <Form.Item name="name" label="值班人（与值班表里的名字一致）" rules={[{ required: true }]}>
+                <Input placeholder="大明" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="channel" label="通道" initialValue="feishu">
+                <Select options={[{ label: 'feishu', value: 'feishu' }]} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item name="external_id" label="外部 ID（飞书 open_id）" rules={[{ required: true }]}>
+            <Input placeholder="ou_xxxxxxxxxxxxxxxx" />
+          </Form.Item>
+          <Form.Item name="note" label="备注">
+            <Input placeholder="SRE 负责人" />
           </Form.Item>
         </Form>
       </Modal>
