@@ -179,7 +179,7 @@ export default function AlertCenter() {
   };
 
   const columns: ColumnsType<AlertRow> = [
-    { title: '级别', dataIndex: 'severity', width: 76, render: sevTag, filters: false },
+    { title: '级别', dataIndex: 'severity', width: 76, render: sevTag },
     {
       title: '种类',
       dataIndex: 'signal_kind',

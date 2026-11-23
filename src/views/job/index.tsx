@@ -86,6 +86,9 @@ interface StepFormValues {
   // 审批
   prompt?: string;
   timeout_minutes?: number;
+  min_approvals?: number;
+  grace_minutes?: number;
+  on_timeout?: 'escalate' | 'expire';
   // 前置条件
   has_when?: boolean;
   when_url?: string;
@@ -425,8 +428,8 @@ function JobFormModal({
             name: st.name,
             type: 'approval',
             min_approvals: Number(st.min_approvals ?? 1),
-            on_timeout: (st as any).on_timeout || 'escalate',
-            grace_minutes: Number((st as any).grace_minutes ?? 15),
+            on_timeout: st.on_timeout || 'escalate',
+            grace_minutes: Number(st.grace_minutes ?? 15),
             prompt: st.prompt || '请确认是否继续执行后续步骤',
             timeout_minutes: st.timeout_minutes || 60
           };
