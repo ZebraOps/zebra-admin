@@ -374,3 +374,23 @@ export const listHolidays = (from?: string, to?: string) =>
 export const putHoliday = (b: HolidayRow) => http.put<HolidayRow>('/alert/api/oncall/holidays', b);
 export const deleteHoliday = (day: string) =>
   http.delete<{ ok: boolean }>(`/alert/api/oncall/holidays/${day}`);
+
+/** 事件聚合（L4）：一次故障 = 一个事件，告警是它的成员 */
+export interface IncidentRow {
+  id: number;
+  title: string;
+  service: string;
+  environment: string;
+  severity: string;
+  alert_count: number;
+  open_count: number;
+  first_seen_at: string;
+  last_seen_at: string;
+  alerts?: Array<{ id: number; name: string; status: string; severity: string; entity_id: string }>;
+}
+
+export const listIncidents = (status = 'open', limit = 50) =>
+  http.get<{ items: IncidentRow[]; count: number }>('/alert/api/incidents', { status, limit });
+
+export const closeIncident = (id: number) =>
+  http.post<IncidentRow>(`/alert/api/incidents/${id}/close`, {});

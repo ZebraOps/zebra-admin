@@ -9,6 +9,7 @@ import {
   Empty,
   Input,
   Modal,
+  Popconfirm,
   Row,
   Segmented,
   Select,
@@ -114,6 +115,15 @@ export default function AlertCenter() {
   const [detail, setDetail] = useState<AlertRow | null>(null);
   const [noise, setNoise] = useState<api.NoiseRow[]>([]);
   const [metrics, setMetrics] = useState<api.AlertMetrics | null>(null);
+  const [incidents, setIncidents] = useState<api.IncidentRow[]>([]);
+
+  const doCloseIncident = useCallback(
+    async (id: number) => {
+      await api.closeIncident(id);
+      api.listIncidents('open', 20).then((r: { items?: api.IncidentRow[] }) => setIncidents(r.items ?? [])).catch(() => undefined);
+    },
+    []
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -133,6 +143,7 @@ export default function AlertCenter() {
       setStats(st.status === 'fulfilled' ? st.value : null);
       setNoise(nz.status === 'fulfilled' ? nz.value.items ?? [] : []);
       setMetrics(mt.status === 'fulfilled' ? mt.value : null);
+      api.listIncidents('open', 20).then((r: { items?: api.IncidentRow[] }) => setIncidents(r.items ?? [])).catch(() => undefined);
     } catch (err) {
       if (!isHandledError(err)) message.error('加载告警失败');
     } finally {
@@ -417,6 +428,86 @@ export default function AlertCenter() {
           />
         )}
       </Card>
+
+      {/* 事件聚合（L4）：一次故障 = 一个事件 */}
+      {incidents.length ? (
+        <Card
+          size="small"
+          title={
+            <Space>
+              <ThunderboltOutlined />
+              进行中事件
+              <Badge count={incidents.length} />
+            </Space>
+          }
+          extra={
+            <span style={{ fontSize: 12, color: 'var(--zo-text-3)' }}>
+              同一服务 30 分钟内的告警归为一件事；成员全部恢复后自动关闭
+            </span>
+          }
+        >
+          <Table<api.IncidentRow>
+            className="zo-table"
+            size="small"
+            rowKey="id"
+            pagination={false}
+            dataSource={incidents}
+            columns={[
+              {
+                title: '事件',
+                dataIndex: 'title',
+                render: (v: string, r) => (
+                  <Space size={6}>
+                    <span
+                      className={`zo-dot zo-dot-${(r.severity || 'P2').toLowerCase()}`}
+                      style={{ width: 6, height: 6, borderRadius: 3, display: 'inline-block' }}
+                    />
+                    <span>{v}</span>
+                    <span style={{ fontSize: 12, color: 'var(--zo-text-3)' }}>
+                      {r.service || '—'}/{r.environment || '—'}
+                    </span>
+                  </Space>
+                )
+              },
+              {
+                title: '告警',
+                width: 130,
+                render: (_, r) => (
+                  <span style={{ fontSize: 12 }}>
+                    共 {r.alert_count} 条
+                    {r.open_count ? ` · 未恢复 ${r.open_count}` : ' · 全部恢复'}
+                  </span>
+                )
+              },
+              {
+                title: '最近活动',
+                dataIndex: 'last_seen_at',
+                width: 160,
+                render: (v: string) => <span style={{ fontSize: 12 }}>{dayjs(v).format('MM-DD HH:mm')}</span>
+              },
+              {
+                title: '成员',
+                width: 200,
+                render: (_, r) => (
+                  <span style={{ fontSize: 12, color: 'var(--zo-text-3)' }}>
+                    {(r.alerts ?? []).slice(0, 3).map(a => a.name).join('、') || '—'}
+                    {(r.alerts ?? []).length > 3 ? ` 等 ${(r.alerts ?? []).length} 条` : ''}
+                  </span>
+                )
+              },
+              {
+                title: '操作',
+                width: 90,
+                render: (_, r) => (
+                  <Popconfirm title="关闭这个事件？" description="成员告警不受影响，只是不再计入事件" onConfirm={() => doCloseIncident(r.id)}>
+                    <Button size="small" type="link">关闭</Button>
+                  </Popconfirm>
+                )
+              }
+            ]}
+          />
+        </Card>
+      ) : null}
 
       <Card
         size="small"
