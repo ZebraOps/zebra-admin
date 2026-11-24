@@ -78,6 +78,34 @@ export function onAccentFor(hex: string): string {
   return L > 0.45 ? '#0A0A0A' : '#FFFFFF';
 }
 
+/** 两个 #RRGGBB 按通道线性插值（ratio 0→a，1→b） */
+function mixHex(a: string, b: string, ratio: number): string {
+  const parse = (hex: string) => {
+    const h = hex.replace('#', '').trim();
+    const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+    return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
+  };
+  const [ar, ag, ab] = parse(a);
+  const [br, bg, bb] = parse(b);
+  const ch = (x: number, y: number) => Math.round(x + (y - x) * ratio);
+  const toHex = (n: number) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0');
+  return `#${toHex(ch(ar, br))}${toHex(ch(ag, bg))}${toHex(ch(ab, bb))}`;
+}
+
+/**
+ * 把跳色往黑/白方向推，直到和底色达到 min 对比度（只调明暗，保留色相）。
+ * 浅底往黑压、深底往白提 —— 否则浅色跳色放在白卡片/白主按钮上会「消失」。
+ */
+export function ensureContrast(hex: string, bg: string, min = MIN_UI_CONTRAST): string {
+  let c = hex;
+  const towardBlack = (luminance(bg) ?? 1) > 0.5;
+  const target = towardBlack ? '#000000' : '#FFFFFF';
+  for (let i = 0; i < 20 && contrastRatio(c, bg) < min; i += 1) {
+    c = mixHex(c, target, 0.14);
+  }
+  return c;
+}
+
 interface ThemeState {
   themeScheme: ThemeScheme;
   /** 用户自选强调色；null = 跟随明暗模式的默认墨/纸 */
@@ -88,12 +116,16 @@ interface ThemeState {
   accentAdjusted: boolean;
   /** 强调色上的文字色 */
   onAccent: string;
+  /** 按钮图标跳色；null = 关闭（图标跟随按钮文字色，维持黑白基调） */
+  iconAccent: string | null;
   darkMode: boolean;
   buttonFx: ButtonFx;
 
   setButtonFx: (fx: ButtonFx) => void;
   setPrimaryColor: (hex: string) => void;
   resetPrimaryColor: () => void;
+  setIconAccent: (hex: string) => void;
+  resetIconAccent: () => void;
 
   setThemeScheme: (scheme: ThemeScheme) => void;
   toggleThemeScheme: () => void;
@@ -113,20 +145,31 @@ const savedDark = localStg.get<boolean>('darkMode');
 const savedScheme = localStg.get<ThemeScheme>('themeScheme') ?? 'light';
 const savedButtonFx = localStg.get<ButtonFx>('buttonFx') ?? 'particles';
 const savedColor = localStg.get<string>('primaryColor');
+const savedIconAccent = localStg.get<string>('iconAccent');
 const initialScheme: ThemeScheme = savedScheme;
 const initialDark = savedDark !== null ? savedDark : computeDarkMode(initialScheme);
 const initialCustom = typeof savedColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(savedColor) ? savedColor : null;
+const initialIconAccent =
+  typeof savedIconAccent === 'string' && /^#[0-9a-fA-F]{6}$/.test(savedIconAccent) ? savedIconAccent : null;
 const initialUi = uiAccentFor(initialCustom, initialDark);
 
 /**
- * 把主题落到 DOM：class + 强调色变量。
+ * 把主题落到 DOM：class + 强调色变量 + 按钮图标跳色。
  * CSS 里所有强调都从 --color-primary 派生，--zb-on-accent 负责「压在强调色上的文字」。
+ * --zb-icon-jump 给普通按钮图标，--zb-icon-jump-primary 给主按钮图标（底色不同，对比度分别校正）。
  */
-export function syncAccentToDom(dark: boolean, custom: string | null): void {
+export function syncAccentToDom(dark: boolean, custom: string | null, iconAccent: string | null = null): void {
   const accent = uiAccentFor(custom, dark).accent;
   const root = document.documentElement;
   root.style.setProperty('--color-primary', accent);
   root.style.setProperty('--zb-on-accent', onAccentFor(accent));
+  if (iconAccent) {
+    root.style.setProperty('--zb-icon-jump', ensureContrast(iconAccent, surfaceFor(dark)));
+    root.style.setProperty('--zb-icon-jump-primary', ensureContrast(iconAccent, accent));
+  } else {
+    root.style.removeProperty('--zb-icon-jump');
+    root.style.removeProperty('--zb-icon-jump-primary');
+  }
 }
 
 if (initialDark) {
@@ -134,7 +177,7 @@ if (initialDark) {
 } else {
   document.documentElement.classList.remove('dark');
 }
-syncAccentToDom(initialDark, initialCustom);
+syncAccentToDom(initialDark, initialCustom, initialIconAccent);
 
 export const useThemeStore = create<ThemeState>((set, get) => ({
   themeScheme: initialScheme,
@@ -142,6 +185,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   primaryColor: initialUi.accent,
   accentAdjusted: initialUi.adjusted,
   onAccent: onAccentFor(initialUi.accent),
+  iconAccent: initialIconAccent,
   darkMode: initialDark,
   buttonFx: savedButtonFx,
 
@@ -152,7 +196,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
 
   setPrimaryColor: (hex) => {
     localStg.set('primaryColor', hex);
-    syncAccentToDom(get().darkMode, hex);
+    syncAccentToDom(get().darkMode, hex, get().iconAccent);
     const ui = uiAccentFor(hex, get().darkMode);
     set({ customColor: hex, primaryColor: ui.accent, accentAdjusted: ui.adjusted, onAccent: onAccentFor(ui.accent) });
   },
@@ -160,8 +204,20 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   resetPrimaryColor: () => {
     localStg.remove('primaryColor');
     const accent = accentFor(get().darkMode);
-    syncAccentToDom(get().darkMode, null);
+    syncAccentToDom(get().darkMode, null, get().iconAccent);
     set({ customColor: null, primaryColor: accent, accentAdjusted: false, onAccent: onAccentFor(accent) });
+  },
+
+  setIconAccent: (hex) => {
+    localStg.set('iconAccent', hex);
+    syncAccentToDom(get().darkMode, get().customColor, hex);
+    set({ iconAccent: hex });
+  },
+
+  resetIconAccent: () => {
+    localStg.remove('iconAccent');
+    syncAccentToDom(get().darkMode, get().customColor, null);
+    set({ iconAccent: null });
   },
 
   setThemeScheme: (scheme) => {
@@ -187,7 +243,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     }
     const custom = get().customColor;
     const ui = uiAccentFor(custom, dark);
-    syncAccentToDom(dark, custom);
+    syncAccentToDom(dark, custom, get().iconAccent);
     localStg.set('darkMode', dark);
     set({ darkMode: dark, primaryColor: ui.accent, accentAdjusted: ui.adjusted, onAccent: onAccentFor(ui.accent) });
   }

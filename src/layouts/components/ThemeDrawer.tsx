@@ -7,6 +7,7 @@ import { useAppStore } from '@/store/app';
 
 /** 常用强调色。第一项不是具体颜色，而是「跟随明暗」（浅底墨/深底白）。 */
 const PRESET_COLORS = [
+  { hex: '#E8590C', name: '安全橙' },
   { hex: '#14B8A6', name: '青绿' },
   { hex: '#2F6FED', name: '蓝' },
   { hex: '#6366F1', name: '靛' },
@@ -16,9 +17,19 @@ const PRESET_COLORS = [
   { hex: '#16A34A', name: '绿' },
 ];
 
+/** 按钮图标跳色预设：取自当前色板，饱和但不刺眼。 */
+const ICON_PRESETS = [
+  { hex: '#FF9D50', name: '暖橙' },
+  { hex: '#1DCED8', name: '青' },
+  { hex: '#55E07E', name: '嫩绿' },
+  { hex: '#2F6FED', name: '电蓝' },
+  { hex: '#E0559A', name: '玫红' },
+  { hex: '#8B5CF6', name: '紫' },
+];
+
 export default function ThemeDrawer() {
   const { t } = useTranslation();
-  const { themeScheme, primaryColor, customColor, accentAdjusted, darkMode, buttonFx, setThemeScheme, setPrimaryColor, resetPrimaryColor, setButtonFx } =
+  const { themeScheme, primaryColor, customColor, accentAdjusted, darkMode, buttonFx, iconAccent, setThemeScheme, setPrimaryColor, resetPrimaryColor, setButtonFx, setIconAccent, resetIconAccent } =
     useThemeStore();
   const { themeDrawerVisible, closeThemeDrawer } = useAppStore();
 
@@ -148,6 +159,101 @@ export default function ThemeDrawer() {
               : accentAdjusted
                 ? `所选颜色在当前${darkMode ? '深色' : '浅色'}底上对比过低（菜单和按钮会看不见），已临时退回默认墨/白；切回另一模式会恢复你的颜色。`
                 : '已使用自定义颜色，主按钮文字会自动取对比度更高的一侧。'}
+          </Typography.Text>
+        </div>
+
+        <Divider style={{ margin: '4px 0' }} />
+
+        {/* 按钮图标跳色：只给按钮里的图标上色，按钮底色不变。
+            默认关闭以维持黑白基调；开对比过低时会自动微调明暗保证看清。 */}
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              按钮图标跳色
+            </Typography.Text>
+            {iconAccent && (
+              <Button type="link" size="small" icon={<UndoOutlined />} onClick={resetIconAccent} style={{ padding: 0, height: 20 }}>
+                关闭
+              </Button>
+            )}
+          </div>
+
+          <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            <Tooltip title="关闭 · 图标跟随按钮文字">
+              <button
+                type="button"
+                aria-label="关闭图标跳色"
+                onClick={resetIconAccent}
+                style={{
+                  width: 24,
+                  height: 24,
+                  borderRadius: 6,
+                  cursor: 'pointer',
+                  border: '1px solid rgba(128,128,128,.35)',
+                  background: 'var(--zb-surface)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  outline: !iconAccent ? '2px solid var(--zb-accent)' : '2px solid transparent',
+                  outlineOffset: 2,
+                }}
+              >
+                {!iconAccent && <CheckOutlined style={{ fontSize: 11, color: 'var(--zb-text-1)' }} />}
+              </button>
+            </Tooltip>
+
+            {ICON_PRESETS.map((c) => {
+              const active = iconAccent?.toLowerCase() === c.hex.toLowerCase();
+              return (
+                <Tooltip key={c.hex} title={c.name}>
+                  <button
+                    type="button"
+                    aria-label={c.name}
+                    onClick={() => setIconAccent(c.hex)}
+                    style={{
+                      width: 24,
+                      height: 24,
+                      borderRadius: 6,
+                      cursor: 'pointer',
+                      background: c.hex,
+                      border: '1px solid rgba(128,128,128,.35)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      outline: active ? '2px solid var(--zb-accent)' : '2px solid transparent',
+                      outlineOffset: 2,
+                    }}
+                  >
+                    {active && <CheckOutlined style={{ fontSize: 11, color: onAccentFor(c.hex) }} />}
+                  </button>
+                </Tooltip>
+              );
+            })}
+
+            <ColorPicker
+              value={iconAccent ?? '#FF9D50'}
+              size="small"
+              onChangeComplete={(color) => setIconAccent(color.toHexString().toUpperCase())}
+            >
+              <button
+                type="button"
+                aria-label="自定义跳色"
+                style={{
+                  width: 24,
+                  height: 24,
+                  borderRadius: 6,
+                  cursor: 'pointer',
+                  border: '1px dashed var(--zb-text-3)',
+                  background: 'conic-gradient(#FF9D50, #1DCED8, #55E07E, #2F6FED, #E0559A, #8B5CF6, #FF9D50)',
+                }}
+              />
+            </ColorPicker>
+          </div>
+
+          <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 8 }}>
+            {iconAccent
+              ? '按钮图标已使用跳色，按钮底色保持不变；与底色对比不足时会自动微调明暗。'
+              : '给按钮里的图标加一点颜色，按钮底色不变。默认关闭，保持黑白基调。'}
           </Typography.Text>
         </div>
 

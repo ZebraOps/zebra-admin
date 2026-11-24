@@ -12,6 +12,7 @@ type StorageKey =
   | 'darkMode'
   | 'themeScheme'
   | 'primaryColor'
+  | 'iconAccent'
   | 'buttonFx';
 
 function getKey(key: StorageKey): string {

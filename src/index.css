@@ -60,6 +60,11 @@
   --zb-text-2: var(--zo-text-2);
   --zb-text-3: var(--zo-text-3);
   --zb-sider-bg: #ffffff;
+  /* 安全橙：仅用于左侧菜单图标（信号色，不参与主色）。
+     取值 #E8590C 而不是纯 #FF6600：后者在浅色底对比度只有 2.69，
+     低于对比保护阈值 3:1，选成主色时会被静默退回墨色，看起来像没生效。 */
+  --zb-safety-orange: #E8590C;
+  --zb-sider-icon: var(--zb-safety-orange);
   /* 这几个 fill 变量之前只在组件里当 fallback 用过、从未定义，
      dark 下会掉回 #fafafa 变成白板 —— 这里补上 */
   --zb-fill-1: var(--zb-surface2);
@@ -107,6 +112,7 @@
      白字等于不可见 —— 这里由基调覆盖成墨黑（只影响深色模式的主按钮） */
   /* Sidebar — pitch */
   --zb-sider-bg:          #080808;
+  /* 深色底上同一支橙的对比度是 5.56，不需要换色值 */
   --zb-sider-item-hover:  color-mix(in srgb, var(--zb-accent) 8%, transparent);
   --zb-sider-item-active: color-mix(in srgb, var(--zb-accent) 16%, transparent);
 
@@ -405,6 +411,23 @@ textarea.ant-input:disabled {
 }
 .ant-btn:disabled { cursor: not-allowed; }
 
+/* ── 按钮图标跳色（主题设置 → 按钮图标跳色）────────────────────
+   变量由 src/store/theme.ts 写入：--zb-icon-jump（普通按钮）/
+   --zb-icon-jump-primary（主按钮，底色是主色）。关闭时变量不存在，
+   回退 currentColor / on-accent，外观与开启前完全一致。
+   不加 !important：组件里显式给图标写的颜色（状态色等）仍能覆盖。 */
+.ant-btn .anticon:not(.anticon-loading) {
+  color: var(--zb-icon-jump, currentColor);
+}
+.ant-btn-primary .anticon:not(.anticon-loading) {
+  color: var(--zb-icon-jump-primary, var(--zb-on-accent, #fff));
+}
+/* 禁用态不做跳色，跟随禁用文字色 */
+.ant-btn:disabled .anticon,
+.ant-btn.ant-btn-disabled .anticon {
+  color: inherit;
+}
+
 /* Form labels */
 .ant-form-item-label > label {
   font-size: 13px !important;
@@ -417,6 +440,15 @@ textarea.ant-input:disabled {
 }
 
 /* Menu items */
+/* 左侧菜单图标固定用安全橙：菜单是导航，不是状态，颜色不跟强调色变。
+   选中态给父级设了 accent 色，这里必须显式再声明一次，否则图标会被一起染色。 */
+.ant-menu .ant-menu-item-icon,
+.ant-menu .anticon,
+.ant-menu-submenu-title .ant-menu-item-icon,
+.ant-menu-submenu-title .anticon {
+  color: var(--zb-sider-icon) !important;
+}
+
 .ant-menu-item:hover,
 .ant-menu-submenu-title:hover { background: var(--zb-sider-item-hover) !important; }
 .ant-menu-item-selected { background: var(--zb-sider-item-active) !important; }
