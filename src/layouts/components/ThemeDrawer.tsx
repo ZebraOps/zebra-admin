@@ -7,7 +7,6 @@ import { useAppStore } from '@/store/app';
 
 /** 常用强调色。第一项不是具体颜色，而是「跟随明暗」（浅底墨/深底白）。 */
 const PRESET_COLORS = [
-  { hex: '#E8590C', name: '安全橙' },
   { hex: '#14B8A6', name: '青绿' },
   { hex: '#2F6FED', name: '蓝' },
   { hex: '#6366F1', name: '靛' },
