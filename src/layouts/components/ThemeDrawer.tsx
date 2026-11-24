@@ -7,12 +7,12 @@ import { useAppStore } from '@/store/app';
 
 /** 常用强调色。第一项不是具体颜色，而是「跟随明暗」（浅底墨/深底白）。 */
 const PRESET_COLORS = [
-  { hex: '#14B8A6', name: '青绿' },
+  { hex: '#0D9488', name: '青绿' },
   { hex: '#2F6FED', name: '蓝' },
   { hex: '#6366F1', name: '靛' },
   { hex: '#8B5CF6', name: '紫' },
   { hex: '#E0559A', name: '玫' },
-  { hex: '#F97316', name: '橙' },
+  { hex: '#EA580C', name: '橙' },
   { hex: '#16A34A', name: '绿' },
 ];
 
@@ -156,7 +156,7 @@ export default function ThemeDrawer() {
             {isDefault
               ? '默认跟随明暗：浅底墨、深底白。挑一个颜色即改为自定义。'
               : accentAdjusted
-                ? `所选颜色在当前${darkMode ? '深色' : '浅色'}底上对比过低（菜单和按钮会看不见），已临时退回默认墨/白；切回另一模式会恢复你的颜色。`
+                ? `所选颜色在当前${darkMode ? '深色' : '浅色'}底上对比过低，已自动${darkMode ? '提亮' : '加深'}一档（色相不变）；切回另一模式会恢复你选的原色。`
                 : '已使用自定义颜色，主按钮文字会自动取对比度更高的一侧。'}
           </Typography.Text>
         </div>

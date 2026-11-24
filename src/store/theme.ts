@@ -61,7 +61,16 @@ export const MIN_UI_CONTRAST = 3;
  */
 export function uiAccentFor(custom: string | null, dark: boolean): { accent: string; adjusted: boolean } {
   const accent = custom ?? accentFor(dark);
-  if (contrastRatio(accent, surfaceFor(dark)) >= MIN_UI_CONTRAST) return { accent, adjusted: false };
+  const surface = surfaceFor(dark);
+  if (contrastRatio(accent, surface) >= MIN_UI_CONTRAST) return { accent, adjusted: false };
+
+  // 对比不足时保留用户的色相，只沿明度往安全方向推，而不是直接退回墨/白。
+  // 退回墨/白的结果是「点了没反应」——用户以为坏了，其实是静默降级。
+  const dir = dark ? '#FFFFFF' : '#000000';
+  for (let p = 6; p <= 70; p += 4) {
+    const candidate = mixHex(accent, dir, p / 100);
+    if (contrastRatio(candidate, surface) >= MIN_UI_CONTRAST) return { accent: candidate, adjusted: true };
+  }
   return { accent: accentFor(dark), adjusted: true };
 }
 
