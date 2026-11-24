@@ -268,7 +268,7 @@ See: [ZebraOps Generator Quick Guide](../.github/skills/zebraops-generator/READM
 
 ## �📄 License
 
-[MIT](./LICENSE)
+[Apache-2.0](./LICENSE)
 
 ---
 

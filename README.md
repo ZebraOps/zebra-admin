@@ -379,7 +379,7 @@ export const staticComponents: StaticComponent[] = [
 
 ## �📄 License
 
-[MIT](./LICENSE)
+[Apache-2.0](./LICENSE)
 
 ## 🧪 测试与质量现状
 
