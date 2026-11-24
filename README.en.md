@@ -1,5 +1,7 @@
 # ZebraAdmin
 
+> Part of [ZebraOps](https://github.com/ZebraOps/zebraops) — an AI-native intelligent operations platform.
+
 [中文](./README.md) | English
 
 A modern DevOps management platform frontend built with React 19 + TypeScript + Vite. This is a React rewrite of [ZebraUI](../ZebraUI) (the Vue 3 version), maintaining full feature parity.
@@ -246,7 +248,7 @@ Click "Sync Components" button on **Permission → Component Management** page t
 - **Carbon Amber** design language — orange accent `#f97316`, pure-carbon dark background
 - **Chinese / English** language switch — `react-i18next`, language packs under `src/locales/`
 
-## �️ Development Tools
+## 🛠 Development Tools
 
 ### ZebraOps Code Generator
 
@@ -266,10 +268,25 @@ The project comes with a dedicated code generation Skill (located at `/.github/s
 
 See: [ZebraOps Generator Quick Guide](../.github/skills/zebraops-generator/README.md)
 
-## �📄 License
+## Known limitations
 
-[Apache-2.0](./LICENSE)
+- **No automated tests** — regressions are caught by hand plus a script-level self-check.
+- **Tables do not virtualise** — a few thousand rows on one page will stutter.
+- **Mobile is read-only in practice**: pages scroll and render, interactions are not adapted.
+- **Charts are not part of the token system** (dark-mode contrast is verified for pages, not charts).
+- **Batch execution order is fixed once it starts** — reordering only before the batch begins; finished steps stay pinned, and "retry from failure" only reruns what did not succeed.
+- **No filter by batch** — with many batches you identify them by the "batch N" marker in the list.
+- **Terminal sessions are not audited**: a shell can be opened and used, but "who ran what against which container" is not recorded. In a shared environment that is a real gap; the `k8s:exec` permission and full audit are not implemented.
+- **Uploads are not validated**: 50 MB cap, no type/path allow-list, no overwrite protection. Downloads stream a tar built in memory, so a huge directory can exhaust the CICD pod.
+- **K8s pod log increments are second-granular** — `SinceSeconds` can duplicate or drop lines across a second boundary; the UI de-duplicates by maximum overlapping lines.
+- **Credentials are stored in plaintext** at the database level (the API only hides them via `has_credential` + empty string).
+- **Layout checks are script-level**: `scripts/check-antd-spacing.py --strict` and `scripts/audit-table-actions.py` (needs Chrome with remote debugging) catch overflow and spacing drift, not intent.
+
+## 📄 License
+
+[Apache-2.0](./LICENSE) and [NOTICE](./NOTICE)
 
 ---
 
 > **Note:** This project is a React rewrite of [ZebraUI](../ZebraUI) (Vue 3 + Naive UI), maintaining full feature parity. The UI library has been migrated from Arco Design to **Ant Design 5 + Pro Components**.
+
