@@ -9,7 +9,7 @@ ZebraOps 平台的唯一前端控制台。React 19 + TypeScript + Vite，所有�
 ![Vite](https://img.shields.io/badge/Vite-6-646cff?logo=vite)
 ![Ant Design](https://img.shields.io/badge/Ant%20Design-5-0170FE?logo=antdesign)
 
-## 技术栈
+## 🧱 技术栈
 
 | 分类 | 技术 |
 |---|---|
@@ -25,7 +25,7 @@ ZebraOps 平台的唯一前端控制台。React 19 + TypeScript + Vite，所有�
 | 测试 | [Vitest](https://vitest.dev/) + jsdom |
 | 多标签页 | [keepalive-for-react](https://github.com/irychen/keepalive-for-react) |
 
-## 功能模块
+## 🗂️ 功能模块
 
 按「一条告警的生命周期」组织，7 组菜单：
 
@@ -43,7 +43,7 @@ ZebraOps 平台的唯一前端控制台。React 19 + TypeScript + Vite，所有�
 `zebra_rbac.menus`（普通用户实际看到的树）。同步脚本 `python scripts/sync-menus.py`（幂等，
 同时重建角色可见性；组节点 path 不能与子节点相同，否则 RBAC 拼树成环）。
 
-## 项目结构
+## 📁 项目结构
 
 ```
 src/
@@ -65,7 +65,7 @@ src/
 └── test/               # vitest setup
 ```
 
-## 快速开始
+## 🚀 快速开始
 
 **环境要求：** Node.js ≥ 20，pnpm ≥ 9
 
@@ -79,7 +79,7 @@ pnpm test             # vitest（watch）
 pnpm test:ci          # vitest 单次跑 + coverage
 ```
 
-## 环境变量
+## ⚙️ 环境变量
 
 开发配置在 `.env`（已从版本库移除，本地用 `.env.example` 复制）：
 
@@ -98,7 +98,7 @@ dev server 代理前缀（`vite.config.ts`）：
 | `/agent/api` | `127.0.0.1:4125` | AI 控制面（事件 / 审批 / 审计） |
 | `/assistant` | `127.0.0.1:4126` | 小马助手（SSE） |
 
-## 开发注意
+## ⚠️ 开发注意
 
 1. **dev server（4120）是 HMR 源码**，改完保存即生效，**不要靠 `pnpm build` 验证改动**——`dist/` 不影响 4120 上跑着的页面。验证以打开页面的实际渲染为准；要区分「没改到」与「改到没生效」可 `curl http://127.0.0.1:4120/src/views/xxx.tsx` 看模块返回。
 2. **`tsc -b` 是准绳**，`tsc --noEmit` 在项目引用模式下不检查全部工程、会漏错（曾漏过两处让每日自检变红）。CI 前置：`tsc -b` 须 0 错误。
@@ -106,7 +106,7 @@ dev server 代理前缀（`vite.config.ts`）：
 4. **裸 JSON 服务用 `httpRaw`**：`import { httpRaw as http }`，`http.get(url, params)` 的第二个参数**就是 query 本身**，再包一层 `{ params }` 会变 `params[hours]=24` → 后端 422。多请求并列用 `Promise.allSettled`，别让次要区块拖垮整页。
 5. **验证脚本连 4120**：`scripts/check-antd-spacing.py`、`audit-table-actions.py` 起 headless Chrome 连 dev server，前提是 dev server 在跑。
 
-## 权限体系
+## 🔐 权限体系
 
 与 ZebraRBAC + ZebraGateway 深度集成，三级权限：
 
@@ -120,25 +120,25 @@ dev server 代理前缀（`vite.config.ts`）：
 注册表在 `src/router/staticComponents.ts`，权限管理页「同步组件」一键推到数据库。
 鉴权链路：登录 `POST /rbac/login/access-token` → JWT → `Authorization: Bearer` → 网关验签 + 权限校验 + 路径重写（`/rbac/* → /api/*`）+ 反向代理。
 
-## 主题与国际化
+## 🎨 主题与国际化
 
 - **v3 黑白灰设计系统**：底 `#080808` / 卡片 `#131313` / 嵌套 `#1B1B1B` / 边框 `#2E2E2E`，靠明度阶梯分块；强调色用安全橙 `#f97316`。语义色：危险 `#B42318` / 警告 `#B45309` / 成功 `#067647` / 信息 `#475467`。
 - **亮 / 暗主题**一键切换（antd `ConfigProvider` + CSS 设计变量）。
 - **中 / 英**切换（react-i18next，语言包 `src/locales/`）。
 - 设计规范与 token 见 [`docs/DESIGN-v3.md`](./docs/DESIGN-v3.md) 与 [`DESIGN.md`](./DESIGN.md)。
 
-## 开发约定
+## 📐 开发约定
 
 - **日志视图统一走 `components/LogViewerBox.tsx`**（基于 `@patternfly/react-log-viewer`：行号 / 搜索 / ANSI 着色 / 虚拟滚动 / 自动滚底），不要再写 `<pre>`。增量拉取用 `utils/logAppend.ts` 的 `appendLogDedup()` 去重（K8s `SinceSeconds` 秒级精度会重行）。**不要 import `@patternfly/react-core` 的 base.css**——会覆盖 antd 观感。
 - **展开行 + 刷新**：表格行可展开、展开区自己发请求时（工作负载→Pod、节点→容器等），父级刷新按钮必须 bump 一个 `refreshToken` 让子级 `useEffect` 重拉，否则用户看到旧数据会以为刷新坏了。切换命名空间 / 行删除 / 抽屉关闭时清空展开态。
 
-## 测试
+## 🧪 测试
 
 - **Vitest + jsdom**：`pnpm test` / `pnpm test:ci`。已覆盖 axios 层（`src/service/request/`）——信封解析、token 刷新队列、401 / 400 / 403 处理与 `_handled` 标记、`httpRaw` 裸通道、`downloadFile` content-type 嗅探。
 - **无 E2E**，UI 改动靠截图比对 + CDP 脚本驱动真实浏览器。
 - 改完前端**必须**：① `tsc -b` 通过；② 拉一次 Vite 模块 URL 确认 200；③ 截图看行高。
 
-## 已知限制
+## 🚧 已知限制
 
 - **无 E2E**，回归靠单测 + 手工。
 - **表格无虚拟滚动**：单页几千行会卡。
@@ -149,13 +149,13 @@ dev server 代理前缀（`vite.config.ts`）：
 - **批次执行中不能调顺序**：只在等待 / 未开始时允许；已成功任务固定队首；「从失败处重试」只重跑未成功的任务。
 - **凭据接口不回显**（`has_credential` + 空串，留空表示不修改），但库内字段级加密由 CICD 服务负责（`enc:v1:` AES-256-GCM）。
 
-## 凭据与配置
+## 🔑 凭据与配置
 
 本仓库**不含真实凭据**：`.env` / `.env.production` 已从版本库移除并加入 `.gitignore`，只保留 `.env.example` 模板。本地运行 `cp .env.example .env` 后填自己的值。
 
 > 历史提交里可能仍残留早期明文口令。仓库为私有，但建议轮换 Jenkins / GitLab / PG 口令，轮换后的值只放在本地 `.env`。
 
-## 相关仓库
+## 🔗 相关仓库
 
 平台按仓库拆分，托管在私有 GitLab（`zebra-ops` 组）：
 
@@ -171,11 +171,11 @@ dev server 代理前缀（`vite.config.ts`）：
 | [ZebraOps](https://gitlab.com/zebra-ops/zebraops) | 项目门面 + 一键演示栈 |
 | [ZebraWeb](https://gitlab.com/zebra-ops/zebraweb) | 官网 |
 
-## 文档
+## 📚 文档
 
 - 设计系统与前端规范：[`docs/DESIGN-v3.md`](./docs/DESIGN-v3.md)、[`DESIGN.md`](./DESIGN.md)
 - 平台整体架构与运维手册：`ZebraAgent/docs/`（ARCHITECTURE / OPERATIONS / ROADMAP）
 
-## License
+## 📄 License
 
 [Apache-2.0](./LICENSE)

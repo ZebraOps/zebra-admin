@@ -8,7 +8,7 @@ The single frontend console for the ZebraOps platform. React 19 + TypeScript + V
 ![Vite](https://img.shields.io/badge/Vite-6-646cff?logo=vite)
 ![Ant Design](https://img.shields.io/badge/Ant%20Design-5-0170FE?logo=antdesign)
 
-## Tech Stack
+## 🧱 Tech Stack
 
 | Category | Technology |
 |---|---|
@@ -24,7 +24,7 @@ The single frontend console for the ZebraOps platform. React 19 + TypeScript + V
 | Testing | [Vitest](https://vitest.dev/) + jsdom |
 | Multi-tab | [keepalive-for-react](https://github.com/irychen/keepalive-for-react) |
 
-## Feature Modules
+## 🗂️ Feature Modules
 
 Organized around the lifecycle of a single alert — 7 menu groups:
 
@@ -43,7 +43,7 @@ and the `zebra_rbac.menus` table (what regular users actually see). Sync script:
 `python scripts/sync-menus.py` (idempotent, rebuilds role visibility; a group node's path must not
 equal a child's, or RBAC tree-building cycles).
 
-## Project Structure
+## 📁 Project Structure
 
 ```
 src/
@@ -65,7 +65,7 @@ src/
 └── test/               # vitest setup
 ```
 
-## Quick Start
+## 🚀 Quick Start
 
 **Requirements:** Node.js ≥ 20, pnpm ≥ 9
 
@@ -79,7 +79,7 @@ pnpm test             # vitest (watch)
 pnpm test:ci          # vitest single run + coverage
 ```
 
-## Environment Variables
+## ⚙️ Environment Variables
 
 Dev config lives in `.env` (removed from version control; copy from `.env.example`):
 
@@ -98,7 +98,7 @@ Dev-server proxy prefixes (`vite.config.ts`):
 | `/agent/api` | `127.0.0.1:4125` | AI control plane (incidents / approvals / audit) |
 | `/assistant` | `127.0.0.1:4126` | Xiaoma assistant (SSE) |
 
-## Development Notes
+## ⚠️ Development Notes
 
 1. **The dev server (4120) serves HMR source** — saving a file takes effect immediately; **do not use `pnpm build` to verify changes**. `dist/` does not affect the page running on 4120. Verify against the actual rendered page; to tell "didn't edit" from "edited but not effective", `curl http://127.0.0.1:4120/src/views/xxx.tsx` and inspect the module.
 2. **`tsc -b` is the source of truth.** `tsc --noEmit` does not check all projects in project-reference mode and misses errors (it once let two through and broke the daily self-check). CI gate: `tsc -b` must be 0 errors.
@@ -106,7 +106,7 @@ Dev-server proxy prefixes (`vite.config.ts`):
 4. **Raw-JSON services use `httpRaw`**: `import { httpRaw as http }`, and `http.get(url, params)`'s second argument **is the query itself** — wrapping it again as `{ params }` produces `params[hours]=24` → 422. Use `Promise.allSettled` for parallel requests so a failing secondary block doesn't sink the page.
 5. **Verification scripts hit 4120**: `scripts/check-antd-spacing.py`, `audit-table-actions.py` launch headless Chrome against the dev server, which must be running.
 
-## Permission System
+## 🔐 Permission System
 
 Deep integration with ZebraRBAC + ZebraGateway for three-level control:
 
@@ -122,25 +122,25 @@ the registry is `src/router/staticComponents.ts`, and the Permission → Compone
 → JWT → `Authorization: Bearer` → gateway verifies + checks permissions + rewrites path (`/rbac/* → /api/*`)
 + reverse-proxies.
 
-## Theme & i18n
+## 🎨 Theme & i18n
 
 - **v3 black/white/gray design system**: background `#080808` / card `#131313` / nested `#1B1B1B` / border `#2E2E2E`, layered by lightness; safety orange `#f97316` as the accent. Semantic colors: danger `#B42318` / warning `#B45309` / success `#067647` / info `#475467`.
 - **Light / Dark** theme toggle (antd `ConfigProvider` + CSS design tokens).
 - **Chinese / English** language switch (`react-i18next`, packs in `src/locales/`).
 - Design spec & tokens: [`docs/DESIGN-v3.md`](./docs/DESIGN-v3.md) and [`DESIGN.md`](./DESIGN.md).
 
-## Development Conventions
+## 📐 Development Conventions
 
 - **All log views go through `components/LogViewerBox.tsx`** (wraps `@patternfly/react-log-viewer`: line numbers / search / ANSI color / virtual scroll / auto-tail) — don't write `<pre>`. Incremental fetches deduplicate via `utils/logAppend.ts`'s `appendLogDedup()` (K8s `SinceSeconds` is second-granular and re-emits boundary lines). **Do not import `@patternfly/react-core`'s base.css** — it overrides antd's look.
 - **Expandable rows + refresh**: where a table row expands and the expanded area fetches its own data (workload→Pods, node→containers…), the parent's refresh button must bump a `refreshToken` so the child's `useEffect` re-fetches — otherwise users see stale data and assume refresh is broken. Clear expanded state on namespace switch / row deletion / drawer close.
 
-## Testing
+## 🧪 Testing
 
 - **Vitest + jsdom**: `pnpm test` / `pnpm test:ci`. Covers the axios layer (`src/service/request/`) — envelope parsing, token refresh queue, 401 / 400 / 403 handling and the `_handled` flag, the `httpRaw` raw-JSON channel, and `downloadFile` content-type sniffing.
 - **No E2E** — UI changes are verified by screenshot comparison + CDP-driven real-browser scripts.
 - After a frontend change you **must**: ① `tsc -b` passes; ② a Vite module URL returns 200; ③ screenshot for line-height.
 
-## Known Limitations
+## 🚧 Known Limitations
 
 - **No E2E** — regression coverage is unit tests + manual.
 - **Tables don't virtualise** — a few thousand rows on one page stutters.
@@ -151,13 +151,13 @@ the registry is `src/router/staticComponents.ts`, and the Permission → Compone
 - **Batch execution order is fixed once it starts** — reordering only while waiting/not-started; finished steps stay pinned; "retry from failure" only reruns what did not succeed.
 - **Credentials are hidden at the API** (`has_credential` + empty string, leave blank to keep) — field-level encryption at rest is the CICD service's responsibility (`enc:v1:` AES-256-GCM).
 
-## Credentials & Config
+## 🔑 Credentials & Config
 
 This repo **contains no real credentials**: `.env` / `.env.production` are removed from version control and gitignored; only the `.env.example` template remains. To run locally, `cp .env.example .env` and fill in your own values.
 
 > Earlier commits may still contain legacy plaintext passwords. The repo is private, but rotating Jenkins / GitLab / PG credentials is recommended; keep rotated values only in your local `.env`.
 
-## Related Repositories
+## 🔗 Related Repositories
 
 The platform is split across repos in a private GitLab group (`zebra-ops`):
 
@@ -173,11 +173,11 @@ The platform is split across repos in a private GitLab group (`zebra-ops`):
 | [ZebraOps](https://gitlab.com/zebra-ops/zebraops) | Project front door + one-command demo stack |
 | [ZebraWeb](https://gitlab.com/zebra-ops/zebraweb) | Marketing site |
 
-## Documentation
+## 📚 Documentation
 
 - Design system & frontend spec: [`docs/DESIGN-v3.md`](./docs/DESIGN-v3.md), [`DESIGN.md`](./DESIGN.md)
 - Platform architecture & operations manual: `ZebraAgent/docs/` (ARCHITECTURE / OPERATIONS / ROADMAP)
 
-## License
+## 📄 License
 
 [Apache-2.0](./LICENSE)
