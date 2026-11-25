@@ -73,6 +73,10 @@ instance.interceptors.response.use(
             originalRequest.headers.Authorization = `Bearer ${refreshed}`;
             return instance(originalRequest);
           }
+          // refresh 返回 null（无 refreshToken 或后端拒绝）——必须按失败处理，
+          // 否则掉进下面的排队分支而 onRefreshed 永不触发，请求会无限挂起。
+          forceLogout();
+          return Promise.reject(response.data);
         } catch {
           forceLogout();
           return Promise.reject(response.data);
@@ -205,6 +209,9 @@ export const httpRaw = {
   delete: <T = unknown>(url: string) => rawRequest<T>({ method: 'DELETE', url })
 };
 
+/** 测试导出：控制 downloadFile 收到的 blob，绕开 MockAdapter 在 node 下的 blob 打包差异 */
+export const _rawInstance = rawInstance;
+
 export const http = {
   get: <T = unknown>(url: string, params?: Record<string, unknown>) =>
     request<T>({ method: 'GET', url, params }),
@@ -233,7 +240,10 @@ export const http = {
  * 文件，还看不出哪里错了。所以这里要先嗅探 content-type，是 JSON 就解出来抛错。
  */
 export async function downloadFile(url: string, params?: Record<string, unknown>): Promise<void> {
-  const resp = await instance.request<Blob>({ method: 'GET', url, params, responseType: 'blob' });
+  // 必须用 rawInstance（裸通道）：主 instance 的响应拦截器对没有 code 字段的响应一律 reject，
+  // 而文件下载是裸 blob（无 code），会被它直接吞掉，根本到不了下面的 content-type 嗅探。
+  // rawInstance 不做信封检查，但仍注入 Authorization、并在 401 时 forceLogout。
+  const resp = await rawInstance.request<Blob>({ method: 'GET', url, params, responseType: 'blob' });
   const blob = resp.data as Blob;
   if (blob.type.includes('application/json')) {
     const text = await blob.text();

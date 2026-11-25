@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -92,6 +93,17 @@ export default defineConfig(({ mode }) => {
             'vendor-utils': ['axios', 'zustand', 'i18next', 'react-i18next', 'dayjs']
           }
         }
+      }
+    },
+    test: {
+      environment: 'jsdom',
+      environmentOptions: { jsdom: { url: 'http://localhost/login' } },
+      globals: true,
+      setupFiles: ['./src/test/setup.ts'],
+      include: ['src/**/*.{test,spec}.{ts,tsx}'],
+      coverage: {
+        provider: 'v8',
+        include: ['src/service/**', 'src/store/**', 'src/router/**']
       }
     }
   };
