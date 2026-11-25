@@ -1,292 +1,183 @@
 # ZebraAdmin
 
-> Part of [ZebraOps](https://github.com/ZebraOps/zebraops) — an AI-native intelligent operations platform.
-
 [中文](./README.md) | English
 
-A modern DevOps management platform frontend built with React 19 + TypeScript + Vite. This is a React rewrite of [ZebraUI](../ZebraUI) (the Vue 3 version), maintaining full feature parity.
+The single frontend console for the ZebraOps platform. React 19 + TypeScript + Vite; every request flows through the gateway. Menus are RBAC-driven, the design system is black/white/gray, and a built-in AI assistant ("Xiaoma") is available on every page.
 
-![Version](https://img.shields.io/badge/version-1.0.0-orange)
 ![React](https://img.shields.io/badge/React-19-61dafb?logo=react)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue?logo=typescript)
 ![Vite](https://img.shields.io/badge/Vite-6-646cff?logo=vite)
 ![Ant Design](https://img.shields.io/badge/Ant%20Design-5-0170FE?logo=antdesign)
 
-## ✨ Tech Stack
+## Tech Stack
 
-| Category   | Technology                                                                                |
-| ---------- | ----------------------------------------------------------------------------------------- |
-| Framework  | [React 19](https://react.dev/)                                                            |
-| Build Tool | [Vite 6](https://vitejs.dev/)                                                             |
-| UI Library | [Ant Design 5](https://ant.design/) + [Pro Components](https://procomponents.ant.design/) |
-| Routing    | [React Router v7](https://reactrouter.com/)                                               |
-| State      | [Zustand 5](https://zustand.docs.pmnd.rs/)                                                |
-| CSS        | [Tailwind CSS v4](https://tailwindcss.com/)                                               |
-| i18n       | [react-i18next](https://react.i18next.com/) (zh-CN / en-US)                               |
-| Charts     | [Recharts](https://recharts.org/)                                                         |
-| HTTP       | [Axios](https://axios-http.com/)                                                          |
-| Multi-tab  | [keepalive-for-react](https://github.com/irychen/keepalive-for-react)                     |
+| Category | Technology |
+|---|---|
+| Framework | [React 19](https://react.dev/) |
+| Build | [Vite 6](https://vitejs.dev/) |
+| UI | [Ant Design 5](https://ant.design/) + [Pro Components](https://procomponents.ant.design/) |
+| Routing | [React Router v7](https://reactrouter.com/) |
+| State | [Zustand 5](https://zustand.docs.pmnd.rs/) |
+| CSS | [Tailwind CSS v4](https://tailwindcss.com/) |
+| i18n | [react-i18next](https://react.i18next.com/) (zh / en) |
+| Charts | [Recharts](https://recharts.org/) |
+| HTTP | [Axios](https://axios-http.com/) |
+| Testing | [Vitest](https://vitest.dev/) + jsdom |
+| Multi-tab | [keepalive-for-react](https://github.com/irychen/keepalive-for-react) |
 
-## 🗂️ Feature Modules
+## Feature Modules
 
-- **Dashboard** — Data statistics, build/deploy trend charts, status pie charts
-- **Organization** — Departments, positions, job titles, users
-- **Permission (RBAC)** — Menus, roles, function permissions, component permissions, user groups, authorization
-- **System** — System menus, roles, users, user groups, authorization
-- **Release Management** — Applications, repositories, release tasks, build/deploy templates, environments, image registries, cloud providers, K8s clusters, Linux hosts
-- **Gateway** — Route rules, whitelist
+Organized around the lifecycle of a single alert — 7 menu groups:
 
-## 📁 Project Structure
+| Group | Pages |
+|---|---|
+| Overview | Home (on-call view, 24h alert trend) |
+| **Alert Handling** | Alert Center · Playbooks · Job Scheduling · Ingest Mappings · Notification Routing |
+| AI Ops | Incidents · Approvals · Topology · Capabilities · Model Config · Memory · MCP |
+| Knowledge Base | Search · Documents · Collections |
+| Release Center | Release Tasks · Projects · Environments · Templates (build / deploy / param) |
+| Infrastructure | Clusters · Hosts · Git Repos · Image Registries · Cloud Providers · Runtimes · Audit |
+| Platform | Organization · Menu Permissions · Gateway · Governance · Settings |
+
+The menu tree has two sources that must stay in sync: `src/router/menus.ts` (superadmin fallback)
+and the `zebra_rbac.menus` table (what regular users actually see). Sync script:
+`python scripts/sync-menus.py` (idempotent, rebuilds role visibility; a group node's path must not
+equal a child's, or RBAC tree-building cycles).
+
+## Project Structure
 
 ```
 src/
-├── assets/             # Static assets
-├── components/
-│   └── CountdownButton.tsx  # Delete confirmation button with 3s countdown
-├── hooks/
-│   └── usePermission.ts     # Component permission check hook (hasComp method)
-├── layouts/            # Layout components
-│   ├── BaseLayout.tsx  # Main layout (sidebar + header + multi-tab)
-│   ├── BlankLayout.tsx # Blank layout (login page, etc.)
-│   └── components/     # GlobalSider / GlobalHeader / GlobalTab / GlobalBreadcrumb
-├── locales/            # i18n language packs (zh-CN / en-US)
-├── router/
-│   ├── routes.tsx      # Route config (lazy-loaded)
-│   ├── guard.tsx       # Route guard (auth + dynamic routes)
-│   ├── menus.ts        # Static menu fallback data
-│   ├── staticComponents.ts  # Static component permission registry (38 permissions)
-│   └── staticFunctions.ts   # Static function permission registry
+├── views/              # 16 business modules (home / login / org / permission / publish /
+│                       #   gateway / knowledge / agent / alert / job / playbooks /
+│                       #   mappings / notification / governance / settings / error)
+├── components/         # 18 reusable (ZProTable / LogViewerBox / CodeEditor /
+│                       #   CodeDiff / PreflightCard / XiaomaMascot / PageHead …)
 ├── service/
-│   ├── request/        # Axios wrapper (error interceptor for 400/403)
-│   └── api/            # Modular APIs (auth / route / rbac / publish / gateway)
-├── store/              # Zustand stores
-│   ├── auth.ts         # Auth state, user info, permissions (functions/menus/components)
-│   ├── route.ts        # Dynamic menu, route transformation, icon fallback
-│   ├── tab.ts          # Multi-tab management (home always pinned)
-│   ├── app.ts          # Global app state
-│   └── theme.ts        # Theme toggle
-├── typings/            # Global type declarations
-├── views/              # Page views
-│   ├── home/           # Dashboard
-│   ├── login/          # Login
-│   ├── error/          # 403 / 404 / 500
-│   ├── org/            # Organization management (with component permissions)
-│   ├── permission/     # Permission management (with component permissions)
-│   ├── system/         # System management
-│   ├── publish/        # Release management
-│   └── gateway/        # Gateway management (with component permissions)
-└── App.tsx
+│   ├── request/        # Axios wrapper (envelope parse / token refresh queue / 401·400·403 / downloadFile)
+│   └── api/            # ~40 domain-split API modules (auth / rbac / publish / gateway /
+│                       #   knowledge / agent / alert / job / settings)
+├── router/             # routes / guard / menus / pageMeta / staticComponents / staticFunctions
+├── store/              # 6 Zustand stores (auth / route / tab / app / theme / xiaoma)
+├── layouts/            # BaseLayout (sidebar + header + multi-tab) / BlankLayout (login etc.)
+├── hooks/              # usePermission etc.
+├── locales/            # zh-CN / en-US
+├── styles/             # zo-tokens.css (design tokens) + global styles
+└── test/               # vitest setup
 ```
 
-## 🚀 Quick Start
+## Quick Start
 
 **Requirements:** Node.js ≥ 20, pnpm ≥ 9
 
 ```bash
-# Install dependencies
-pnpm install
-
-# Start dev server (default port 4120)
-pnpm dev
-
-# Type check
-pnpm typecheck
-
-# Production build
-pnpm build
-
-# Preview build output (port 9725)
-pnpm preview
+pnpm install          # install deps
+pnpm dev              # dev server, default :4120 (loopback only)
+pnpm typecheck        # type check (see "tsc -b is the source of truth" below)
+pnpm build            # production build to dist/
+pnpm preview          # preview the build, :9725
+pnpm test             # vitest (watch)
+pnpm test:ci          # vitest single run + coverage
 ```
 
-## ⚙️ Environment Variables
+## Environment Variables
 
-Create a `.env.local` file in the project root (already in `.gitignore`):
+Dev config lives in `.env` (removed from version control; copy from `.env.example`):
 
 ```env
-# Backend service base URL
-VITE_BASE_URL=http://localhost:4121
+VITE_BASE_URL=http://127.0.0.1:4121   # gateway address (dev-server proxy target, not direct browser→backend)
+VITE_API_BASE=                        # browser baseURL; empty = same-origin via dev proxy
 ```
 
-Built-in proxy forwarding rules (`vite.config.ts`):
+Dev-server proxy prefixes (`vite.config.ts`):
 
-| Prefix   | Purpose                 |
-| -------- | ----------------------- |
-| `/rbac`  | RBAC permission service |
-| `/admin` | Admin backend service   |
-| `/cicd`  | CI/CD service           |
-| `/route` | Gateway routing service |
-| `/auth`  | Authentication service  |
+| Prefix | Forwarded to | Notes |
+|---|---|---|
+| `/rbac` `/admin` `/route` `/auth` | gateway | |
+| `/cicd` | gateway | includes WebSocket (container terminals) |
+| `/rag` `/alert/` `/job/` | gateway | gateway rewrites to the upstream |
+| `/agent/api` | `127.0.0.1:4125` | AI control plane (incidents / approvals / audit) |
+| `/assistant` | `127.0.0.1:4126` | Xiaoma assistant (SSE) |
 
-## 🔌 Backend Services
+## Development Notes
 
-This project is designed to work with the following backend services (all located in the ZebraOps root):
+1. **The dev server (4120) serves HMR source** — saving a file takes effect immediately; **do not use `pnpm build` to verify changes**. `dist/` does not affect the page running on 4120. Verify against the actual rendered page; to tell "didn't edit" from "edited but not effective", `curl http://127.0.0.1:4120/src/views/xxx.tsx` and inspect the module.
+2. **`tsc -b` is the source of truth.** `tsc --noEmit` does not check all projects in project-reference mode and misses errors (it once let two through and broke the daily self-check). CI gate: `tsc -b` must be 0 errors.
+3. **The dev port must be in the gateway CORS whitelist** (4120 / 18080 / `zebra.zops.org.cn` …). Run on another port (e.g. 4132) and non-GET writes return **403 with an empty body** — GETs work, saves fail, which looks like a permission problem. Switch back to 4120 or add the port to the whitelist; don't go hunting in RBAC.
+4. **Raw-JSON services use `httpRaw`**: `import { httpRaw as http }`, and `http.get(url, params)`'s second argument **is the query itself** — wrapping it again as `{ params }` produces `params[hours]=24` → 422. Use `Promise.allSettled` for parallel requests so a failing secondary block doesn't sink the page.
+5. **Verification scripts hit 4120**: `scripts/check-antd-spacing.py`, `audit-table-actions.py` launch headless Chrome against the dev server, which must be running.
 
-| Service                               | Description                                |
-| ------------------------------------- | ------------------------------------------ |
-| [ZebraRBAC](../ZebraRBAC)             | Python FastAPI — permissions, users, roles |
-| [ZebraCICD](../ZebraCICD)             | Go — CI/CD pipeline management             |
-| [ZebraGateway](../ZebraGateway)       | Go — API gateway management                |
-| [ZebraDeployment](../ZebraDeployment) | Docker Compose deployment scripts          |
+## Permission System
 
-## 🔐 Permission System Integration
+Deep integration with ZebraRBAC + ZebraGateway for three-level control:
 
-Deep integration with ZebraRBAC + ZebraGateway for three-level permission control:
+| Level | Granularity | Implementation |
+|---|---|---|
+| Function | API (Method + URI) | Intercepted at the gateway, transparent to the frontend |
+| Menu | Page visibility | `getUserRoutes` after login feeds the dynamic menu; route guard injects it; ancestors auto-completed; icons prefer backend value, fall back to `menus.ts` |
+| Component | Button / element visibility | `usePermission().hasComp('name')` conditional render |
 
-### Authentication Flow
+Component permissions are named `{module}_{entity}_{action}` (e.g. `org_user_add`, `publish_task_cancel`);
+the registry is `src/router/staticComponents.ts`, and the Permission → Component Management page has a
+"Sync Components" button that pushes them to the database. Auth chain: login `POST /rbac/login/access-token`
+→ JWT → `Authorization: Bearer` → gateway verifies + checks permissions + rewrites path (`/rbac/* → /api/*`)
++ reverse-proxies.
 
-```
-Login → POST /rbac/login/access-token → JWT Token
-    │
-Request → Authorization: Bearer <token>
-    │
-    ▼
-ZebraGateway (:4121)
-    ├── Whitelist passthrough
-    ├── JWT verification + RBAC permission check
-    ├── Path rewrite (/rbac/* → /api/*)
-    └── Reverse proxy to upstream service
-```
+## Theme & i18n
 
-### Three-Level Permission Model
+- **v3 black/white/gray design system**: background `#080808` / card `#131313` / nested `#1B1B1B` / border `#2E2E2E`, layered by lightness; safety orange `#f97316` as the accent. Semantic colors: danger `#B42318` / warning `#B45309` / success `#067647` / info `#475467`.
+- **Light / Dark** theme toggle (antd `ConfigProvider` + CSS design tokens).
+- **Chinese / English** language switch (`react-i18next`, packs in `src/locales/`).
+- Design spec & tokens: [`docs/DESIGN-v3.md`](./docs/DESIGN-v3.md) and [`DESIGN.md`](./DESIGN.md).
 
-| Level                | Granularity                  | Frontend Implementation                          |
-| -------------------- | ---------------------------- | ------------------------------------------------ |
-| Function Permission  | API endpoint (Method + URI)  | Intercepted at gateway, transparent to frontend  |
-| Menu Permission      | Page visibility              | Dynamic menu via `getUserRoutes`, route guard    |
-| Component Permission | Button/element visibility    | `usePermission().hasComp('permission_name')` conditional render |
+## Development Conventions
 
-### Dynamic Menu
+- **All log views go through `components/LogViewerBox.tsx`** (wraps `@patternfly/react-log-viewer`: line numbers / search / ANSI color / virtual scroll / auto-tail) — don't write `<pre>`. Incremental fetches deduplicate via `utils/logAppend.ts`'s `appendLogDedup()` (K8s `SinceSeconds` is second-granular and re-emits boundary lines). **Do not import `@patternfly/react-core`'s base.css** — it overrides antd's look.
+- **Expandable rows + refresh**: where a table row expands and the expanded area fetches its own data (workload→Pods, node→containers…), the parent's refresh button must bump a `refreshToken` so the child's `useEffect` re-fetches — otherwise users see stale data and assume refresh is broken. Clear expanded state on namespace switch / row deletion / drawer close.
 
-- After login, call `GET /rbac/route/getUserRoutes` to fetch user's visible menus
-- Backend auto-completes ancestor menus (parent menu visible if child has permission)
-- Icons prioritize backend response, fallback to static `menus.ts`
-- Home page (`/home`) always visible to all roles
+## Testing
 
-### Component Permission System
+- **Vitest + jsdom**: `pnpm test` / `pnpm test:ci`. Covers the axios layer (`src/service/request/`) — envelope parsing, token refresh queue, 401 / 400 / 403 handling and the `_handled` flag, the `httpRaw` raw-JSON channel, and `downloadFile` content-type sniffing.
+- **No E2E** — UI changes are verified by screenshot comparison + CDP-driven real-browser scripts.
+- After a frontend change you **must**: ① `tsc -b` passes; ② a Vite module URL returns 200; ③ screenshot for line-height.
 
-This project implements a complete **component-level permission control** system for precise button visibility control:
+## Known Limitations
 
-#### Permission Naming Convention
-
-Format: `{module}_{entity}_{action}`
-
-| Module       | Prefix        | Examples                                          |
-| ------------ | ------------- | ------------------------------------------------- |
-| Organization | `org_`        | `org_user_add`, `org_dept_edit`                   |
-| Permission   | `permission_` | `permission_role_delete`, `permission_menu_sync`  |
-| Gateway      | `gateway_`    | `gateway_route_add`, `gateway_whitelist_delete`   |
-| Publish      | `publish_`    | `publish_app_deploy`, `publish_task_cancel`       |
-| System       | `system_`     | `system_config_edit`                              |
-
-#### Usage
-
-```tsx
-import { usePermission } from '@/hooks/usePermission';
-
-function MyPage() {
-  const { hasComp } = usePermission();
-  
-  return (
-    <div>
-      {/* Conditional rendering */}
-      {hasComp('org_user_add') && (
-        <Button type="primary" icon={<PlusOutlined />}>
-          Add User
-        </Button>
-      )}
-      
-      {/* Use filter(Boolean) in ProTable action column */}
-      {[
-        hasComp('org_user_edit') && <Button key="edit">Edit</Button>,
-        hasComp('org_user_delete') && <Button key="del" danger>Delete</Button>
-      ].filter(Boolean)}
-    </div>
-  );
-}
-```
-
-#### Static Permission Registry
-
-Maintain global component permission list (38 total) in `src/router/staticComponents.ts`, support one-click sync to backend:
-
-```typescript
-export const staticComponents: StaticComponent[] = [
-  { component_name: 'org_user_add', comp_desc: 'Add User', group_name: 'Organization' },
-  { component_name: 'org_user_edit', comp_desc: 'Edit User', group_name: 'Organization' },
-  // ... more permissions
-];
-```
-
-Click "Sync Components" button on **Permission → Component Management** page to auto-call `POST /rbac/components/sync` and sync static permissions to database.
-
-#### Pages with Integration
-
-| Page                          | Permission Controls                            |
-| ----------------------------- | ---------------------------------------------- |
-| Organization - Users          | add / edit / delete                            |
-| Organization - Departments    | add / edit / delete                            |
-| Organization - Positions      | add / edit / delete                            |
-| Organization - Job Titles     | add / edit / delete                            |
-| Permission - User Groups      | add / edit / delete                            |
-| Permission - Roles            | add / edit / delete                            |
-| Permission - Menus            | add / delete / sync                            |
-| Permission - Functions        | add / delete / sync                            |
-| Permission - Components       | add / delete / sync                            |
-| Permission - Authorization    | edit / delete (role authorization)             |
-| Gateway - Routes              | add / edit / delete / reload                   |
-| Gateway - Whitelist           | add / delete                                   |
-
-### Shared Components
-
-- **CountdownButton**: Replaces native Popconfirm for delete confirmation with 3s countdown after clicking "Confirm", prevents accidental operations
-- **usePermission Hook**: Reads user permissions from Zustand store, provides `hasComp(name: string)` method to check component permissions
-
-## 🎨 Theme & i18n
-
-- **Light / Dark** theme toggle — one-click switch in the header, powered by Ant Design `ConfigProvider` + CSS design tokens
-- **Carbon Amber** design language — orange accent `#f97316`, pure-carbon dark background
-- **Chinese / English** language switch — `react-i18next`, language packs under `src/locales/`
-
-## 🛠 Development Tools
-
-### ZebraOps Code Generator
-
-The project comes with a dedicated code generation Skill (located at `/.github/skills/zebraops-generator/`) that can quickly generate:
-
-- ✅ **Full CRUD pages** — ProTable + Modal forms + permission control
-- ✅ **Backend API endpoints** — FastAPI routers + CRUD + database migrations
-- ✅ **React components** — TypeScript + Ant Design integration
-- ✅ **Gateway routes** — Go Gin handlers + permission checks
-- ✅ **Batch permission registration** — Component & function permissions
-
-**Usage:** Type in VS Code Copilot Chat
-
-```
-/zebraops-generator create device management page with fields: device name, IP address, status
-```
-
-See: [ZebraOps Generator Quick Guide](../.github/skills/zebraops-generator/README.md)
-
-## Known limitations
-
-- **No automated tests** — regressions are caught by hand plus a script-level self-check.
-- **Tables do not virtualise** — a few thousand rows on one page will stutter.
-- **Mobile is read-only in practice**: pages scroll and render, interactions are not adapted.
-- **Charts are not part of the token system** (dark-mode contrast is verified for pages, not charts).
-- **Batch execution order is fixed once it starts** — reordering only before the batch begins; finished steps stay pinned, and "retry from failure" only reruns what did not succeed.
-- **No filter by batch** — with many batches you identify them by the "batch N" marker in the list.
-- **Terminal sessions are not audited**: a shell can be opened and used, but "who ran what against which container" is not recorded. In a shared environment that is a real gap; the `k8s:exec` permission and full audit are not implemented.
+- **No E2E** — regression coverage is unit tests + manual.
+- **Tables don't virtualise** — a few thousand rows on one page stutters.
+- **Mobile is read-only in practice** — pages scroll and render, interactions aren't adapted.
+- **Terminal sessions are not audited**: a shell can be opened and used, but "who ran what against which container" is not recorded; the `k8s:exec` permission and full audit are not yet in place.
 - **Uploads are not validated**: 50 MB cap, no type/path allow-list, no overwrite protection. Downloads stream a tar built in memory, so a huge directory can exhaust the CICD pod.
 - **K8s pod log increments are second-granular** — `SinceSeconds` can duplicate or drop lines across a second boundary; the UI de-duplicates by maximum overlapping lines.
-- **Credentials are stored in plaintext** at the database level (the API only hides them via `has_credential` + empty string).
-- **Layout checks are script-level**: `scripts/check-antd-spacing.py --strict` and `scripts/audit-table-actions.py` (needs Chrome with remote debugging) catch overflow and spacing drift, not intent.
+- **Batch execution order is fixed once it starts** — reordering only while waiting/not-started; finished steps stay pinned; "retry from failure" only reruns what did not succeed.
+- **Credentials are hidden at the API** (`has_credential` + empty string, leave blank to keep) — field-level encryption at rest is the CICD service's responsibility (`enc:v1:` AES-256-GCM).
 
-## 📄 License
+## Credentials & Config
 
-[Apache-2.0](./LICENSE) and [NOTICE](./NOTICE)
+This repo **contains no real credentials**: `.env` / `.env.production` are removed from version control and gitignored; only the `.env.example` template remains. To run locally, `cp .env.example .env` and fill in your own values.
 
----
+> Earlier commits may still contain legacy plaintext passwords. The repo is private, but rotating Jenkins / GitLab / PG credentials is recommended; keep rotated values only in your local `.env`.
 
-> **Note:** This project is a React rewrite of [ZebraUI](../ZebraUI) (Vue 3 + Naive UI), maintaining full feature parity. The UI library has been migrated from Arco Design to **Ant Design 5 + Pro Components**.
+## Related Repositories
 
+The platform is split across repos in a private GitLab group (`zebra-ops`):
+
+| Repo | Role |
+|---|---|
+| [ZebraGateway](https://gitlab.com/zebra-ops/zebra-gateway) | API gateway (auth + dynamic routing + reverse proxy) |
+| [ZebraRBAC](https://gitlab.com/zebra-ops/zebra-rbac) | Identity & permissions (JWT issuer) |
+| [ZebraCICD](https://gitlab.com/zebra-ops/zebra-cicd) | Release center / K8s execution hub |
+| [ZebraRAG](https://gitlab.com/zebra-ops/zebra-rag) | Knowledge base & hybrid retrieval |
+| [ZebraAgent](https://gitlab.com/zebra-ops/zebra-agent) | AI layer: MCP tool surface + Xiaoma assistant |
+| [ZebraAlert](https://gitlab.com/zebra-ops/zebraalert) | Alert intake & response |
+| [ZebraJob](https://gitlab.com/zebra-ops/zebrajob) | Scheduler & orchestration |
+| [ZebraOps](https://gitlab.com/zebra-ops/zebraops) | Project front door + one-command demo stack |
+| [ZebraWeb](https://gitlab.com/zebra-ops/zebraweb) | Marketing site |
+
+## Documentation
+
+- Design system & frontend spec: [`docs/DESIGN-v3.md`](./docs/DESIGN-v3.md), [`DESIGN.md`](./DESIGN.md)
+- Platform architecture & operations manual: `ZebraAgent/docs/` (ARCHITECTURE / OPERATIONS / ROADMAP)
+
+## License
+
+[Apache-2.0](./LICENSE)
