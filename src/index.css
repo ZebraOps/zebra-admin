@@ -436,7 +436,10 @@ textarea.ant-input:disabled {
 /* Menu items */
 .ant-menu-item:hover,
 .ant-menu-submenu-title:hover { background: var(--zb-sider-item-hover) !important; }
-.ant-menu-item-selected { background: var(--zb-sider-item-active) !important; }
+/* 选中态底色由 .zb-nav__indicator 绘制（见文件末尾「滑动选中指示器」），
+   菜单项自己要透明，否则切换时是「旧块消失 + 新块出现」，看起来像闪。 */
+.ant-menu-item-selected,
+.ant-menu-item-selected:hover { background: transparent !important; }
 .ant-menu-item-selected a,
 .ant-menu-item-selected { color: var(--zb-accent) !important; }
 
@@ -919,18 +922,9 @@ textarea.ant-input:disabled {
     radial-gradient(ellipse at 80% 100%, rgba(45, 212, 191, 0.03) 0%, transparent 50%);
 }
 
-/* Sidebar active indicator bar */
-.ant-menu-item-selected::after {
-  content: '' !important;
-  position: absolute !important;
-  right: 0 !important; top: 50% !important;
-  transform: translateY(-50%) !important;
-  width: 3px !important;
-  height: 60% !important;
-  border-radius: 3px 0 0 3px !important;
-  background: var(--zb-accent) !important;
-  box-shadow: -4px 0 8px color-mix(in srgb, var(--zb-accent) 25%, transparent) !important;
-}
+/* Sidebar active indicator bar —— 由 .zb-nav__indicator::after 绘制，
+   跟着滑块一起移动；这里只兜底关掉菜单项自己的伪元素。 */
+.ant-menu-item-selected::after { display: none !important; }
 
 /* ProTable row stagger entrance */
 .ant-table-tbody > tr {
@@ -2340,3 +2334,52 @@ body.zb-resizing iframe { pointer-events: none; }
   background: color-mix(in srgb, var(--zb-danger) 86%, #000) !important;
   border-color: color-mix(in srgb, var(--zb-danger) 86%, #000) !important;
 }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   滑动选中指示器（finesse · motion §2.9 状态过渡 → R3 / WAAPI）
+   ═══════════════════════════════════════════════════════════════
+   位置与动画都在 GlobalSider.paint() 里算，这里只定义长相与「哪几个属性不动」：
+   - left / width / height 允许瞬时改变（菜单项尺寸统一，看不出跳变），
+     只给 opacity 留过渡；transform 由 WAAPI 驱动，不要在这里写 transition，
+     否则两套动画会互相打架。
+   - 只动 transform 才不触发布局，滚动长菜单时不会掉帧。
+*/
+.zb-nav { position: relative; }
+
+.zb-nav__indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  border-radius: 10px;               /* 与 .ant-menu-item 的圆角一致 */
+  background: var(--zb-sider-item-active);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform;
+  /* 不要在这里加 transition：实测 opacity 过渡会和 JS 的 show/hide 抢，
+     出现「inline 写着 1、computed 卡在 0」的僵尸 transition。
+     显隐直接由 paint() 写 inline，滑动效果交给 WAAPI。 */
+}
+
+/* 右侧 3px 强调竖条跟着滑块一起走 */
+.zb-nav__indicator::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 58%;
+  border-radius: 3px 0 0 3px;
+  background: var(--zb-accent);
+}
+
+/* 菜单项压在滑块上面，图标与文字不会被底色盖住 */
+.zb-nav .ant-menu-item,
+.zb-nav .ant-menu-submenu-title { position: relative; z-index: 1; }
+
+/* 系统要求减少动效时，滑块只换位置不做补间（JS 侧也走 RM 分支） */
+

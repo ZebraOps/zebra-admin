@@ -1,5 +1,6 @@
 import { Menu, type MenuProps } from 'antd';
 import { useNavigate, useLocation } from 'react-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@iconify/react';
 import { useAppStore } from '@/store/app';
@@ -10,6 +11,9 @@ import { useAuthStore } from '@/store/auth';
 import { useThemeStore } from '@/store/theme';
 
 type MenuItem = Required<MenuProps>['items'][number];
+
+// 减少动效的系统偏好只读一次（改系统设置后刷新页面即可生效）
+const RM = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // 收起态里 antd 对「没有图标的菜单项」会渲染首字占位（.ant-menu-inline-collapsed-noicon），
 // 结果侧栏里竖着一串汉字。父级分组没有图标时补一个，保证收起后每行都是图标。
@@ -67,6 +71,18 @@ export default function GlobalSider() {
     }
   })(menus);
   const activeKey = keyByPath[location.pathname] ?? pathToMenuKey(location.pathname);
+  // 点菜单后目标页面是 lazy 的，选中态要等 chunk 加载完才切过来（实测约 550ms）。
+  // 这段时间里高亮会先熄灭再重亮，所以点下去立刻把选中态挂到被点的项上，
+  // 等真实路由追上来再交还给它；1.2s 兜底清掉，避免路由失败时一直悬着。
+  const [pendingKey, setPendingKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (pendingKey && pendingKey === activeKey) setPendingKey(null);
+  }, [pendingKey, activeKey]);
+  useEffect(() => {
+    if (!pendingKey) return;
+    const timer = window.setTimeout(() => setPendingKey(null), 1200);
+    return () => window.clearTimeout(timer);
+  }, [pendingKey]);
   // 默认展开：按菜单树算出当前页面的整条祖先链。
   // 原来只取路径前几段拼 key（如 publish_templates），一级分组「发布中心」不会被展开，
   // 直接刷新到三级页面时看起来像菜单丢了。
@@ -88,6 +104,95 @@ export default function GlobalSider() {
     return pathParts.length > 1 ? [pathParts.slice(0, pathParts.length - 1).join('_')] : [];
   })();
   const defaultOpenKeys = ancestorKeys;
+
+  // ── 滑动选中指示器 ──────────────────────────────────────────────
+  // 路由（finesse · motion.md §2.9「状态过渡 / 标签页滑动」→ R3：WAAPI，0 依赖）：
+  //   只动 transform，宽高与左边距直接写到选中项上不再过渡 —— 菜单项尺寸统一，
+  //   写死看不出跳变；动画期间不碰 top/left/width/height，不产生布局，滚动时不抖。
+  //   prefers-reduced-motion 时直接落到终止态（motion.md「still form = 终止态」）。
+  const navRef = useRef<HTMLDivElement>(null);
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const animRef = useRef<Animation | null>(null);
+  const hideTimerRef = useRef<number | null>(null);
+
+  const paint = useCallback(() => {
+    const nav = navRef.current;
+    const pill = indicatorRef.current;
+    if (!nav || !pill) return;
+
+    const scheduleHide = () => {
+      if (hideTimerRef.current) return;
+      hideTimerRef.current = window.setTimeout(() => {
+        hideTimerRef.current = null;
+        // 到点再查一次：加载过程中选中项会短暂缺席，140ms 后它可能已经回来了，
+        // 不复查就会把刚画好的高亮熄掉（表现为「侧栏没有选中态」）。
+        const again = nav.querySelector<HTMLElement>('.ant-menu-item-selected');
+        if (again && again.getBoundingClientRect().height >= 4) return;
+        pill.style.opacity = '0';
+      }, 140);
+    };
+
+    const active = nav.querySelector<HTMLElement>('.ant-menu-item-selected');
+    // 选中项藏在收起的分组里（antd 用 height:0 隐藏）或压根没有：延迟 140ms 再淡出。
+    // 分组展开动画中途会有一两帧量到 0，立刻隐藏就会看见高亮闪一下。
+    if (!active || active.getBoundingClientRect().height < 4) {
+      scheduleHide();
+      return;
+    }
+    if (hideTimerRef.current) {
+      window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+
+    const navBox = nav.getBoundingClientRect();
+    const box = active.getBoundingClientRect();
+    const y = Math.round(box.top - navBox.top + nav.scrollTop);
+
+    pill.style.opacity = '1';
+    pill.style.left = `${Math.round(box.left - navBox.left)}px`;
+    pill.style.width = `${Math.round(box.width)}px`;
+    pill.style.height = `${Math.round(box.height)}px`;
+
+    const target = `translate3d(0, ${y}px, 0)`;
+    const current = getComputedStyle(pill).transform;
+    const from = current && current !== 'none' ? new DOMMatrixReadOnly(current).m42 : y;
+    // 终止态先写死：reduced-motion / 浏览器没有 WAAPI 时，这一行就是最终结果
+    pill.style.transform = target;
+
+    if (RM || typeof pill.animate !== 'function' || Math.abs(from - y) < 1) return;
+    animRef.current?.cancel();
+    // 时长随距离走：隔一行的短跳要利落，跨分组长跳要看得见在滑，上限 320ms
+    const duration = Math.min(320, 170 + Math.abs(from - y) * 0.55);
+    animRef.current = pill.animate(
+      [{ transform: `translate3d(0, ${from}px, 0)` }, { transform: target }],
+      { duration, easing: 'cubic-bezier(.22, 1, .36, 1)' },
+    );
+  }, []);
+
+  useEffect(() => {
+    paint();
+  }, [activeKey, pendingKey, collapsed, paint]);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const menu = nav.querySelector('.ant-menu');
+    // 选中项换人（class 变化）与分组展开（高度变化）都要重新量，这两处都不经过 React state
+    const onClassChange = menu ? new MutationObserver(() => paint()) : null;
+    onClassChange?.observe(menu as Node, { attributes: true, attributeFilter: ['class'], subtree: true });
+    const onResize = menu ? new ResizeObserver(() => paint()) : null;
+    if (menu && onResize) onResize.observe(menu);
+    const onViewport = () => paint();
+    nav.addEventListener('scroll', onViewport, { passive: true });
+    window.addEventListener('resize', onViewport);
+    document.fonts?.ready.then(() => paint()).catch(() => undefined);
+    return () => {
+      onClassChange?.disconnect();
+      onResize?.disconnect();
+      nav.removeEventListener('scroll', onViewport);
+      window.removeEventListener('resize', onViewport);
+    };
+  }, [paint]);
 
   return (
     <div
@@ -126,14 +231,19 @@ export default function GlobalSider() {
       </div>
 
       {/* Nav menu */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden" style={{ paddingTop: 8 }}>
+      <div ref={navRef} className="zb-nav flex-1 overflow-y-auto overflow-x-hidden" style={{ paddingTop: 8 }}>
+        <span ref={indicatorRef} className="zb-nav__indicator" aria-hidden="true" />
         <Menu
           inlineCollapsed={collapsed}
-          selectedKeys={[activeKey]}
+          selectedKeys={[pendingKey ?? activeKey]}
           defaultOpenKeys={defaultOpenKeys}
           mode="inline"
           items={buildMenuItems(menus, t)}
+          onOpenChange={() => {
+            [0, 80, 180, 300, 420].forEach((delay) => window.setTimeout(paint, delay));
+          }}
           onClick={({ key }) => {
+            setPendingKey(key);
             navigate(pathByKey[key] ?? menuKeyToPath(key));
             if (isMobile) setMobileSiderOpen(false);
           }}
