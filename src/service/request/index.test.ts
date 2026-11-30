@@ -81,7 +81,8 @@ describe('http 信封通道', () => {
     localStg.set('token', 'abc');
     mainMock.onGet('/x').reply(200, { code: SUCCESS, data: null });
     await http.get('/x');
-    expect(mainMock.history.get[0].headers.Authorization).toBe('Bearer abc');
+    const first = mainMock.history?.get?.at(0);
+    expect(first?.headers?.Authorization).toBe('Bearer abc');
   });
 });
 
@@ -108,7 +109,8 @@ describe('token 刷新', () => {
     expect(localStg.get('refreshToken')).toBe('newrefresh');
     // 重试带新 token
     expect(mainMock.history.get).toHaveLength(2);
-    expect(mainMock.history.get[1].headers.Authorization).toBe('Bearer newtoken');
+    const retry = mainMock.history?.get?.at(1);
+    expect(retry?.headers?.Authorization).toBe('Bearer newtoken');
   });
 
   it('refresh 期间到达的并发请求排队，刷新成功后一并完成', async () => {
