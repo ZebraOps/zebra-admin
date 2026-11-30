@@ -26,9 +26,13 @@ const ICON_PRESETS = [
   { hex: '#8B5CF6', name: '紫' },
 ];
 
+// 系统是否要求减少动效：只读一次。Windows「调整为最佳性能」会返回 true，
+// 这时「界面动效 = 跟随系统」就等同于关闭，需要在抽屉里明确告诉用户。
+const systemReduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export default function ThemeDrawer() {
   const { t } = useTranslation();
-  const { themeScheme, primaryColor, customColor, accentAdjusted, darkMode, buttonFx, iconAccent, setThemeScheme, setPrimaryColor, resetPrimaryColor, setButtonFx, setIconAccent, resetIconAccent } =
+  const { themeScheme, primaryColor, customColor, accentAdjusted, darkMode, buttonFx, iconAccent, uiMotion, setThemeScheme, setPrimaryColor, resetPrimaryColor, setButtonFx, setIconAccent, resetIconAccent, setUiMotion } =
     useThemeStore();
   const { themeDrawerVisible, closeThemeDrawer } = useAppStore();
 
@@ -253,6 +257,36 @@ export default function ThemeDrawer() {
             {iconAccent
               ? '按钮图标已使用跳色，按钮底色保持不变；与底色对比不足时会自动微调明暗。'
               : '给按钮里的图标加一点颜色，按钮底色不变。默认关闭，保持黑白基调。'}
+          </Typography.Text>
+        </div>
+
+        <Divider style={{ margin: '4px 0' }} />
+
+        {/* 界面动效：默认跟随系统。Windows「调整为最佳性能」会让浏览器报
+            prefers-reduced-motion，这时侧栏滑动等动效会被系统意图关掉 ——
+            给一个明确的开关，别让用户以为是功能没做。 */}
+        <div>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>界面动效</Typography.Text>
+          <div style={{ marginTop: 8 }}>
+            <Segmented
+              block
+              value={uiMotion}
+              onChange={(val) => setUiMotion(val as 'auto' | 'on' | 'off')}
+              options={[
+                { label: '跟随系统', value: 'auto' },
+                { label: '开启', value: 'on' },
+                { label: '关闭', value: 'off' },
+              ]}
+            />
+          </div>
+          <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+            {systemReduce && uiMotion === 'auto'
+              ? '系统当前关闭了动画效果（Win「最佳性能」会这样），侧栏滑动等动效已停用；想看得打开「开启」。'
+              : uiMotion === 'on'
+                ? '忽略系统设置，始终播放侧栏滑动等动效。'
+                : uiMotion === 'off'
+                  ? '不做过渡，切换即时到位。'
+                  : '跟随系统设置，系统关动画时这里也不做过渡。'}
           </Typography.Text>
         </div>
 

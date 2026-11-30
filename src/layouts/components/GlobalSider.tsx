@@ -12,8 +12,10 @@ import { useThemeStore } from '@/store/theme';
 
 type MenuItem = Required<MenuProps>['items'][number];
 
-// 减少动效的系统偏好只读一次（改系统设置后刷新页面即可生效）
-const RM = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 系统偏好只读一次（改系统设置后刷新页面即可生效）。
+// 注意：Windows「调整为最佳性能」会让浏览器直接报 reduce —— 此时按用户意愿
+// 在主题抽屉里把「界面动效」设成「开启」即可，不要以为是动画没做。
+const SYSTEM_REDUCE = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // 收起态里 antd 对「没有图标的菜单项」会渲染首字占位（.ant-menu-inline-collapsed-noicon），
 // 结果侧栏里竖着一串汉字。父级分组没有图标时补一个，保证收起后每行都是图标。
@@ -48,6 +50,9 @@ export default function GlobalSider() {
   const collapsed = !isMobile && siderCollapsed;
   const { menus: dynamicMenus } = useRouteStore();
   const darkMode = useThemeStore((s) => s.darkMode);
+  const uiMotion = useThemeStore((s) => s.uiMotion);
+  // auto 跟随系统；on 强制（用户明确要动效时不受系统「最佳性能」影响）；off 关闭
+  const allowMotion = uiMotion === 'on' || (uiMotion === 'auto' && !SYSTEM_REDUCE);
 
   // 静态菜单只给「超级管理员」兜底：后端菜单表目前只有 4 条扁平记录，
   // 直接用它会把导航退化成 4 个没图标没路由的条目。
@@ -159,7 +164,7 @@ export default function GlobalSider() {
     // 终止态先写死：reduced-motion / 浏览器没有 WAAPI 时，这一行就是最终结果
     pill.style.transform = target;
 
-    if (RM || typeof pill.animate !== 'function' || Math.abs(from - y) < 1) return;
+    if (!allowMotion || typeof pill.animate !== 'function' || Math.abs(from - y) < 1) return;
     animRef.current?.cancel();
     // 时长随距离走：隔一行的短跳要利落，跨分组长跳要看得见在滑，上限 320ms
     const duration = Math.min(320, 170 + Math.abs(from - y) * 0.55);
@@ -167,11 +172,11 @@ export default function GlobalSider() {
       [{ transform: `translate3d(0, ${from}px, 0)` }, { transform: target }],
       { duration, easing: 'cubic-bezier(.22, 1, .36, 1)' },
     );
-  }, []);
+  }, [allowMotion]);
 
   useEffect(() => {
     paint();
-  }, [activeKey, pendingKey, collapsed, paint]);
+  }, [activeKey, pendingKey, collapsed, allowMotion, paint]);
 
   useEffect(() => {
     const nav = navRef.current;
