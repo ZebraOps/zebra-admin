@@ -13,8 +13,7 @@ type StorageKey =
   | 'themeScheme'
   | 'primaryColor'
   | 'iconAccent'
-  | 'buttonFx'
-  | 'uiMotion';
+  | 'buttonFx';
 
 function getKey(key: StorageKey): string {
   return `${STORAGE_PREFIX}${key}`;

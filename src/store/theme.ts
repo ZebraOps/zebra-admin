@@ -10,8 +10,6 @@ type ThemeScheme = 'light' | 'dark' | 'auto';
  *  - ripple    波纹：从鼠标落点扩散一圈水波纹
  */
 export type ButtonFx = 'none' | 'particles' | 'ripple';
-/** 界面动效偏好：auto 跟随系统（Windows「最佳性能」会让浏览器报 reduce），on/off 强制 */
-export type MotionPref = 'auto' | 'on' | 'off';
 
 /**
  * 默认强调色（用户没自选时）跟随明暗模式：
@@ -131,11 +129,8 @@ interface ThemeState {
   iconAccent: string | null;
   darkMode: boolean;
   buttonFx: ButtonFx;
-  /** 界面动效：auto = 跟随系统 prefers-reduced-motion；on/off = 强制 */
-  uiMotion: MotionPref;
 
   setButtonFx: (fx: ButtonFx) => void;
-  setUiMotion: (mode: MotionPref) => void;
   setPrimaryColor: (hex: string) => void;
   resetPrimaryColor: () => void;
   setIconAccent: (hex: string) => void;
@@ -158,7 +153,6 @@ function computeDarkMode(scheme: ThemeScheme): boolean {
 const savedDark = localStg.get<boolean>('darkMode');
 const savedScheme = localStg.get<ThemeScheme>('themeScheme') ?? 'light';
 const savedButtonFx = localStg.get<ButtonFx>('buttonFx') ?? 'particles';
-const savedUiMotion = localStg.get<MotionPref>('uiMotion') ?? 'auto';
 const savedColor = localStg.get<string>('primaryColor');
 const savedIconAccent = localStg.get<string>('iconAccent');
 const initialScheme: ThemeScheme = savedScheme;
@@ -203,17 +197,12 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   iconAccent: initialIconAccent,
   darkMode: initialDark,
   buttonFx: savedButtonFx,
-  uiMotion: savedUiMotion,
 
   setButtonFx: (fx) => {
     localStg.set('buttonFx', fx);
     set({ buttonFx: fx });
   },
 
-  setUiMotion: (mode) => {
-    localStg.set('uiMotion', mode);
-    set({ uiMotion: mode });
-  },
 
   setPrimaryColor: (hex) => {
     localStg.set('primaryColor', hex);
