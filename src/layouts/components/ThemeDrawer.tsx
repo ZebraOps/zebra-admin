@@ -12,7 +12,7 @@ const PRESET_COLORS = [
   { hex: '#6366F1', name: '靛' },
   { hex: '#8B5CF6', name: '紫' },
   { hex: '#E0559A', name: '玫' },
-  { hex: '#EA580C', name: '橙' },
+  { hex: '#F97316', name: '安全橙' },
   { hex: '#16A34A', name: '绿' },
 ];
 
