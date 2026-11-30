@@ -53,8 +53,10 @@ export default function BaseLayout() {
           <Sider
             collapsed={siderCollapsed}
             onCollapse={setSiderCollapsed}
-            width={224}
-            collapsedWidth={64}
+            // 必须与下面 viewport 的 marginLeft（220 / 56）一致：
+            // 原来是 224/64 对 220/56，展开时内容被侧栏压住 4px，收起时让出 8px 空隙。
+            width={220}
+            collapsedWidth={56}
             style={{
               position: 'fixed',
               left: 0,
@@ -97,7 +99,7 @@ export default function BaseLayout() {
           className="zb-shell__viewport"
           style={{
             marginLeft: isMobile ? 0 : (siderCollapsed ? 56 : 220),
-            transition: 'margin-left 0.2s',
+            transition: 'margin-left 0.26s cubic-bezier(0.22, 1, 0.36, 1)',
             background: 'transparent',
           }}
         >
