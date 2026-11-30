@@ -2434,3 +2434,93 @@ body.zb-resizing iframe { pointer-events: none; }
 
 /* 收起成图标条时动画同样生效（此时没有文字，只剩图标） */
 .zb-nav.ant-menu-inline-collapsed .ant-menu-item-icon { transform-origin: 50% 50%; }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   按钮配色系统（默认 / 主 / 描边 / 文字 / 危险 五档）
+   ═══════════════════════════════════════════════════════════════
+   之前的问题：默认按钮只靠 antd 自带的 1px 灰边 + 灰字，在浅底上几乎与背景同亮度，
+   「刷新」「取消」这类次要按钮看着像禁用态；主按钮又和强调色绑死，一换主题色整页跳动。
+   这里把它拆成一套固定语义的色阶（不跟随主题色），只让主按钮用强调色：
+
+     主按钮   ink 实底 + 反白字     —— 一屏只有一个
+     默认按钮 白底 + 1px 实边 + 墨字 —— 次要动作，hover 变实边、字加深
+     文字按钮 无底色无边框           —— 表格行内、工具条
+     危险按钮 白底红字红边 → hover 淡红底；实底红只在二次确认里用
+   深色模式按同一套语义翻面（白底墨字 / 深卡白字），不靠阴影区分。
+*/
+.ant-btn-default:not(:disabled) {
+  background: var(--zb-btn-bg, #FFFFFF) !important;
+  border-color: var(--zb-btn-border, #D2D2D2) !important;
+  color: var(--zb-btn-fg, #111111) !important;
+}
+.ant-btn-default:not(:disabled):hover {
+  background: var(--zb-btn-bg-hover, #F6F6F6) !important;
+  border-color: var(--zb-btn-border-hover, #111111) !important;
+  color: var(--zb-btn-fg-hover, #000000) !important;
+}
+.ant-btn-default:not(:disabled):active {
+  background: var(--zb-btn-bg-active, #EDEDED) !important;
+  border-color: var(--zb-btn-border-hover, #111111) !important;
+}
+
+/* 文字按钮：默认无底色，hover 才给一层极淡的底，避免和正文混在一起 */
+.ant-btn-text:not(:disabled) { color: var(--zb-btn-text, #333333) !important; }
+.ant-btn-text:not(:disabled):hover {
+  background: var(--zb-btn-bg-hover, #F6F6F6) !important;
+  color: var(--zb-btn-fg-hover, #000000) !important;
+}
+
+/* 危险按钮三档，互斥使用：文字 → 描边 → 实底 */
+.ant-btn-dangerous:not(.ant-btn-primary):not(.ant-btn-text):not(.ant-btn-link) {
+  color: var(--zb-danger, #B42318) !important;
+  border-color: color-mix(in srgb, var(--zb-danger, #B42318) 40%, transparent) !important;
+  background: var(--zb-btn-bg, #FFFFFF) !important;
+}
+.ant-btn-dangerous:not(.ant-btn-primary):not(.ant-btn-text):not(.ant-btn-link):hover {
+  background: color-mix(in srgb, var(--zb-danger, #B42318) 8%, transparent) !important;
+  border-color: var(--zb-danger, #B42318) !important;
+}
+
+/* 焦点可见性：键盘 Tab 到任何按钮都要看得出来 */
+.ant-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--zb-accent, #111111) 45%, transparent);
+  outline-offset: 2px;
+}
+
+/* 深色：同一套语义翻面 */
+.dark {
+  --zb-btn-bg: #131313;
+  --zb-btn-bg-hover: #1B1B1B;
+  --zb-btn-bg-active: #202020;
+  --zb-btn-border: #3A3A3A;
+  --zb-btn-border-hover: #F5F5F5;
+  --zb-btn-fg: #F5F5F5;
+  --zb-btn-fg-hover: #FFFFFF;
+  --zb-btn-text: #C4C4C4;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   选中菜单的图标用安全橙（含它所属的父级分组）
+   ═══════════════════════════════════════════════════════════════
+   注意只染色图标，文字仍是强调色 —— 图标是「位置提示」，文字是「可读内容」。
+   #F97316 在浅底上对比 2.57，作为图标（非文本）略低于 3:1，按需求保留原值；
+   深色底 7.10，无需调整。
+*/
+.zb-nav .ant-menu-item-selected > .ant-menu-item-icon,
+.zb-nav .ant-menu-item-selected .ant-menu-item-icon,
+.zb-nav .ant-menu-submenu-selected > .ant-menu-submenu-title .ant-menu-item-icon,
+.ant-menu-submenu-popup .ant-menu-item-selected > .ant-menu-item-icon,
+.ant-menu-submenu-popup .ant-menu-item-selected .ant-menu-item-icon {
+  color: #F97316 !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   收起态弹层菜单的滑块（navSlider.ts 会往每个 popup 的 .ant-menu 里插一个）
+   ═══════════════════════════════════════════════════════════════ */
+.ant-menu-submenu-popup .ant-menu { position: relative; }
+.ant-menu-submenu-popup .ant-menu-item,
+.ant-menu-submenu-popup .ant-menu-submenu-title { position: relative; z-index: 1; }
+/* 弹层里也只保留滑块这一块底色 */
+.ant-menu-submenu-popup .ant-menu-item:hover,
+.ant-menu-submenu-popup .ant-menu-item-selected { background: transparent !important; }

@@ -60,7 +60,10 @@ export default function GlobalTab() {
       { re: /^\/infra\/linux\/\d+$/, key: 'infra_linux_detail', fallback: '节点详情', iconPath: '/infra/linux' },
     ];
     const hit = DYNAMIC.find((d) => d.re.test(path));
-    const routeKey = hit ? hit.key : path.replace(/^\//, '').replace(/\//g, '_');
+    // 菜单 key 用下划线，路由路径里可能带连字符（/governance/audit-replay → governance_audit_replay）。
+    // 只把 / 换成 _ 时，这里会去找 route.governance_audit-replay —— 查不到就回落成原始
+    // key 字符串，标签页上直接显示 "governance_audit-replay"。
+    const routeKey = hit ? hit.key : path.replace(/^\//, '').replace(/[/-]/g, '_');
     const icon = findIcon(menus, hit ? hit.iconPath : path);
 
     addTab({

@@ -242,7 +242,9 @@ export default function GatewayLogs() {
               method: (params.method as string) || undefined,
               path: (params.path as string) || undefined,
               only_error: onlyError || undefined,
-              status_class: (params.status_class as string) || undefined,
+              // 状态码列用的是 status 字段（valueEnum 2xx/4xx/5xx），ProTable 会把值放在 params.status；
+              // 后端要的是 status_class。之前只读 status_class，等于筛选条件从没传出去。
+              status_class: ((params.status_class ?? params.status) as string) || undefined,
             });
             return { data: res.records || [], total: res.total || 0, success: true };
           } catch (e: any) {
