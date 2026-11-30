@@ -102,72 +102,115 @@ export default function GlobalSider() {
   })();
   const defaultOpenKeys = ancestorKeys;
 
-  // ── 滑动选中指示器 ──────────────────────────────────────────────
-  // 路由（finesse · motion.md §2.9「状态过渡 / 标签页滑动」→ R3：WAAPI，0 依赖）：
-  //   只动 transform，宽高与左边距直接写到选中项上不再过渡 —— 菜单项尺寸统一，
-  //   写死看不出跳变；动画期间不碰 top/left/width/height，不产生布局，滚动时不抖。
-  //   prefers-reduced-motion 时直接落到终止态（motion.md「still form = 终止态」）。
+  // ── 共享高亮滑块（选中态与悬停态共用一个）──────────────────────────
+  // 交互：鼠标在菜单上移动时，这块高亮以临界阻尼的方式连续游走到鼠标所在行；
+  //       离开侧栏后滑回当前选中项；点击切页时从旧位置滑过去。
+  // 性能：逐帧只改 transform；left/width/height 只在「目标行换了」时写一次。
+  //       弹簧是自己每帧积分的，目标可以随时改写 —— 天然不会排队、不会积压。
   const navRef = useRef<HTMLDivElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
-  const animRef = useRef<Animation | null>(null);
+  const targetRef = useRef<number | null>(null);
+  const posRef = useRef({ y: 0, v: 0, ready: false });
+  const rafRef = useRef<number | null>(null);
   const hideTimerRef = useRef<number | null>(null);
+  // 鼠标当前停在哪一行；只有它断开（离开侧栏/被卸载）时才回落到选中项
+  const hoverRowRef = useRef<HTMLElement | null>(null);
 
-  const paint = useCallback(() => {
+  const startSpring = useCallback(() => {
+    if (rafRef.current !== null) return;
+    let last = performance.now();
+    const step = (now: number) => {
+      const pill = indicatorRef.current;
+      const target = targetRef.current;
+      if (!pill || target === null) {
+        rafRef.current = null;
+        return;
+      }
+      // 用固定小步长积分，把「这一帧过了多久」拆成 1/120s 的子步：
+      // 这样 60fps、120fps、以及标签页被节流到 2fps 时，弹簧的收敛时间都一样，
+      // 不会出现「后台切回来动画在慢放」。总时长仍夹 0.25s，避免长时间不可见后猛冲。
+      let remaining = Math.min((now - last) / 1000, 0.25);
+      last = now;
+      const pos = posRef.current;
+      // 临界阻尼：damping ≈ 2·√stiffness。k=260 → 约 0.25s 收敛（98%），
+      // 肉眼是「水流一样滑过去」，不会回弹（product register 不做 overshoot）。
+      const stiffness = 260;
+      const damping = 2 * Math.sqrt(stiffness) * 1.02;
+      const h = 1 / 120;
+      while (remaining > 0) {
+        const dt = Math.min(h, remaining);
+        remaining -= dt;
+        pos.v += (target - pos.y) * stiffness * dt;
+        pos.v -= pos.v * damping * dt;
+        pos.y += pos.v * dt;
+      }
+      if (Math.abs(target - pos.y) < 0.6 && Math.abs(pos.v) < 6) {
+        pos.y = target;
+        pos.v = 0;
+        pill.style.transform = `translate3d(0, ${pos.y.toFixed(2)}px, 0)`;
+        rafRef.current = null;
+        return;
+      }
+      pill.style.transform = `translate3d(0, ${pos.y.toFixed(2)}px, 0)`;
+      rafRef.current = window.requestAnimationFrame(step);
+    };
+    rafRef.current = window.requestAnimationFrame(step);
+  }, []);
+
+  /** 把滑块的目标指向某一行：几何立即改，纵向位置交给弹簧追 */
+  const aimAt = useCallback((row: HTMLElement | null) => {
     const nav = navRef.current;
     const pill = indicatorRef.current;
-    if (!nav || !pill) return;
-
-    const scheduleHide = () => {
-      if (hideTimerRef.current) return;
-      hideTimerRef.current = window.setTimeout(() => {
-        hideTimerRef.current = null;
-        // 到点再查一次：加载过程中选中项会短暂缺席，140ms 后它可能已经回来了，
-        // 不复查就会把刚画好的高亮熄掉（表现为「侧栏没有选中态」）。
-        const again = nav.querySelector<HTMLElement>('.ant-menu-item-selected');
-        if (again && again.getBoundingClientRect().height >= 4) return;
-        pill.style.opacity = '0';
-      }, 140);
-    };
-
-    const active = nav.querySelector<HTMLElement>('.ant-menu-item-selected');
-    // 选中项藏在收起的分组里（antd 用 height:0 隐藏）或压根没有：延迟 140ms 再淡出。
-    // 分组展开动画中途会有一两帧量到 0，立刻隐藏就会看见高亮闪一下。
-    if (!active || active.getBoundingClientRect().height < 4) {
-      scheduleHide();
-      return;
-    }
+    if (!nav || !pill || !row || !row.isConnected) return;
+    const navBox = nav.getBoundingClientRect();
+    const box = row.getBoundingClientRect();
+    if (box.height < 4) return; // 藏在收起的分组里，量不到有效高度
     if (hideTimerRef.current) {
       window.clearTimeout(hideTimerRef.current);
       hideTimerRef.current = null;
     }
-
-    const navBox = nav.getBoundingClientRect();
-    const box = active.getBoundingClientRect();
-    const y = Math.round(box.top - navBox.top + nav.scrollTop);
-
     pill.style.opacity = '1';
     pill.style.left = `${Math.round(box.left - navBox.left)}px`;
     pill.style.width = `${Math.round(box.width)}px`;
     pill.style.height = `${Math.round(box.height)}px`;
+    const y = box.top - navBox.top + nav.scrollTop;
+    targetRef.current = y;
+    if (!posRef.current.ready) {
+      // 首次出现直接落位，不要从 0 滑下来
+      posRef.current = { y, v: 0, ready: true };
+      pill.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0)`;
+      return;
+    }
+    startSpring();
+  }, [startSpring]);
 
-    const target = `translate3d(0, ${y}px, 0)`;
-    const current = getComputedStyle(pill).transform;
-    const from = current && current !== 'none' ? new DOMMatrixReadOnly(current).m42 : y;
-    // 终止态先写死：reduced-motion / 浏览器没有 WAAPI 时，这一行就是最终结果
-    pill.style.transform = target;
-
-    // 不做 prefers-reduced-motion 分支：本机 Windows 是「调整为最佳性能」，
-    // 浏览器会把偏好报成 reduce，那样切换就是「瞬间跳过去」，等于没有效果。
-    // 这是内部运维台、动效是明确要求的功能，按用户要求始终播放。
-    if (typeof pill.animate !== 'function' || Math.abs(from - y) < 1) return;
-    animRef.current?.cancel();
-    // 时长随距离走：隔一行的短跳要利落，跨分组长跳要看得见在滑，上限 320ms
-    const duration = Math.min(320, 170 + Math.abs(from - y) * 0.55);
-    animRef.current = pill.animate(
-      [{ transform: `translate3d(0, ${from}px, 0)` }, { transform: target }],
-      { duration, easing: 'cubic-bezier(.22, 1, .36, 1)' },
-    );
-  }, []);
+  /** 回到当前选中项；没有选中项就淡出 */
+  const paint = useCallback(() => {
+    const nav = navRef.current;
+    const pill = indicatorRef.current;
+    if (!nav || !pill) return;
+    const focused = hoverRowRef.current;
+    if (focused && focused.isConnected) {
+      aimAt(focused);
+      return;
+    }
+    hoverRowRef.current = null;
+    const active = nav.querySelector<HTMLElement>('.ant-menu-item-selected');
+    // 选中项藏在收起的分组里（antd 用 height:0 隐藏）或压根没有：延迟 140ms 再淡出。
+    // 分组展开动画中途会有一两帧量到 0，立刻隐藏就会看见高亮闪一下。
+    if (!active || active.getBoundingClientRect().height < 4) {
+      if (hideTimerRef.current) return;
+      hideTimerRef.current = window.setTimeout(() => {
+        hideTimerRef.current = null;
+        const again = nav.querySelector<HTMLElement>('.ant-menu-item-selected');
+        if (again && again.getBoundingClientRect().height >= 4) return;
+        if (hoverRowRef.current) return;
+        pill.style.opacity = '0';
+      }, 140);
+      return;
+    }
+    aimAt(active);
+  }, [aimAt]);
 
   useEffect(() => {
     paint();
@@ -182,17 +225,48 @@ export default function GlobalSider() {
     onClassChange?.observe(menu as Node, { attributes: true, attributeFilter: ['class'], subtree: true });
     const onResize = menu ? new ResizeObserver(() => paint()) : null;
     if (menu && onResize) onResize.observe(menu);
+
+    // 指针跟随：只认菜单行，pointermove 本身不做任何动画，只改写目标
+    // 同时挂 mousemove：某些合成鼠标事件（自动化、旧浏览器）不会生成 pointermove，
+    // 只挂 pointermove 会出现「真的动鼠标才有反应」这种半死状态。同一行重复命中会被下面的
+    // hoverRowRef 判重挡掉，不会多做工作。
+    const onPointerMove = (event: MouseEvent) => {
+      const row = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+        '.ant-menu-item, .ant-menu-submenu-title',
+      );
+      if (!row || !nav.contains(row)) return;
+      if (hoverRowRef.current === row) return;
+      hoverRowRef.current = row;
+      aimAt(row);
+    };
+    const onPointerLeave = () => {
+      hoverRowRef.current = null;
+      paint();
+    };
+
     const onViewport = () => paint();
+    nav.addEventListener('pointermove', onPointerMove, { passive: true });
+    nav.addEventListener('mousemove', onPointerMove, { passive: true });
+    nav.addEventListener('pointerleave', onPointerLeave);
+    nav.addEventListener('mouseleave', onPointerLeave);
     nav.addEventListener('scroll', onViewport, { passive: true });
     window.addEventListener('resize', onViewport);
     document.fonts?.ready.then(() => paint()).catch(() => undefined);
     return () => {
       onClassChange?.disconnect();
       onResize?.disconnect();
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      nav.removeEventListener('pointermove', onPointerMove);
+      nav.removeEventListener('mousemove', onPointerMove);
+      nav.removeEventListener('pointerleave', onPointerLeave);
+      nav.removeEventListener('mouseleave', onPointerLeave);
       nav.removeEventListener('scroll', onViewport);
       window.removeEventListener('resize', onViewport);
     };
-  }, [paint]);
+  }, [aimAt, paint]);
 
   return (
     <div

@@ -2381,6 +2381,10 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-nav .ant-menu-item,
 .zb-nav .ant-menu-submenu-title { position: relative; z-index: 1; }
 
+/* 行自己的 hover 底色交给滑块，否则会出现「滑块 + 行底色」两块高亮 */
+.zb-nav .ant-menu-item:hover,
+.zb-nav .ant-menu-submenu-title:hover { background: transparent !important; }
+
 /* 系统要求减少动效时，滑块只换位置不做补间（JS 侧也走 RM 分支） */
 
 
