@@ -350,15 +350,12 @@
   outline-offset: 2px;
 }
 
-/* 动效：120–220ms，尊重「减少动态效果」 */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-}
+/* 动效：120–220ms。
+   这里**不再**用 `*{transition-duration:.01ms}` 一刀切地关掉全部过渡：
+   本机 Windows 是「调整为最佳性能」，浏览器会把偏好报成 reduce，
+   全局 backstop 会把侧栏滑动的过渡、菜单 hover 的渐变一并按 0 秒执行 ——
+   表现就是「动效做了但看不到」。需要尊重系统偏好的动效（登录页条纹、按钮流光、
+   粒子按钮等）各自在自己的规则里带 `prefers-reduced-motion` 分支，按需关闭。 */
 
 /* 深色下表头与内容只差 8 个明度级，靠边框补一层分离（截图实测偏弱） */
 .dark .ant-table-thead > tr > th {

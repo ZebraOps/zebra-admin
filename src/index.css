@@ -2383,3 +2383,50 @@ body.zb-resizing iframe { pointer-events: none; }
 
 /* 系统要求减少动效时，滑块只换位置不做补间（JS 侧也走 RM 分支） */
 
+
+
+/* ═══════════════════════════════════════════════════════════════
+   侧栏菜单 hover：文字渐变到强调色 + 图标轻量微动
+   ═══════════════════════════════════════════════════════════════
+   性能约定：
+   - 图标只动 transform（合成属性，走 GPU），不碰 width/top/margin；
+   - 文字颜色变化只影响字形绘制，量小、不触发布局，是这类需求里唯一避免不了的绘制属性；
+   - 全部用 CSS transition 而不是 JS 动画：transition 天然是「就地打断并反向」，
+     鼠标快速上下扫过时不会有动画队列积压，也不需要任何事件监听。
+*/
+/* 注意：antd 自己给图标声明了 `transition: font-size, margin, color`，
+   不提高优先级的话这里的 transform 过渡会被整条覆盖（实测过渡属性里没有 transform，
+   表现就是「悬停瞬间跳到位」）。所以这条必须 !important，并把 color 一并带上。 */
+.zb-nav .ant-menu-item-icon,
+.zb-nav .ant-menu-submenu-title > .ant-menu-item-icon {
+  display: inline-flex;
+  transform-origin: 50% 50%;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.18s ease !important;
+}
+
+.zb-nav .ant-menu-item:hover .ant-menu-item-icon,
+.zb-nav .ant-menu-submenu-title:hover > .ant-menu-item-icon {
+  /* 轻微旋转 6° + 放大 8%：肉眼能看出「被点到」，但不至于抢文字 */
+  transform: rotate(-6deg) scale(1.08);
+}
+
+/* 文字颜色渐变的载体：item 与分组标题都要，否则只有子项会变色。
+   同样要 !important —— antd 的默认过渡是 `border-color, background, padding`，不含 color；
+   把 padding 保留在列表里，收起/展开时项内边距的变化不受影响。 */
+.zb-nav .ant-menu-item,
+.zb-nav .ant-menu-submenu-title {
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    padding 0.3s cubic-bezier(0.645, 0.045, 0.355, 1) !important;
+}
+
+.zb-nav .ant-menu-item:hover,
+.zb-nav .ant-menu-item:hover a,
+.zb-nav .ant-menu-submenu-title:hover { color: var(--zb-accent) !important; }
+
+/* 收起成图标条时动画同样生效（此时没有文字，只剩图标） */
+.zb-nav.ant-menu-inline-collapsed .ant-menu-item-icon { transform-origin: 50% 50%; }
