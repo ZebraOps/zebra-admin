@@ -230,16 +230,7 @@ body::before {
 
 /* ProLayout sider */
 .ant-pro-sider { border-right: none !important; }
-/* antd 的 Sider 用 flex-basis / min-width / max-width 三个内联样式撑宽度，
-   只给 width 加过渡是没用的 —— 实际宽度由 flex 决定，会瞬间跳到目标值。
-   四个属性必须一起过渡，否则「折叠」还是硬切。 */
-.ant-layout-sider {
-  transition:
-    width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    min-width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    max-width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    flex-basis 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
+.ant-layout-sider { transition: width 0.2s !important; }
 
 /* Card —— 尺寸（radius / header 高度 / padding / 标题字号）走 ConfigProvider 的 Card token，
    这里只保留外观：边框、底色、hover。不要再用 !important 改尺寸。 */
@@ -445,8 +436,7 @@ textarea.ant-input:disabled {
 /* Menu items */
 .ant-menu-item:hover,
 .ant-menu-submenu-title:hover { background: var(--zb-sider-item-hover) !important; }
-.ant-menu-item-selected,
-.ant-menu-item-selected:hover { background: transparent !important; }
+.ant-menu-item-selected { background: var(--zb-sider-item-active) !important; }
 .ant-menu-item-selected a,
 .ant-menu-item-selected { color: var(--zb-accent) !important; }
 
@@ -929,9 +919,18 @@ textarea.ant-input:disabled {
     radial-gradient(ellipse at 80% 100%, rgba(45, 212, 191, 0.03) 0%, transparent 50%);
 }
 
-/* Sidebar active indicator bar —— 由 .zb-nav__indicator 绘制（见文件末尾「侧栏滑动指示器」），
-   这里不再给选中项画竖条，否则切换菜单时竖条会瞬移一次。 */
-.ant-menu-item-selected::after { display: none !important; }
+/* Sidebar active indicator bar */
+.ant-menu-item-selected::after {
+  content: '' !important;
+  position: absolute !important;
+  right: 0 !important; top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 3px !important;
+  height: 60% !important;
+  border-radius: 3px 0 0 3px !important;
+  background: var(--zb-accent) !important;
+  box-shadow: -4px 0 8px color-mix(in srgb, var(--zb-accent) 25%, transparent) !important;
+}
 
 /* ProTable row stagger entrance */
 .ant-table-tbody > tr {
@@ -1355,14 +1354,7 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
 /* 收起态（56px）：菜单只留图标。antd 自己会隐藏 label，但如果某些规则
    （white-space / display）被覆盖，文字会逐字竖排露出侧栏，必须显式兜底。 */
 .ant-menu-inline-collapsed .ant-menu-title-content,
-.ant-menu-inline-collapsed .ant-menu-submenu-arrow {
-  opacity: 0 !important;
-  max-width: 0 !important;
-  width: 0 !important;
-  overflow: hidden !important;
-  display: inline-block !important;
-  transition: opacity 0.18s ease;
-}
+.ant-menu-inline-collapsed .ant-menu-submenu-arrow { display: none !important; }
 .ant-menu-inline-collapsed .ant-menu-item,
 .ant-menu-inline-collapsed .ant-menu-submenu-title { white-space: nowrap !important; overflow: hidden !important; }
 .ant-menu-item, .ant-menu-submenu-title { white-space: nowrap !important; }
@@ -2347,110 +2339,4 @@ body.zb-resizing iframe { pointer-events: none; }
 .ant-btn-primary.ant-btn-dangerous:not(:disabled):hover {
   background: color-mix(in srgb, var(--zb-danger) 86%, #000) !important;
   border-color: color-mix(in srgb, var(--zb-danger) 86%, #000) !important;
-}
-
-
-/* ═══════════════════════════════════════════════════════════════
-   侧栏交互：滑动指示器 / 平滑折叠 / 手风琴分组
-   ═══════════════════════════════════════════════════════════════
-   三条都是一次性的观感提升，与数据无关。要注意的地方：
-   - 指示器位置由 GlobalSider 的 measure() 算好后写进 inline style，
-     这里只负责「怎么动」，改动画请改 transition，别改定位；
-   - 收起态的文字必须「淡出 + 收宽」，不能用 display:none，
-     否则文字在一帧内消失，只有图标在原地跳一下。
-*/
-
-/* ---------- 1. 滑动选中指示器 ---------- */
-.zb-nav { position: relative; }
-
-.zb-nav__indicator {
-  position: absolute;
-  top: 0;
-  left: 8px;
-  width: 0;
-  height: 0;
-  border-radius: 8px;
-  background: var(--zb-sider-item-active);
-  opacity: 0;
-  pointer-events: none;
-  z-index: 0;
-  will-change: transform, height;
-  transition:
-    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.26s ease,
-    left 0.26s ease,
-    opacity 0.18s ease;
-}
-
-/* 右侧 3px 强调竖条跟着滑块一起走（原来画在 .ant-menu-item-selected::after 上） */
-.zb-nav__indicator::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 58%;
-  border-radius: 3px 0 0 3px;
-  background: var(--zb-accent);
-  box-shadow: -4px 0 8px color-mix(in srgb, var(--zb-accent) 22%, transparent);
-}
-
-/* 菜单项压在滑块上面，保证图标/文字不被盖住 */
-.zb-nav .ant-menu-item,
-.zb-nav .ant-menu-submenu-title { position: relative; z-index: 1; }
-
-/* ---------- 2. 平滑折叠侧栏 ---------- */
-/* 品牌文字与版本文案：收起时向左退场并收宽，展开时反向回来 */
-.zb-sider__brand,
-.zb-sider__version-text {
-  max-width: 168px;
-  opacity: 1;
-  transform: translateX(0);
-  overflow: hidden;
-  transition:
-    max-width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.18s ease,
-    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    margin 0.26s ease;
-}
-
-.zb-sider.is-collapsed .zb-sider__brand,
-.zb-sider.is-collapsed .zb-sider__version-text {
-  max-width: 0;
-  opacity: 0;
-  transform: translateX(-6px);
-}
-
-/* 折叠时 logo 居中的位移也跟着过渡，避免图标突然跳 */
-.zb-sider__logo { transition: padding 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
-
-/* 收起的图标态：菜单项左右留白平滑收敛 */
-.zb-nav .ant-menu-item,
-.zb-nav .ant-menu-submenu-title {
-  transition: background-color 0.18s ease, color 0.18s ease, padding 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* ---------- 3. 手风琴分组 ---------- */
-/* 箭头 90° 旋转（antd 默认就转，但没给过渡，展开瞬间会「闪」一下） */
-.zb-nav .ant-menu-submenu-arrow {
-  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
-
-/* 分组内容撑开/收起的高度动画（rc-motion 的 .ant-motion-collapse） */
-.zb-nav .ant-motion-collapse {
-  transition:
-    height 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.26s ease !important;
-}
-
-/* 尊重系统「减少动态效果」：通通关掉，别让人晕 */
-@media (prefers-reduced-motion: reduce) {
-  .zb-nav__indicator,
-  .zb-sider__brand,
-  .zb-sider__version-text,
-  .zb-nav .ant-menu-submenu-arrow,
-  .zb-nav .ant-motion-collapse,
-  .ant-layout-sider { transition-duration: 0.01ms !important; }
 }
