@@ -2550,8 +2550,9 @@ body.zb-resizing iframe { pointer-events: none; }
   --zb-switch-on: var(--zb-accent);
   --zb-switch-on-ring: transparent;
   --zb-switch-thumb: #FFFFFF;
-  --zb-switch-thumb-on: #F97316;   /* 选中态的小圆点＝安全橙 */
-  --zb-switch-thumb-ring: rgba(255, 255, 255, 0.9);  /* 圆点描边＝底色，负责与轨道分离 */
+  /* 选中态的圆点＝强调色上的可读色（白/墨由 accent 决定），对比度由主题层保证，
+     不再需要描边去"抠"。安全橙只留给菜单图标这类品牌标记。 */
+  --zb-switch-thumb-on: var(--zb-on-accent);
   --zb-check-bg-on: #111111;
   --zb-check-fg-on: #FFFFFF;
   --zb-radio-bg-on: #111111;
@@ -2567,8 +2568,7 @@ body.zb-resizing iframe { pointer-events: none; }
   --zb-switch-on: color-mix(in srgb, var(--zb-accent) 22%, transparent);
   --zb-switch-on-ring: var(--zb-accent);
   --zb-switch-thumb: #9A9A9A;
-  --zb-switch-thumb-on: #F97316;
-  --zb-switch-thumb-ring: rgba(19, 19, 19, 0.9);
+  --zb-switch-thumb-on: var(--zb-on-accent);
   /* 勾选/单选：橙底 + 深色勾，避免「白底白勾」 */
   --zb-check-bg-on: #F97316;
   --zb-check-fg-on: #121212;
@@ -2587,8 +2587,6 @@ body.zb-resizing iframe { pointer-events: none; }
 .ant-switch .ant-switch-handle::before { background: var(--zb-switch-thumb) !important; }
 .ant-switch.ant-switch-checked .ant-switch-handle::before {
   background: var(--zb-switch-thumb-on) !important;
-  /* 圆点常驻一圈深色描边：主题色万一是橙色系，轨道与圆点会撞色，这圈描边负责把它们分开 */
-  box-shadow: 0 0 0 1.5px var(--zb-switch-thumb-ring) !important;
 }
 .ant-switch.ant-switch-disabled { opacity: 0.45; }
 
@@ -2619,4 +2617,14 @@ body.zb-resizing iframe { pointer-events: none; }
 .ant-pagination .ant-pagination-item-active a { color: var(--zb-accent) !important; }
 .ant-pagination .ant-pagination-item-active:hover {
   background: color-mix(in srgb, var(--zb-accent) 18%, transparent) !important;
+}
+
+
+/* 开关的键盘焦点环：原来 outline:none，Tab 到这里屏幕上什么都不发生（八状态门槛里 focus-visible 必做）。
+   参数与按钮一致：2px、accent 45%、offset 2px。 */
+.ant-switch:focus-visible {
+  /* 环用「文字色」而不是强调色：强调色此刻正好是轨道色（青绿/蓝/橙都可能），
+     环和轨道撞在一起就白做了。文字色对任何底色都是高对比，offset 2px 让它落在页面上而不是控件身上。 */
+  outline: 2px solid var(--zb-text-1) !important;
+  outline-offset: 2px !important;
 }
