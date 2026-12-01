@@ -2616,29 +2616,3 @@ body.zb-resizing iframe { pointer-events: none; }
 .ant-pagination .ant-pagination-item-active:hover {
   background: color-mix(in srgb, var(--zb-accent) 18%, transparent) !important;
 }
-
-
-/* ── 弹性开关：按下时圆点沿行进方向拉长，松手回弹（squash & stretch） ──
-   做法：按下（:active）把圆点横向拉长 1.42 倍，行进方向由 transform-origin 决定 ——
-   未选中时朝右长（要往右走），选中时朝左长（要往左走）。
-   松手后离场动画用带过冲的 cubic-bezier(.34,1.56,.64,1)，于是"先拉长、再缩回"。
-   只用 transform，不碰 width，圆点移动仍是 antd 自己的 inset 过渡。 */
-.ant-switch .ant-switch-handle::before {
-  transform-origin: left center;
-  transition:
-    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color 0.18s ease,
-    box-shadow 0.18s ease;
-  will-change: transform;
-}
-@keyframes zb-knob-elastic {
-  0%   { transform: scaleX(1); }
-  32%  { transform: scaleX(1.45); }
-  100% { transform: scaleX(1); }
-}
-/* 点击翻转时打上 data-elastic（switch-elastic.ts），按目标状态决定往哪边长 */
-.ant-switch[data-elastic] .ant-switch-handle::before {
-  animation: zb-knob-elastic 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.ant-switch[data-elastic='on'] .ant-switch-handle::before { transform-origin: left center; }
-.ant-switch[data-elastic='off'] .ant-switch-handle::before { transform-origin: right center; }
