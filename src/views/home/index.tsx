@@ -14,6 +14,7 @@ import * as k8sApi from '@/service/api/publish/k8s-cluster';
 import * as auditApi from '@/service/api/publish/audit';
 import * as statsApi from '@/service/api/publish/stats';
 import AlertTrend from './components/AlertTrend';
+import StatusStrip from './components/StatusStrip';
 
 // 首页分两个视角：
 //   研发 —— 「我发的东西成了没、为什么没成」
@@ -314,6 +315,8 @@ export default function HomePage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* 先回答「有没有事」，再让人选视角 */}
+      <StatusStrip />
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         <Segmented
           value={view}
@@ -370,7 +373,7 @@ export default function HomePage() {
                         <span style={{ fontSize: 12, color: 'var(--zb-text-3)', fontFamily: 'var(--zb-font-mono)' }}>
                           {t.git_ref || ''} {t.image_tag || ''}
                         </span>
-                        <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--zb-text-3)' }}>
+                        <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--zb-text-3)' }}>
                           {t.created_at ? dayjs(t.created_at).format('MM-DD HH:mm') : ''}
                         </span>
                       </div>
@@ -387,12 +390,12 @@ export default function HomePage() {
                 <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, height: 130 }}>
                   {week.map((d) => (
                     <div key={d.day} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-                      <span style={{ fontSize: 11, color: 'var(--zb-text-3)', fontFamily: 'var(--zb-font-mono)' }}>{d.total || ''}</span>
+                      <span style={{ fontSize: 12, color: 'var(--zb-text-3)', fontFamily: 'var(--zb-font-mono)' }}>{d.total || ''}</span>
                       <div style={{ width: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', height: 80 }}>
                         {d.failed > 0 && <div style={{ height: `${(d.failed / maxWeek) * 80}px`, background: 'var(--zb-danger)' }} />}
                         <div style={{ height: `${((d.total - d.failed) / maxWeek) * 80}px`, background: 'var(--zb-accent)' }} />
                       </div>
-                      <span style={{ fontSize: 10, color: 'var(--zb-text-3)' }}>{d.day}</span>
+                      <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>{d.day}</span>
                     </div>
                   ))}
                 </div>
@@ -413,7 +416,7 @@ export default function HomePage() {
                   <span style={{ fontSize: 12, color: a.failed ? 'var(--zb-danger)' : 'var(--zb-text-3)' }}>
                     {a.total} 次 · 失败 {a.failed}
                   </span>
-                  <span style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>
+                  <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>
                     {a.lastAt ? dayjs(a.lastAt).format('MM-DD HH:mm') : ''}
                   </span>
                 </div>
@@ -434,7 +437,7 @@ export default function HomePage() {
                   <span style={{ fontSize: 12, color: 'var(--zb-text-3)', fontFamily: 'var(--zb-font-mono)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {t.git_ref} {t.image_tag}
                   </span>
-                  <span style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>{t.created_at ? dayjs(t.created_at).format('MM-DD HH:mm') : ''}</span>
+                  <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>{t.created_at ? dayjs(t.created_at).format('MM-DD HH:mm') : ''}</span>
                 </div>
               ))
             ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={`最近 100 条发布里没有 ${userName || '当前账号'} 的记录`} />}
@@ -481,7 +484,7 @@ export default function HomePage() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <Tag color="red">{e.type}</Tag>
                       <span style={{ fontSize: 12, fontWeight: 500 }}>{e.reason}</span>
-                      <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--zb-text-3)' }}>{e.age}</span>
+                      <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--zb-text-3)' }}>{e.age}</span>
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--zb-text-2)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {e.object} · {e.message}
@@ -500,7 +503,7 @@ export default function HomePage() {
                 <span style={{ fontSize: 12, color: 'var(--zb-text-3)', fontFamily: 'var(--zb-font-mono)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {a.target}
                 </span>
-                <span style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>{dayjs(a.created_at).format('MM-DD HH:mm')}</span>
+                <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>{dayjs(a.created_at).format('MM-DD HH:mm')}</span>
               </div>
             )) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有审计记录" />}
           </Section>

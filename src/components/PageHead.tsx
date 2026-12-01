@@ -16,7 +16,9 @@ export default function PageHead({ eyebrow, title, description, extra }: Props) 
     <div className="zo-page-head">
       <div>
         {eyebrow ? <div className="zo-page-head__eyebrow">{eyebrow}</div> : null}
-        <div className="zo-page-head__title">{title}</div>
+        {/* 用 h1 而不是 div：读屏的「跳到标题」、页面大纲、浏览器 outline 都靠它。
+            44 个页面共用这个组件，改一处全站生效。 */}
+        <h1 className="zo-page-head__title">{title}</h1>
         {description ? <div className="zo-page-head__desc">{description}</div> : null}
       </div>
       {extra ? <div style={{ flexShrink: 0 }}>{extra}</div> : null}

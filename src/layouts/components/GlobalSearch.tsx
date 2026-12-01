@@ -96,7 +96,7 @@ export default function GlobalSearch({ open, onClose }: Props) {
                       : undefined
                   }
                   title={<span style={{ fontSize: 13 }}>{item.label}</span>}
-                  description={<Typography.Text type="secondary" style={{ fontSize: 11 }}>{item.path}</Typography.Text>}
+                  description={<Typography.Text type="secondary" style={{ fontSize: 12 }}>{item.path}</Typography.Text>}
                 />
               </List.Item>
             )}

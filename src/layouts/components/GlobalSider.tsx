@@ -21,7 +21,7 @@ function buildMenuItems(menus: MenuNode[], t: (key: string) => string): MenuItem
   return menus.map((menu) => {
     const rawIcon = typeof menu.icon === 'string' ? menu.icon.trim() : '';
     const name = rawIcon || (menu.children?.length ? FALLBACK_ICON : undefined);
-    const icon = name ? <Icon icon={name} width={14} height={14} /> : undefined;
+    const icon = name ? <Icon icon={name} width={16} height={16} /> : undefined;
     if (menu.children?.length) {
       return { key: menu.key, label: t(menu.label), icon, children: buildMenuItems(menu.children, t) };
     }
@@ -174,7 +174,7 @@ export default function GlobalSider() {
               <span style={{ fontWeight: 700, color: 'var(--zb-accent)', margin: '0 1px' }}>·</span>
               <span style={{ fontWeight: 700, color: 'var(--zb-text-1)' }}>AIOPS</span>
             </span>
-            <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--zb-text-2)', letterSpacing: '0.06em', lineHeight: 1.4 }}>
+            <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--zb-text-2)', letterSpacing: '0.06em', lineHeight: 1.4 }}>
               斑马智能运维平台
             </span>
           </div>
@@ -205,7 +205,7 @@ export default function GlobalSider() {
       {!collapsed && (
         <div style={{
           padding: '8px 16px', borderTop: '1px solid var(--zb-border)',
-          fontFamily: 'var(--zb-font-mono)', fontSize: 10, color: 'var(--zb-text-3)',
+          fontFamily: 'var(--zb-font-mono)', fontSize: 12, color: 'var(--zb-text-3)',
           letterSpacing: '0.08em', display: 'flex', alignItems: 'center', gap: 6,
         }}>
           <span style={{ display: 'inline-block', width: 5, height: 5, borderRadius: '50%', background: 'var(--zb-text-3)', flexShrink: 0 }} />

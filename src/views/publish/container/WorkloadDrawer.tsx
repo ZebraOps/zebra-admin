@@ -57,7 +57,7 @@ function CopyCell({ value, label, width = 150 }: { value?: string; label: string
         <Button
           type="text"
           size="small"
-          icon={<CopyOutlined style={{ fontSize: 11 }} />}
+          icon={<CopyOutlined style={{ fontSize: 12 }} />}
           style={{ padding: 0, height: 18, minWidth: 18, flex: '0 0 auto' }}
           onClick={copy}
         />
@@ -879,7 +879,7 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose, onOpe
               </Button>
             </Tooltip>
             {refreshedAt && (
-              <span style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>{refreshedAt}</span>
+              <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>{refreshedAt}</span>
             )}
           </Space>
         }
@@ -1123,7 +1123,7 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose, onOpe
               校验结果：{scaleResult.message}
             </div>
           )}
-          <div style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>
+          <div style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>
             调整后新 Pod 要等镜像拉取 + 就绪探针通过才算生效；缩容按 K8s 优雅退出流程处理。
           </div>
         </Space>

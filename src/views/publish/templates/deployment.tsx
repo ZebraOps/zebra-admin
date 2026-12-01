@@ -219,7 +219,7 @@ export default function PublishTemplatesDeployment() {
         return (
           <Space size={4}>
             <Button size="small" type="link" onClick={() => setViewingHistory(row)}>查看</Button>
-            <span style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>{has.join('/') || '空'}</span>
+            <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>{has.join('/') || '空'}</span>
           </Space>
         );
       },

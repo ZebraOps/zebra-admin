@@ -941,7 +941,7 @@ ${c?.summary || ''}
                           <RobotOutlined style={{ fontSize: 13, color: "var(--zb-accent)" }} />
                           <span className="truncate" style={{ maxWidth: 130 }}>{modelLabel}</span>
                           <span className="zb-xm-modelchip__tag">{EFFORT_LABEL[effort]}</span>
-                          <DownOutlined style={{ fontSize: 10 }} />
+                          <DownOutlined style={{ fontSize: 12 }} />
                         </button>
                       </Dropdown>
                       <Tooltip title="最近 10 条对话（默认收起）">

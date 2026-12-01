@@ -237,7 +237,7 @@ export function SecretEditor({
           })}
           {!keys.length && <Typography.Text type="secondary">没有键</Typography.Text>}
         </Space>
-        <div style={{ fontSize: 11, color: 'var(--zb-text-3)', marginTop: 4 }}>
+        <div style={{ fontSize: 12, color: 'var(--zb-text-3)', marginTop: 4 }}>
           点键名标记删除（再点一次取消）；不点就保持原值。
         </div>
       </div>

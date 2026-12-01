@@ -95,7 +95,7 @@ export default function CronJobDrawer({
       title={`定时任务 · ${cluster?.name || ''}`}
       extra={
         <Space size={6}>
-          {refreshedAt && <span style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>{refreshedAt}</span>}
+          {refreshedAt && <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>{refreshedAt}</span>}
           <Button size="small" icon={<ReloadOutlined />} loading={loading} onClick={load}>刷新</Button>
         </Space>
       }

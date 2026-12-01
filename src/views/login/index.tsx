@@ -118,7 +118,7 @@ export default function LoginPage() {
             斑马智能运维平台
           </p>
           <p className="zb-animate-in zb-delay-3" style={{
-            margin: '8px 0 0', fontSize: 11,
+            margin: '8px 0 0', fontSize: 12,
             fontFamily: 'var(--zb-font-mono)',
             color: 'var(--zo-text-3)',
             letterSpacing: '0.12em',
@@ -191,7 +191,7 @@ export default function LoginPage() {
             <Checkbox
               checked={remember}
               onChange={e => setRemember(e.target.checked)}
-              style={{ fontFamily: 'var(--zb-font-mono)', fontSize: 11, color: isDark ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.4)' }}
+              style={{ fontFamily: 'var(--zb-font-mono)', fontSize: 12, color: isDark ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.4)' }}
             >
               {t('page.login.rememberMe', { defaultValue: '记住我' })}
             </Checkbox>

@@ -1,4 +1,5 @@
 import { installGlobalButtonFx } from '@/components/ui/particle-button';
+import { installDomPatch } from '@/utils/domPatch';
 import { useEffect } from 'react';
 import { ConfigProvider, theme as antdTheme, App as AntApp } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
@@ -31,6 +32,10 @@ function App() {
   // 返回的清理函数在 HMR 时会把旧监听摘掉，否则开发热更新会叠加出多次粒子。
   useEffect(() => installGlobalButtonFx(), []);
 
+  // 给 antd/ProTable 内部的纯图标按钮补 aria-label、给被裁掉的单元格补 title。
+  // 这两件事没法通过 props 做（DOM 不是我们渲染的），所以放在渲染后统一补。
+  useEffect(() => installDomPatch(), []);
+
   const locale = localeMap[i18n.language as keyof typeof localeMap] ?? zhCN;
 
   return (
@@ -58,14 +63,14 @@ function App() {
           colorPrimary: primaryColor,
           colorLink: primaryColor,
           // 表面：浅色=白（内容空间），深色=黑底 + 深灰卡片
-          colorBgBase: darkMode ? '#080808' : '#F5F5F5',
-          colorBgContainer: darkMode ? '#131313' : '#FFFFFF',
-          colorBgElevated: darkMode ? '#1B1B1B' : '#FFFFFF',
-          colorBorder: darkMode ? '#2E2E2E' : '#E5E5E5',
-          colorBorderSecondary: darkMode ? '#242424' : '#EFEFEF',
+          colorBgBase: darkMode ? '#060606' : '#F5F5F5',
+          colorBgContainer: darkMode ? '#191919' : '#FFFFFF',
+          colorBgElevated: darkMode ? '#232323' : '#FFFFFF',
+          colorBorder: darkMode ? '#3E3E3E' : '#E5E5E5',
+          colorBorderSecondary: darkMode ? '#333333' : '#EFEFEF',
           colorText: darkMode ? '#FFFFFF' : '#0A0A0A',
           colorTextSecondary: darkMode ? '#D4D4D4' : '#202020',
-          colorTextTertiary: darkMode ? '#999999' : '#777777',
+          colorTextTertiary: darkMode ? '#A3A3A3' : '#6E6E6E',
           colorTextQuaternary: darkMode ? '#8E8E8E' : '#9A9A9A', // 占位符：深色下 #777 只有 3.6:1
           colorInfo: darkMode ? '#98A2B3' : '#475467',
           colorSuccess: darkMode ? '#47CD89' : '#067647',
@@ -105,16 +110,16 @@ function App() {
         },
         components: {
           Layout: {
-            siderBg: darkMode ? '#080808' : '#FFFFFF',
-            headerBg: darkMode ? 'rgba(8,8,8,0.88)' : 'rgba(255,255,255,0.88)',
-            bodyBg: darkMode ? '#080808' : '#FFFFFF',
+            siderBg: darkMode ? '#060606' : '#FFFFFF',
+            headerBg: darkMode ? 'rgba(6,6,6,0.88)' : 'rgba(255,255,255,0.88)',
+            bodyBg: darkMode ? '#060606' : '#FFFFFF',
           },
           Menu: {
-            darkItemBg: '#080808',
-            darkSubMenuItemBg: '#131313',
+            darkItemBg: '#060606',
+            darkSubMenuItemBg: '#191919',
           },
           Table: {
-            headerBg: darkMode ? '#1B1B1B' : '#F7F7F7',
+            headerBg: darkMode ? '#232323' : '#F7F7F7',
             headerSplitColor: 'transparent',
             cellPaddingBlock: 10,
             cellPaddingInline: 12,

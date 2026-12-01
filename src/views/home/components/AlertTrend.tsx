@@ -75,14 +75,14 @@ export default function AlertTrend() {
           <CartesianGrid strokeDasharray="3 3" stroke="var(--zb-border)" vertical={false} />
           <XAxis
             dataKey="label"
-            tick={{ fill: 'var(--zb-text-3)', fontSize: 10, fontFamily: 'JetBrains Mono' }}
+            tick={{ fill: 'var(--zb-text-3)', fontSize: 12, fontFamily: 'JetBrains Mono' }}
             axisLine={false}
             tickLine={false}
             interval={Math.max(0, Math.floor(points.length / 6) - 1)}
           />
           <YAxis
             allowDecimals={false}
-            tick={{ fill: 'var(--zb-text-3)', fontSize: 10, fontFamily: 'JetBrains Mono' }}
+            tick={{ fill: 'var(--zb-text-3)', fontSize: 12, fontFamily: 'JetBrains Mono' }}
             axisLine={false}
             tickLine={false}
           />

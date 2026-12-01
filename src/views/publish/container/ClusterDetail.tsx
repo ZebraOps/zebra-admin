@@ -30,7 +30,7 @@ function Gauge({ title, percent, usedText, totalText, unavailable }: {
       <div style={{ textAlign: 'center', width: 156 }}>
         <Progress type="dashboard" percent={0} size={116} strokeColor="#d9d9d9" format={() => '—'} />
         <div style={{ fontSize: 12, color: 'var(--zb-text-2)', marginTop: 2 }}>{title}</div>
-        <div style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>未采集</div>
+        <div style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>未采集</div>
       </div>
     );
   }
@@ -50,7 +50,7 @@ function Gauge({ title, percent, usedText, totalText, unavailable }: {
         )}
       />
       <div style={{ fontSize: 12, color: 'var(--zb-text-2)', marginTop: 2 }}>{title}</div>
-      <div style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>{usedText} / {totalText}</div>
+      <div style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>{usedText} / {totalText}</div>
     </div>
   );
 }
@@ -197,7 +197,7 @@ export default function ClusterDetail() {
             <div style={{ fontSize: 22, fontWeight: 600 }}>
               {nodes ? <>{nodes.ready}<span style={{ color: 'var(--zb-text-3)', fontSize: 14 }}> / {nodes.total}</span></> : '-'}
             </div>
-            <div style={{ fontSize: 11, color: nodes && nodes.ready < nodes.total ? 'var(--zb-danger)' : 'var(--zb-text-3)' }}>
+            <div style={{ fontSize: 12, color: nodes && nodes.ready < nodes.total ? 'var(--zb-danger)' : 'var(--zb-text-3)' }}>
               {nodes && nodes.unschedulable > 0 ? `${nodes.unschedulable} 个已封锁` : '全部可调度'}
             </div>
           </Card>
@@ -208,7 +208,7 @@ export default function ClusterDetail() {
             <div style={{ fontSize: 22, fontWeight: 600 }}>
               {pods ? <>{pods.running}<span style={{ color: 'var(--zb-text-3)', fontSize: 14 }}> / {pods.total}</span></> : '-'}
             </div>
-            <div style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>
+            <div style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>
               {pods ? `Pending ${pods.pending} · Failed ${pods.failed}` : '-'}
             </div>
           </Card>
@@ -219,7 +219,7 @@ export default function ClusterDetail() {
             <div style={{ fontSize: 22, fontWeight: 600 }}>
               {wl ? <>{wl.healthy}<span style={{ color: 'var(--zb-text-3)', fontSize: 14 }}> / {wl.total}</span></> : '-'}
             </div>
-            <div style={{ fontSize: 11, color: wl && (wl.degraded + wl.down) > 0 ? 'var(--zb-danger)' : 'var(--zb-text-3)' }}>
+            <div style={{ fontSize: 12, color: wl && (wl.degraded + wl.down) > 0 ? 'var(--zb-danger)' : 'var(--zb-text-3)' }}>
               {wl ? `降级 ${wl.degraded} · 不可用 ${wl.down}` : '-'}
             </div>
           </Card>
@@ -230,7 +230,7 @@ export default function ClusterDetail() {
             <div style={{ fontSize: 22, fontWeight: 600 }}>
               {ov ? <>{ov.namespaces}<span style={{ color: 'var(--zb-text-3)', fontSize: 14 }}> / {ov.hpas} / {ov.cronjobs}</span></> : '-'}
             </div>
-            <div style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>{ov ? `PVC ${ov.pvcs} 个` : '-'}</div>
+            <div style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>{ov ? `PVC ${ov.pvcs} 个` : '-'}</div>
           </Card>
         </Col>
       </Row>
@@ -240,7 +240,7 @@ export default function ClusterDetail() {
         <Col xs={24} xl={14}>
           <Card
             size="small" title="资源水位"
-            extra={<span style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>已分配 = requests 之和，决定能否调度</span>}
+            extra={<span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>已分配 = requests 之和，决定能否调度</span>}
             /* 和右侧「最近告警事件」等高：两张卡都锁 300，内容各自滚动 */
             style={{ height: 300 }}
             styles={{ body: { padding: '10px 8px', height: 244, overflow: 'auto' } }}
@@ -271,7 +271,7 @@ export default function ClusterDetail() {
                     unavailable={loadUnavailable}
                   />
                 </Space>
-                <div style={{ fontSize: 11, color: 'var(--zb-text-3)', marginTop: 10, paddingLeft: 8 }}>
+                <div style={{ fontSize: 12, color: 'var(--zb-text-3)', marginTop: 10, paddingLeft: 8 }}>
                   已分配远大于实际使用 → requests 给大了（节点被虚占）；实际接近甚至超过已分配 → 容易 OOMKilled。
                   {ov?.load.available ? ` 实际用量实测于 ${ov.load.measured_at}。` : ''}
                 </div>
@@ -285,7 +285,7 @@ export default function ClusterDetail() {
           <Card
             size="small"
             title={<Space size={6}><WarningOutlined /><span>最近告警事件</span></Space>}
-            extra={<span style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>K8s 事件默认留 1 小时</span>}
+            extra={<span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>K8s 事件默认留 1 小时</span>}
             style={{ height: 300 }}
             styles={{ body: { padding: 0, height: 244, overflow: 'hidden' } }}
           >

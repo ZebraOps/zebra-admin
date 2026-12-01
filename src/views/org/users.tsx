@@ -69,7 +69,7 @@ export default function OrgUsers() {
           />
           <div>
             <div style={{ fontWeight: 600, fontSize: 13 }}>{row.username}</div>
-            <div style={{ fontSize: 11, opacity: 0.6 }}>{row.nickname || '—'}</div>
+            <div style={{ fontSize: 12, opacity: 0.6 }}>{row.nickname || '—'}</div>
           </div>
         </Space>
       )

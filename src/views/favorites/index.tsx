@@ -242,7 +242,7 @@ export default function Favorites() {
                   <Space size={6}>
                     <Icon icon={leaf.icon || 'mdi:chevron-right'} width={13} height={13} />
                     <span>{t(leaf.label)}</span>
-                    <Typography.Text type="secondary" style={{ fontSize: 11 }}>{leaf.path}</Typography.Text>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>{leaf.path}</Typography.Text>
                   </Space>
                 </Checkbox>
               ))}

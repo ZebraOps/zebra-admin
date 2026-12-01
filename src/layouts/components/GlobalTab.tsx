@@ -203,7 +203,7 @@ export default function GlobalTab() {
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       width: 13, height: 13, borderRadius: 2,
-                      fontSize: 10, flexShrink: 0,
+                      fontSize: 12, flexShrink: 0,
                       color: isActive ? 'var(--zb-accent)' : 'var(--zb-text-3)',
                       transition: 'background var(--zb-t)',
                     }}

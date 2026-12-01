@@ -196,10 +196,13 @@ export const pageMeta: Record<string, PageMeta> = {
     title: '请求日志',
     description: '网关访问日志；包含权限拒绝，可定位「接口通但被拦」。'
   },
+  // 这一页实际是「平台设置」（PlatformSettings：平台参数 / 服务生效状态 / 模型与向量），
+  // 原来这里写的是旧的「治理配置 / 日志保留…」，与实际内容对不上（页面菜单、面包屑、
+  // 首张卡片都叫平台设置）。菜单只挂 /settings 一条路径，那条元信息已无人使用，删掉。
   '/governance/settings': {
-    eyebrow: 'GOVERNANCE',
-    title: '治理配置',
-    description: '日志保留、告警阈值与审计策略。'
+    eyebrow: 'SETTINGS',
+    title: '平台设置',
+    description: '平台级参数与服务地址；改动会影响全站行为。'
   },
   '/governance/audit-replay': {
     eyebrow: 'AUDIT REPLAY',
@@ -265,11 +268,6 @@ export const pageMeta: Record<string, PageMeta> = {
   },
 
   // —— 系统 ——
-  '/settings': {
-    eyebrow: 'SETTINGS',
-    title: '平台设置',
-    description: '平台级参数与服务地址；改动会影响全站行为。'
-  }
 };
 
 export function metaFor(pathname: string): PageMeta | null {

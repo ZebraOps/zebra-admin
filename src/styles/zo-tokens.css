@@ -14,7 +14,9 @@
   --zo-border-strong: #cfcfcf;
   --zo-text-1: #111111;
   --zo-text-2: #555555;
-  --zo-text-3: #888888;
+  /* 审计实测：#777/#888 在 #F5F5F5 底上只有 4.11:1，AA 不达标。
+     #6E6E6E 在白底 5.0:1、浅灰底 4.6:1，两头都过线。 */
+  --zo-text-3: #6E6E6E;
   --zo-inverse: #111111;
   --zo-focus: #666666;
 
@@ -54,12 +56,16 @@
 
 .dark {
   /* 深色下卡片边界几乎看不见：底/卡片/嵌套各拉开一档，再靠 1px 边框兜住 */
-  --zo-bg: #080808;
-  --zo-surface: #131313;
-  --zo-surface-2: #1b1b1b;
+  --zo-bg: #060606;
+  /* #131313 与画布 #080808 只差 1.08:1，深色下分不清哪里是卡片。
+     抬到 #191919 后约 1.15:1，仍然很暗，但边界能看见了。 */
+  --zo-surface: #191919;
+  --zo-surface-2: #232323;
   --zo-surface-3: #242424;
-  --zo-border: #2e2e2e;
-  --zo-border-strong: #3a3a3a;
+  /* 边框 #2E2E2E 对卡片只有 1.37:1，表格分割线在深色下若隐若现；
+     抬到 #3E3E3E 后约 1.64:1。 */
+  --zo-border: #3E3E3E;
+  --zo-border-strong: #505050;
   --zo-text-1: #f5f5f5;
   --zo-text-2: #b5b5b5;
   /* 规范给的是 #777777；在 #111111 卡片上只有 4.5:1，实测截图偏弱（小字尤其），
@@ -125,7 +131,7 @@
   line-height: 1.45;
 }
 .zo-text-micro {
-  font-size: 11px;
+  font-size: var(--zb-fs-micro, 12px);
   font-weight: 500;
   line-height: 1.35;
   letter-spacing: 0.02em;
@@ -152,7 +158,7 @@
   margin-bottom: var(--zo-space-4);
 }
 .zo-page-head__eyebrow {
-  font-size: 11px;
+  font-size: var(--zb-fs-micro, 12px);
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -160,6 +166,8 @@
   margin-bottom: var(--zo-space-1);
 }
 .zo-page-head__title {
+  /* 这里是 h1。UA 默认给 h1 加 margin，不清掉会让整页头往下掉 */
+  margin: 0;
   font-size: 24px;
   font-weight: 600;
   line-height: 1.25;

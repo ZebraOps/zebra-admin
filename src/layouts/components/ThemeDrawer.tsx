@@ -100,7 +100,7 @@ export default function ThemeDrawer() {
                   outlineOffset: 2,
                 }}
               >
-                {isDefault && <CheckOutlined style={{ fontSize: 11, color: darkMode ? '#0A0A0A' : '#FFFFFF' }} />}
+                {isDefault && <CheckOutlined style={{ fontSize: 12, color: darkMode ? '#0A0A0A' : '#FFFFFF' }} />}
               </button>
             </Tooltip>
 
@@ -126,7 +126,7 @@ export default function ThemeDrawer() {
                       outlineOffset: 2,
                     }}
                   >
-                    {active && <CheckOutlined style={{ fontSize: 11, color: onAccentFor(c.hex) }} />}
+                    {active && <CheckOutlined style={{ fontSize: 12, color: onAccentFor(c.hex) }} />}
                   </button>
                 </Tooltip>
               );
@@ -152,7 +152,7 @@ export default function ThemeDrawer() {
             </ColorPicker>
           </div>
 
-          <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 8 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 8 }}>
             {isDefault
               ? '默认跟随明暗：浅底墨、深底白。挑一个颜色即改为自定义。'
               : accentAdjusted
@@ -197,7 +197,7 @@ export default function ThemeDrawer() {
                   outlineOffset: 2,
                 }}
               >
-                {!iconAccent && <CheckOutlined style={{ fontSize: 11, color: 'var(--zb-text-1)' }} />}
+                {!iconAccent && <CheckOutlined style={{ fontSize: 12, color: 'var(--zb-text-1)' }} />}
               </button>
             </Tooltip>
 
@@ -223,7 +223,7 @@ export default function ThemeDrawer() {
                       outlineOffset: 2,
                     }}
                   >
-                    {active && <CheckOutlined style={{ fontSize: 11, color: onAccentFor(c.hex) }} />}
+                    {active && <CheckOutlined style={{ fontSize: 12, color: onAccentFor(c.hex) }} />}
                   </button>
                 </Tooltip>
               );
@@ -249,7 +249,7 @@ export default function ThemeDrawer() {
             </ColorPicker>
           </div>
 
-          <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 8 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 8 }}>
             {iconAccent
               ? '按钮图标已使用跳色，按钮底色保持不变；与底色对比不足时会自动微调明暗。'
               : '给按钮里的图标加一点颜色，按钮底色不变。默认关闭，保持黑白基调。'}
@@ -276,7 +276,7 @@ export default function ThemeDrawer() {
           </div>
           <div style={{ marginTop: 10, display: 'flex', gap: 8, alignItems: 'center' }}>
             <Button type="primary" onClick={() => undefined}>点我试试</Button>
-            <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               {buttonFx === 'none' ? '只有 antd 默认状态' : buttonFx === 'particles' ? '按钮中心炸一圈小点' : '从点击处扩散水波纹'}
             </Typography.Text>
           </div>

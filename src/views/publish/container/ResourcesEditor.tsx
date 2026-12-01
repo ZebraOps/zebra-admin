@@ -11,9 +11,9 @@ const Field = ({ label, hint, value, onChange, placeholder }: {
   label: string; hint?: string; value: string; placeholder: string; onChange: (v: string) => void;
 }) => (
   <div style={{ width: 170 }}>
-    <div style={{ fontSize: 11, color: 'var(--zb-text-2)', marginBottom: 3 }}>{label}</div>
+    <div style={{ fontSize: 12, color: 'var(--zb-text-2)', marginBottom: 3 }}>{label}</div>
     <Input size="small" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-    {hint && <div style={{ fontSize: 10, color: 'var(--zb-text-3)', marginTop: 2 }}>{hint}</div>}
+    {hint && <div style={{ fontSize: 12, color: 'var(--zb-text-3)', marginTop: 2 }}>{hint}</div>}
   </div>
 );
 

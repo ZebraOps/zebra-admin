@@ -127,7 +127,7 @@ export default function OncallCalendar({ rotation, onChanged }: Props) {
           gap: 4
         }}
       >
-        <span style={{ fontSize: 11, color: 'var(--zo-text-3)', display: 'flex', gap: 4, alignItems: 'center' }}>
+        <span style={{ fontSize: 12, color: 'var(--zo-text-3)', display: 'flex', gap: 4, alignItems: 'center' }}>
           {dayjs(d.date).format('MM-DD ddd')}
           {d.working_day === false ? <span style={{ color: 'var(--zb-text-3)' }}>休</span> : null}
           {d.day_kind === 'workday' ? <span style={{ color: 'var(--zb-accent)' }}>班</span> : null}
@@ -138,7 +138,7 @@ export default function OncallCalendar({ rotation, onChanged }: Props) {
               <Tag color={d.override ? 'orange' : 'default'} style={{ marginInlineEnd: 4 }}>
                 {d.member}
               </Tag>
-              {d.multi_shift ? <span style={{ color: 'var(--zo-text-3)', fontSize: 11 }}>多班</span> : null}
+              {d.multi_shift ? <span style={{ color: 'var(--zo-text-3)', fontSize: 12 }}>多班</span> : null}
             </span>
             {shown.map(s => {
               const os = dayjs(s.origin_start || s.start);
@@ -146,7 +146,7 @@ export default function OncallCalendar({ rotation, onChanged }: Props) {
               if (!starting.length) return null; // 延续段不重复报时
               const spansDays = oe.diff(os, 'hour') > 24;
               return (
-                <span key={s.origin_start || s.start} style={{ color: 'var(--zo-text-3)', fontSize: 11 }}>
+                <span key={s.origin_start || s.start} style={{ color: 'var(--zo-text-3)', fontSize: 12 }}>
                   {spansDays
                     ? `${os.format('MM-DD HH:mm')} → ${oe.format('MM-DD HH:mm')}`
                     : `${os.format('HH:mm')}-${oe.format('HH:mm')}`}

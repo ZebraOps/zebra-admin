@@ -33,12 +33,12 @@ function fmtBytes(v?: number) {
 function Kpi({ label, value, hint, danger }: { label: string; value: string; hint?: string; danger?: boolean }) {
   return (
     <Card size="small" style={{ height: 92 }}>
-      <div style={{ fontSize: 11, color: 'var(--zb-text-3)', marginBottom: 6 }}>{label}</div>
+      <div style={{ fontSize: 12, color: 'var(--zb-text-3)', marginBottom: 6 }}>{label}</div>
       <div style={{
         fontSize: 20, fontWeight: 600, fontFamily: 'var(--zb-font-mono)',
         color: danger ? 'var(--ant-color-error)' : 'var(--zb-text-1)',
       }}>{value}</div>
-      {hint ? <div style={{ fontSize: 11, color: 'var(--zb-text-3)', marginTop: 4 }}>{hint}</div> : null}
+      {hint ? <div style={{ fontSize: 12, color: 'var(--zb-text-3)', marginTop: 4 }}>{hint}</div> : null}
     </Card>
   );
 }

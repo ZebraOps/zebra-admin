@@ -298,7 +298,7 @@ export default function Notification() {
                         dataIndex: 'config',
                         width: 260,
                         render: (c: Record<string, unknown>) => (
-                          <span className="zo-text-code" style={{ fontSize: 11 }}>
+                          <span className="zo-text-code" style={{ fontSize: 12 }}>
                             {c?.url ? String(c.url) : c?.webhook ? '（自定义 webhook）' : '（用全局默认）'}
                           </span>
                         )
@@ -569,7 +569,7 @@ export default function Notification() {
                       {
                         title: '外部 ID',
                         dataIndex: 'external_id',
-                        render: (v: string) => <span className="zo-text-code" style={{ fontSize: 11 }}>{v}</span>
+                        render: (v: string) => <span className="zo-text-code" style={{ fontSize: 12 }}>{v}</span>
                       },
                       { title: '备注', dataIndex: 'note', ellipsis: true },
                       {
