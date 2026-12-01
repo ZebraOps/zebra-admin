@@ -161,7 +161,7 @@ export default function GlobalSider() {
             侧栏与登录页用 `zebra-avatar-flat.svg`（去掉白画布底的解析版，深色主题下不再贴白瓷砖）；
             favicon 仍用带白底的 `zebra-avatar.svg` —— 16px 下白底是辨识度的来源。 */}
         <img
-          src="/brand/zebra-avatar-flat.svg?v=2"
+          src="/brand/zebra-avatar-flat.svg?v=3"
           alt="ZEBRA·AIOPS"
           width={32}
           height={32}
