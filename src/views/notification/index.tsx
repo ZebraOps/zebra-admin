@@ -40,7 +40,9 @@ const periodText = (r: api.RotationRow) => {
 export default function Notification() {
   const [channels, setChannels] = useState<api.ChannelRow[]>([]);
   const [routes, setRoutes] = useState<api.RouteRow[]>([]);
-  const [tab, setTab] = useState('route');
+  // 默认停在「路由」页签。这里原来写的是 'route'，而 Tabs 的 item key 是 'routes'，
+  // 对不上 → 首屏 activeKey 匹配不到任何页签，内容区是空的（看起来像"没默认选中"）。
+  const [tab, setTab] = useState('routes');
   const [calRot, setCalRot] = useState<string>('');
   const [rotations, setRotations] = useState<api.RotationRow[]>([]);
   const [overrides, setOverrides] = useState<api.OverrideRow[]>([]);

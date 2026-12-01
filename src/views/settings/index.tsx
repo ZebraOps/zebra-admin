@@ -215,7 +215,8 @@ export default function PlatformSettings() {
         <Card
           size="small"
           title="服务生效状态（RAG）"
-          style={{ marginBottom: 16 }}
+          /* 上面那张 Card 没有下边距，两张会贴在一起；这里补 16px 上间距，与页面其它卡片节奏一致 */
+          style={{ marginTop: 16, marginBottom: 16 }}
           extra={<Button size="small" icon={<ReloadOutlined />} onClick={() => void loadHealth()}>刷新</Button>}
         >
           {healthErr ? (
