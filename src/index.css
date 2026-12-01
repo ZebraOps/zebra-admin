@@ -2504,21 +2504,26 @@ body.zb-resizing iframe { pointer-events: none; }
    选中菜单的图标用安全橙（含它所属的父级分组）
    ═══════════════════════════════════════════════════════════════
    注意只染色图标，文字仍是强调色 —— 图标是「位置提示」，文字是「可读内容」。
-   #F97316 在浅底上对比 2.57，作为图标（非文本）略低于 3:1，按需求保留原值；
-   深色底 7.10，无需调整。
+   品牌安全橙是 #F97316，但它在浅底（#FFFFFF）上只有 2.57，低于非文本 3:1；
+   所以浅色模式用同一色相加深一档 #E06814（3.13），深色模式（7.10）用原值。
+   这不是「没统一」：色相不变，只是按底色调整明度，和主题色的对比保护是同一套逻辑。
 */
+:root { --zb-icon-selected: #E06814; }
+.dark { --zb-icon-selected: #F97316; }
+
 .zb-nav .ant-menu-item-selected > .ant-menu-item-icon,
 .zb-nav .ant-menu-item-selected .ant-menu-item-icon,
 .zb-nav .ant-menu-submenu-selected > .ant-menu-submenu-title .ant-menu-item-icon,
 .ant-menu-submenu-popup .ant-menu-item-selected > .ant-menu-item-icon,
 .ant-menu-submenu-popup .ant-menu-item-selected .ant-menu-item-icon {
-  color: #F97316 !important;
+  color: var(--zb-icon-selected) !important;
 }
 
 /* ═══════════════════════════════════════════════════════════════
    收起态弹层菜单的滑块（navSlider.ts 会往每个 popup 的 .ant-menu 里插一个）
    ═══════════════════════════════════════════════════════════════ */
-.ant-menu-submenu-popup .ant-menu { position: relative; }
+/* 指示器挂在 popup 这个 div 上（见 navSlider.ts），<ul> 只负责排行 */
+.ant-menu-submenu-popup { position: absolute; }
 .ant-menu-submenu-popup .ant-menu-item,
 .ant-menu-submenu-popup .ant-menu-submenu-title { position: relative; z-index: 1; }
 /* 弹层里也只保留滑块这一块底色 */

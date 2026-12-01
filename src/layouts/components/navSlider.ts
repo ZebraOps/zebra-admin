@@ -173,9 +173,12 @@ export function watchPopupSliders(): () => void {
   const attached = new WeakMap<HTMLElement, NavSlider>();
 
   const scan = () => {
-    document.querySelectorAll<HTMLElement>('.ant-menu-submenu-popup .ant-menu').forEach((menu) => {
-      if (attached.has(menu)) return;
-      attached.set(menu, createNavSlider(menu));
+    // 挂在 popup 外层 div 上，不是里面的 <ul>：<ul> 里塞 <span> 虽然能渲染，
+    // 但不是合法结构，读屏/校验工具会报。popup 这个 div 的坐标系与菜单内容一致
+    // （padding 带来的整体偏移对所有行相同，不影响对齐）。
+    document.querySelectorAll<HTMLElement>('.ant-menu-submenu-popup').forEach((popup) => {
+      if (attached.has(popup)) return;
+      attached.set(popup, createNavSlider(popup));
     });
   };
 
@@ -185,9 +188,9 @@ export function watchPopupSliders(): () => void {
 
   return () => {
     observer.disconnect();
-    document.querySelectorAll<HTMLElement>('.ant-menu-submenu-popup .ant-menu').forEach((menu) => {
-      attached.get(menu)?.destroy();
-      attached.delete(menu);
+    document.querySelectorAll<HTMLElement>('.ant-menu-submenu-popup').forEach((popup) => {
+      attached.get(popup)?.destroy();
+      attached.delete(popup);
     });
   };
 }
