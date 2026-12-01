@@ -2406,14 +2406,17 @@ body.zb-resizing iframe { pointer-events: none; }
   display: inline-flex;
   transform-origin: 50% 50%;
   transition:
-    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
     color 0.18s ease !important;
 }
 
 .zb-nav .ant-menu-item:hover .ant-menu-item-icon,
 .zb-nav .ant-menu-submenu-title:hover > .ant-menu-item-icon {
-  /* 轻微旋转 6° + 放大 8%：肉眼能看出「被点到」，但不至于抢文字 */
-  transform: rotate(-6deg) scale(1.08);
+  /* 只放大，不旋转。
+     之前是 rotate(-6deg) scale(1.08)：14px 的图标转 6°，出血框上下各涨 1.3px，
+     旋转的角尖在纵向扫过 2px 多 —— 配上「鼠标扫过整列菜单」的用法，观感就是
+     一串图标此起彼伏地上下跳。放大是各向同性的，中心不动，只有 0.4px 的对称扩边。 */
+  transform: scale(1.06);
 }
 
 /* 文字颜色渐变的载体：item 与分组标题都要，否则只有子项会变色。
