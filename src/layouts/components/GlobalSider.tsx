@@ -158,9 +158,10 @@ export default function GlobalSider() {
       >
         {/* 戴橙色安全帽的斑马头像。2026-12-01 大明提供矢量 SVG 版（avatar.svg，VTracer 描边 1024），
             侧栏 / 登录页 / favicon 全部改用它：一份文件，任意尺寸都不糊，不用再按 1x/2x 出多张 PNG。
-            SVG 自带白底方块，靠 borderRadius 收圆角，不做反白版本。 */}
+            侧栏与登录页用 `zebra-avatar-flat.svg`（去掉白画布底的解析版，深色主题下不再贴白瓷砖）；
+            favicon 仍用带白底的 `zebra-avatar.svg` —— 16px 下白底是辨识度的来源。 */}
         <img
-          src="/brand/zebra-avatar.svg"
+          src="/brand/zebra-avatar-flat.svg"
           alt="ZEBRA·AIOPS"
           width={32}
           height={32}
