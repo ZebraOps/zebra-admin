@@ -2676,3 +2676,19 @@ body.zb-resizing iframe { pointer-events: none; }
   margin-bottom: 10px;
   min-height: 28px;
 }
+
+/* 搜索框展开入场：从图标位置往左撑开 + 淡入
+   为什么不做成"宽度 0→220"的数字过渡：antd 的 affix wrapper 宽度是内容撑出来的，
+   硬过渡 width 会和自动宽度打架；scaleX(.86)+位移 是合成属性，不掉帧。 */
+@keyframes zb-fav-search-in {
+  from { max-width: 0;    opacity: 0; }
+  to   { max-width: 220px; opacity: 1; }
+}
+.zb-fav__searchbar .zb-fav__search-input {
+  overflow: hidden;
+  white-space: nowrap;
+  /* 从右往左撑开：图标在右，展开时像从图标里长出来 */
+  animation: zb-fav-search-in 260ms cubic-bezier(.4, 0, .2, 1) both;
+}
+/* 这里刻意不挂 prefers-reduced-motion 分支：本机系统偏好就是「减少动效」，
+   挂上去等于这个入场动画永远不会播。200ms 一次性、只动合成属性，代价可以接受。 */

@@ -208,6 +208,7 @@ export default function Favorites() {
           {searchOpen ? (
             <Input
               autoFocus
+              className="zb-fav__search-input"
               size="small"
               allowClear
               placeholder="名称或路径，回车搜索"
