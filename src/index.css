@@ -1,4 +1,5 @@
 @import './styles/zo-tokens.css';
+@import './styles/motion.css';
 
 @import "tailwindcss";
 
@@ -70,7 +71,13 @@
   --zb-header-bg: rgba(255, 255, 255, 0.88);
   --zb-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
   --zb-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-  --zb-t: 100ms cubic-bezier(0.25, 0.1, 0.25, 1);
+  /* 全局过渡节奏。原来 100ms 的 linear 感让界面像开关而不是过渡；
+     180ms + 减速曲线是「高级感」最便宜的一半。 */
+  --zb-t: 180ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  --zb-tfast: 120ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  --zb-shadow-1: 0 1px 2px rgba(10, 10, 10, 0.04);
+  --zb-shadow-2: 0 6px 16px -4px rgba(10, 10, 10, 0.10), 0 2px 6px -2px rgba(10, 10, 10, 0.06);
+  --zb-shadow-3: 0 14px 32px -8px rgba(10, 10, 10, 0.16), 0 4px 10px -4px rgba(10, 10, 10, 0.08);
   --zb-font-sans: 'Outfit', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
   --zb-font-mono: 'JetBrains Mono', 'Fira Code', 'IBM Plex Mono', monospace;
   --zb-stripe: repeating-linear-gradient(
@@ -238,9 +245,14 @@ body::before {
   box-shadow: none !important;
   border: 1px solid var(--zb-border) !important;
   background: var(--zb-surface) !important;
-  transition: border-color var(--zb-t) !important;
+  border-radius: 12px !important;
+  transition: border-color var(--zb-t), box-shadow var(--zb-t) !important;
 }
-.ant-card:hover { border-color: color-mix(in srgb, var(--zb-accent) 20%, transparent) !important; }
+/* 悬停只加一层很浅的投影，不位移：数据卡片位移会让整页在鼠标扫过时"呼吸"，反而廉价 */
+.ant-card:hover {
+  border-color: color-mix(in srgb, var(--zb-accent) 18%, var(--zb-border)) !important;
+  box-shadow: var(--zb-shadow-1) !important;
+}
 .ant-card-head { border-bottom: 1px solid var(--zb-border) !important; }
 .ant-card-head-title {
   font-weight: 600;
@@ -379,11 +391,17 @@ textarea.ant-input:disabled {
 
 /* Button */
 .ant-btn {
-  letter-spacing: 0.02em !important;
-  border-radius: var(--zb-r-sm) !important;
-  font-size: 12px !important;
+  letter-spacing: 0.01em !important;
+  border-radius: 8px !important;
+  font-size: 13px !important;
   font-weight: 500 !important;
-  transition: all var(--zb-t) !important;
+  /* 只过渡会变的属性：transition:all 会把 layout 属性一起拉进来，按下去会抖 */
+  transition:
+    background-color var(--zb-t),
+    border-color var(--zb-t),
+    color var(--zb-t),
+    box-shadow var(--zb-t),
+    transform var(--zb-tfast) !important;
 }
 .ant-btn-primary {
   background: var(--zb-accent) !important;
@@ -392,8 +410,19 @@ textarea.ant-input:disabled {
   color: var(--zb-on-accent, #fff) !important;
   font-weight: 500 !important;
 }
-.ant-btn-primary:hover:not(:disabled) { background: var(--zb-accent-dim) !important; border-color: var(--zb-accent-dim) !important; }
-.ant-btn-primary:active { transform: translateY(0.5px); }
+.ant-btn-primary {
+  /* 顶部一道 1px 内高光：深色实心按钮在纯平色时显"塑料"，加高光后像有厚度 */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--zb-shadow-1) !important;
+}
+.ant-btn-primary:hover:not(:disabled) {
+  background: var(--zb-accent-dim) !important;
+  border-color: var(--zb-accent-dim) !important;
+  transform: translateY(-1px) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), var(--zb-shadow-2) !important;
+}
+/* 按压：回落到 0 并微缩，给"按到了"的即时反馈 */
+.ant-btn-primary:active:not(:disabled),
+.ant-btn:active:not(:disabled) { transform: translateY(0) scale(0.985) !important; box-shadow: var(--zb-shadow-1) !important; }
 /* 禁用态必须看起来是禁用的：上面两条 !important 会把 antd 的灰色盖掉 */
 .ant-btn-primary:disabled,
 .ant-btn-primary.ant-btn-disabled,

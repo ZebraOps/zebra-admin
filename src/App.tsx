@@ -80,9 +80,22 @@ function App() {
           colorErrorBorder: darkMode ? 'rgba(249,112,102,0.28)' : '#F5D3CF',
           colorWarningBorder: darkMode ? 'rgba(253,176,34,0.28)' : '#F5DCC0',
           colorInfoBorder: darkMode ? 'rgba(152,162,179,0.28)' : '#E4E7EC',
-          borderRadius: 6,
-          borderRadiusLG: 10,
-          borderRadiusSM: 4,
+          // 圆角只留三档：小控件 6 / 常规 8 / 容器 12。
+          // 原来 4/6/10 + 各页硬编码，单页能数出十几种圆角（审计第 5 条）。
+          borderRadius: 8,
+          borderRadiusLG: 12,
+          borderRadiusSM: 6,
+          // 动效：统一曲线比统一时长更重要。antd 默认 ease-in-out 偏"机械"，
+          // 换成减速曲线（起步快、收尾慢），下拉、弹窗、Tab 一起变沉稳。
+          motionDurationFast: '0.12s',
+          motionDurationMid: '0.2s',
+          motionDurationSlow: '0.3s',
+          motionEaseInOut: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
+          motionEaseOut: 'cubic-bezier(0.16, 1, 0.3, 1)',
+          motionEaseInOutCirc: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
+          // 阴影：带一点暖黑而不是纯黑，纯黑投影在浅灰底上会发脏
+          boxShadow: '0 6px 16px -4px rgba(10, 10, 10, 0.10), 0 2px 6px -2px rgba(10, 10, 10, 0.06)',
+          boxShadowSecondary: '0 14px 32px -8px rgba(10, 10, 10, 0.16), 0 4px 10px -4px rgba(10, 10, 10, 0.08)',
           fontSize: 14,
           fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif",
           // 控件高度只有这一个来源。之前 CSS 里又把 input/select 钉成 38px，

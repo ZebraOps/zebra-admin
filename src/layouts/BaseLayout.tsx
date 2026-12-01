@@ -1,6 +1,6 @@
 import PageHead from '@/components/PageHead';
 import { metaFor } from '@/router/pageMeta';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { Layout, Drawer } from 'antd';
 import { Outlet, useLocation } from 'react-router';
 import { useAppStore } from '@/store/app';
@@ -23,8 +23,24 @@ export default function BaseLayout() {
   const mobileSiderOpen = useAppStore((s) => s.mobileSiderOpen);
   const setMobileSiderOpen = useAppStore((s) => s.setMobileSiderOpen);
   const { pathname } = useLocation();
+  // 路由切换时给内容区一个轻量入场（6px 上浮 + 淡入）。
+  // 用 WAAPI 而不是给容器加 key：加 key 会整棵子树重挂载，表单/滚动位置全丢。
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const meta = metaFor(pathname);
   const themeDrawerVisible = useAppStore((s) => s.themeDrawerVisible);
+
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!el || !reloadFlag) return;
+    // 只动 transform / opacity，且终点是"没有变换"，动画被打断也不会停在半路
+    el.animate(
+      [
+        { opacity: 0, transform: 'translateY(6px)' },
+        { opacity: 1, transform: 'none' }
+      ],
+      { duration: 220, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)' }
+    );
+  }, [pathname, reloadFlag]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(max-width: 767px)');
@@ -137,7 +153,7 @@ export default function BaseLayout() {
             style={{ padding: isMobile ? 12 : 18, background: 'transparent' }}
           >
             <div className="zb-shell__content-inner">
-              <div className="zb-shell__panel">
+              <div className="zb-shell__panel" ref={panelRef}>
                 <Suspense fallback={null}>
                   <GlobalBreadcrumb />
                 </Suspense>

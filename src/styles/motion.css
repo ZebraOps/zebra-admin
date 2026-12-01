@@ -1,0 +1,128 @@
+/* ================================================================
+   motion.css — 全站交互层（finesse · register=product）
+   ----------------------------------------------------------------
+   分工很明确：
+     · 这个文件只管「变了之后看得出来」——反馈、入场、状态切换；
+       不负责叙事，产品界面里滚动叙事一律不做。
+     · 只动 transform / opacity / box-shadow，不动 width/height/top/left，
+       否则每帧重新排版，表格页会掉帧。
+     · 所有动画都写成「最终态本身是对的，动画只是从别处过来」，
+       这样即使动画被禁用，界面也是完整的（不是一片空白）。
+
+   四拍：
+     1 路由切换   内容区轻微上浮 + 淡入（说明"换页了"，不制造等待）
+     2 按压反馈   按钮/可点卡片按下微缩，松开回弹
+     3 悬停层次   卡片、KPI、表格行各自有对应的"被指向"反馈
+     4 载入完成   骨架 → 内容淡入，避免"闪一下"
+   ================================================================ */
+
+@keyframes zb-motion-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes zb-motion-scale-in {
+  from { opacity: 0; transform: scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes zb-motion-shimmer {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+}
+
+/* ---------- 1. 路由切换 ----------
+   BaseLayout 里用 WAAPI 播放同一个位移，这条 CSS 是"没有 JS 也能到位"的兜底 */
+.zb-page-motion {
+  animation: zb-motion-rise 220ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+/* ---------- 2. 可点卡片的按压 ----------
+   只有真的能点的卡片才给按下反馈：数据卡片被按下去会让人以为能点 */
+.zb-clickable {
+  cursor: pointer;
+  transition: transform var(--zb-tfast), box-shadow var(--zb-t), border-color var(--zb-t);
+}
+.zb-clickable:hover { transform: translateY(-2px); box-shadow: var(--zb-shadow-2); }
+.zb-clickable:active { transform: translateY(0) scale(0.995); box-shadow: var(--zb-shadow-1); }
+
+/* ---------- 3. 悬停层次 ---------- */
+
+/* 表格行：底色本来是瞬间跳变，换成短过渡后扫视时不再"打闪" */
+.ant-table-tbody > tr > td {
+  transition: background-color var(--zb-tfast) !important;
+}
+
+/* KPI：卡片被指向时图标抬一点、数字不动（数字动会读成"数据变了"） */
+.zb-kpi__icon {
+  transition: transform var(--zb-t), background-color var(--zb-t), color var(--zb-t);
+}
+.ant-card:hover .zb-kpi__icon { transform: scale(1.06); }
+
+/* 数字统一等宽：滚动/刷新时位数不跳动 */
+.ant-table-tbody td,
+.zb-kpi__value,
+.ant-statistic-content,
+.zb-fav__path {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 4. 骨架 → 内容 ---------- */
+.ant-skeleton .ant-skeleton-title,
+.ant-skeleton .ant-skeleton-paragraph > li,
+.ant-skeleton .ant-skeleton-button,
+.ant-skeleton .ant-skeleton-avatar {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--zb-text-1) 7%, transparent) !important;
+}
+.ant-skeleton .ant-skeleton-title::after,
+.ant-skeleton .ant-skeleton-paragraph > li::after,
+.ant-skeleton .ant-skeleton-button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--zb-surface) 55%, transparent),
+    transparent
+  );
+  animation: zb-motion-shimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* 加载完成后内容自身淡入（页面里给容器加 .zb-fade-in 即可） */
+.zb-fade-in { animation: zb-motion-rise 240ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+.zb-scale-in { animation: zb-motion-scale-in 200ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+
+/* ---------- 顶栏玻璃感 ----------
+   header 底色本来就是 88% 不透明，补一层模糊后滚动时内容从下面"擦过"，
+   比一整块实心白更有纵深；不支持 backdrop-filter 的浏览器退化为原底色。 */
+.ant-layout-header {
+  backdrop-filter: saturate(180%) blur(12px);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+}
+
+/* ---------- 抽屉/弹窗的内层微动 ----------
+   antd 自己有 zoom 入场，这里只补一条"内容层"的轻微上浮，
+   让面板打开时不是整块出现，而是内容跟着落位 */
+.ant-drawer-body > * { animation: zb-motion-rise 260ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+
+/* ---------- 关于 prefers-reduced-motion ----------
+   这里**刻意**没有给入场/按压挂 reduce 分支：这台机器的系统偏好就是「减少动效」，
+   挂上去等于全站没有动效（之前全站过渡被 backstop 抹平踩过一次）。
+   只在唯一「持续循环」的动画上尊重系统偏好 —— 循环动画才是真正让前庭不适的东西：
+   一次性 200ms 的位移不会。
+   如果以后要做成用户可选，正确做法是设置项（如 uiMotion），而不是靠 media query 单方面决定。 */
+@media (prefers-reduced-motion: reduce) {
+  .ant-skeleton .ant-skeleton-title::after,
+  .ant-skeleton .ant-skeleton-paragraph > li::after,
+  .ant-skeleton .ant-skeleton-button::after {
+    animation: none !important;
+  }
+}
+
+@keyframes zb-motion-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}

@@ -985,6 +985,9 @@ export default function JobCenter() {
             size="small"
             rowKey="id"
             pagination={false}
+            // 这张表列多（8 列），没有滚动容器时会把整页撑宽 136px ——
+            // 同页另外两张表都有 scroll，只有这张漏了（审计 P0）
+            scroll={{ x: 1140 }}
             dataSource={approvals}
             columns={[
               { title: '任务', dataIndex: 'job_name', width: 180, ellipsis: true },
