@@ -2666,3 +2666,13 @@ body.zb-resizing iframe { pointer-events: none; }
 }
 .zb-fav__ops { display: inline-flex; gap: 2px; opacity: 0; transition: opacity 0.16s ease; }
 .zb-fav__row:hover .zb-fav__ops { opacity: 1; }
+
+/* 添加收藏弹窗：工具条左计数、右搜索（默认只有一个图标） */
+.zb-fav__searchbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  min-height: 28px;
+}

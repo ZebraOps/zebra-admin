@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, Checkbox, Empty, Input, Modal, Space, Tooltip, Typography, message } from 'antd';
-import { HolderOutlined, PlusOutlined, StarFilled, StarOutlined, DeleteOutlined, ArrowRightOutlined } from '@ant-design/icons';
+import { HolderOutlined, PlusOutlined, StarFilled, StarOutlined, DeleteOutlined, ArrowRightOutlined, SearchOutlined } from '@ant-design/icons';
 import { Icon } from '@iconify/react';
 import { useRouteStore } from '@/store/route';
 import type { MenuNode } from '@/store/route';
@@ -39,6 +39,9 @@ export default function Favorites() {
   const [keys, setKeys] = useState<string[]>(() => loadFavorites(userId));
   const [addOpen, setAddOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
+  // 搜索：默认收起成图标，点开才出输入框；敲回车才真正过滤（qDraft 是草稿，q 是生效值）
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [qDraft, setQDraft] = useState('');
   const [q, setQ] = useState('');
   // 拖拽源/落点同时存 ref 和 state：ref 给事件处理用（不受 React 批处理影响，
   // 快速拖拽时 drop 读到的不会是上一次渲染的旧值），state 只负责画提示线。
@@ -65,6 +68,16 @@ export default function Favorites() {
     [leaves, keys, q, t],
   );
 
+  const resetSearch = () => {
+    setSearchOpen(false);
+    setQDraft('');
+    setQ('');
+  };
+
+  const submitSearch = () => {
+    setQ(qDraft.trim());
+  };
+
   const move = (from: number, to: number) => {
     if (from === to || from < 0 || to < 0 || to >= keys.length) return;
     const next = keys.slice();
@@ -87,7 +100,7 @@ export default function Favorites() {
           </Space>
         }
         extra={
-          <Button type="primary" size="small" icon={<PlusOutlined />} onClick={() => { setPicked([]); setQ(''); setAddOpen(true); }}>
+          <Button type="primary" size="small" icon={<PlusOutlined />} onClick={() => { setPicked([]); resetSearch(); setAddOpen(true); }}>
             添加收藏
           </Button>
         }
@@ -104,7 +117,7 @@ export default function Favorites() {
               </Space>
             }
           >
-            <Button icon={<StarOutlined />} onClick={() => { setPicked([]); setQ(''); setAddOpen(true); }}>
+            <Button icon={<StarOutlined />} onClick={() => { setPicked([]); resetSearch(); setAddOpen(true); }}>
               从菜单里挑几个
             </Button>
           </Empty>
@@ -180,13 +193,40 @@ export default function Favorites() {
         }}
         destroyOnClose
       >
-        <Input.Search
-          allowClear
-          placeholder="按名称或路径搜"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          style={{ marginBottom: 12 }}
-        />
+        <div
+          className="zb-fav__searchbar"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.stopPropagation();
+              resetSearch();
+            }
+          }}
+        >
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {q ? `搜索「${q}」：${available.length} 项` : `共 ${available.length} 项`}
+          </Typography.Text>
+          {searchOpen ? (
+            <Input
+              autoFocus
+              size="small"
+              allowClear
+              placeholder="名称或路径，回车搜索"
+              value={qDraft}
+              onChange={(e) => {
+                setQDraft(e.target.value);
+                // 点清除时立刻回到全量，不用再敲一次回车
+                if (e.target.value === '') setQ('');
+              }}
+              onPressEnter={submitSearch}
+              prefix={<SearchOutlined style={{ color: 'var(--zb-text-3)' }} />}
+              style={{ width: 220 }}
+            />
+          ) : (
+            <Tooltip title="搜索">
+              <Button size="small" type="text" icon={<SearchOutlined />} onClick={() => setSearchOpen(true)} />
+            </Tooltip>
+          )}
+        </div>
         <div style={{ maxHeight: '52vh', overflowY: 'auto' }}>
           {available.length === 0 ? (
             <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有可添加的菜单（都收藏过了）" />
