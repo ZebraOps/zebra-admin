@@ -261,8 +261,7 @@ export const pageMeta: Record<string, PageMeta> = {
 
   '/favorites': {
     eyebrow: 'FAVORITES',
-    title: '收藏夹',
-    description: '你最常点的几个入口；拖动手柄即可调整顺序。'
+    title: '收藏夹'
   },
 
   // —— 系统 ——
