@@ -79,6 +79,7 @@ const zhCN = {
     alerts: '告警中心',
     alert: '告警中心',
     home: '首页',
+    favorites: '收藏夹',
     agent: '智能运维',
     agent_console: '事件中心',
     agent_topology: '系统架构',

@@ -21,7 +21,7 @@ DSN = os.getenv("DSN", "postgresql://zebra:local-dev-only-2026@127.0.0.1:15432/z
 # 结构与前端 src/router/menus.ts 一致：7 组，告警与响应一条流水线按使用顺序排。
 SPEC: list[tuple[str, str, str, str, str | None, int]] = [
     ("overview", "总览", "/home", "mdi:monitor-dashboard", None, 1),
-
+    ("favorites", "收藏夹", "/favorites", "mdi:star-outline", "overview", 2),
     # 组节点的 path 只作占位：不能等于任何一个子节点的 path，否则 RBAC 拼树会成环。
     ("alert_ops", "告警处置", "/alerting", "mdi:bullhorn-outline", None, 2),
     ("alert", "告警中心", "/alerts", "mdi:bell-alert-outline", "alert_ops", 1),
@@ -94,7 +94,7 @@ SPEC: list[tuple[str, str, str, str, str | None, int]] = [
 #   角色 3（基础设施运维）：除权限/网关/平台设置外的全部
 #   角色 2（基础设施只读）：只看不配——总览、告警响应、智能运维、知识库、发布与基础设施的查看页
 READONLY_ALLOW = [
-    "/home", "/alerts", "/playbooks", "/jobs", "/mappings",
+    "/home", "/favorites", "/alerts", "/playbooks", "/jobs", "/mappings",
     "/agent", "/agent/console", "/agent/approvals", "/agent/topology",
     "/knowledge", "/knowledge/search", "/knowledge/documents", "/knowledge/collections",
     "/publish", "/publish/tasks", "/publish/projects", "/publish/config/env",

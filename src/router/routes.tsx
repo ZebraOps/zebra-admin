@@ -13,6 +13,7 @@ const JobCenter = lazy(() => import('@/views/job'));
 const Playbooks = lazy(() => import('@/views/playbooks'));
 const Mappings = lazy(() => import('@/views/mappings'));
 const NotificationCenter = lazy(() => import('@/views/notification'));
+const Favorites = lazy(() => import('@/views/favorites'));
 const Page403 = lazy(() => import('@/views/error/403'));
 const Page404 = lazy(() => import('@/views/error/404'));
 const Page500 = lazy(() => import('@/views/error/500'));
@@ -96,6 +97,8 @@ const routeConfig: RouteObject[] = [
       { path: '/playbooks', element: <RouteOutlet><Playbooks /></RouteOutlet> },
       { path: '/mappings', element: <RouteOutlet><Mappings /></RouteOutlet> },
       { path: '/notification', element: <RouteOutlet><NotificationCenter /></RouteOutlet> },
+      // 收藏夹（本地存储，按用户隔离）
+      { path: '/favorites', element: <RouteOutlet><Favorites /></RouteOutlet> },
       // Org
       { path: '/org/dept', element: <RouteOutlet><OrgDept /></RouteOutlet> },
       { path: '/org/job', element: <RouteOutlet><OrgJob /></RouteOutlet> },

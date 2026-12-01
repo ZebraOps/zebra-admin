@@ -25,7 +25,10 @@ export const staticMenus: MenuNode[] = [
     icon: 'mdi:monitor-dashboard',
     path: '/home',
     order: 1,
-    children: [{ key: 'home', label: 'route.home', icon: 'mdi:monitor-dashboard', path: '/home' }]
+    children: [
+      { key: 'home', label: 'route.home', icon: 'mdi:monitor-dashboard', path: '/home' },
+      { key: 'favorites', label: 'route.favorites', icon: 'mdi:star-outline', path: '/favorites', order: 2 }
+    ]
   },
 
   {

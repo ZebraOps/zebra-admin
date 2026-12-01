@@ -259,6 +259,12 @@ export const pageMeta: Record<string, PageMeta> = {
     description: '页面内按钮级权限标识。'
   },
 
+  '/favorites': {
+    eyebrow: 'FAVORITES',
+    title: '收藏夹',
+    description: '你最常点的几个入口；拖动手柄即可调整顺序。'
+  },
+
   // —— 系统 ——
   '/settings': {
     eyebrow: 'SETTINGS',

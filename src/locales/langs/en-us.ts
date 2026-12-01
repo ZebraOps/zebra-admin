@@ -79,6 +79,7 @@ const enUS = {
     alerts: 'Alert Center',
     alert: 'Alerts',
     home: 'Dashboard',
+    favorites: 'Favorites',
     agent: 'AIOps',
     agent_console: 'Event Center',
     agent_topology: 'Topology',

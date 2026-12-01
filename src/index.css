@@ -2628,3 +2628,41 @@ body.zb-resizing iframe { pointer-events: none; }
   outline: 2px solid var(--zb-text-1) !important;
   outline-offset: 2px !important;
 }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   收藏夹（views/favorites）
+   ═══════════════════════════════════════════════════════════════ */
+.zb-fav { display: flex; flex-direction: column; gap: 6px; }
+
+.zb-fav__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--zb-border);
+  border-radius: 8px;
+  background: var(--zb-surface);
+  cursor: grab;
+  /* 只过渡颜色，拖拽时不要动几何 */
+  transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+}
+.zb-fav__row:hover { background: var(--zb-surface2); border-color: color-mix(in srgb, var(--zb-accent) 35%, var(--zb-border)); }
+.zb-fav__row.is-dragging { opacity: 0.45; cursor: grabbing; }
+/* 落点提示：目标行上方画一条强调色线，而不是整行变色（整行变色看不出插在哪） */
+.zb-fav__row.is-over { box-shadow: inset 0 2px 0 var(--zb-accent); }
+
+.zb-fav__handle { color: var(--zb-text-3); display: inline-flex; align-items: center; cursor: grab; }
+.zb-fav__icon { color: var(--zb-text-2); display: inline-flex; align-items: center; }
+.zb-fav__label { font-weight: 500; }
+.zb-fav__path {
+  font-family: var(--zb-font-mono);
+  font-size: 11px;
+  color: var(--zb-text-3);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.zb-fav__ops { display: inline-flex; gap: 2px; opacity: 0; transition: opacity 0.16s ease; }
+.zb-fav__row:hover .zb-fav__ops { opacity: 1; }
