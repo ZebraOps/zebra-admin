@@ -93,14 +93,14 @@ export default function LoginPage() {
         }} />
         {/* Logo */}
         <div style={{ textAlign: 'center', marginBottom: 32, position: 'relative' }}>
-          {/* 版式保持原样，只把图标换成官网那份 Z 符号 */}
+          {/* 版式保持原样，只把图标换成小斑马头像 */}
           {/* 尺寸必须写在 style 里：全局 `img { height: auto }` 会把 height 属性吃掉，
               渲染成撑满卡片的 205px 大图（踩过）。48px 与下方 20px 标题比例协调。 */}
           <img
             className="zb-animate-scale zb-pulse-glow"
-            src={isDark ? '/brand/symbol-on-dark.png' : '/brand/symbol.png'}
+            src="/brand/zebra-mark-112.png"
             alt="ZEBRA·AIOPS"
-            style={{ height: 48, width: 'auto', display: 'inline-block', marginBottom: 14 }}
+            style={{ height: 48, width: 48, display: 'inline-block', marginBottom: 14, borderRadius: 11 }}
           />
           <h1 className="zb-animate-in zb-delay-1" style={{
             margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '0.1em',

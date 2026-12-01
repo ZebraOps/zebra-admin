@@ -153,14 +153,19 @@ export default function GlobalSider() {
           padding: collapsed ? '0' : '0 16px',
           justifyContent: collapsed ? 'center' : 'flex-start',
           borderBottom: '1px solid var(--zb-border)',
-          gap: 10, flexShrink: 0,
+          gap: 12, flexShrink: 0,
         }}
       >
         {/* 版式保持原样，只把图标换成官网那份 Z 符号（深色底用反白版） */}
+        {/* 小斑马头像（自建 IP V1 的 128px 瓦片）；明暗两种底色都直接用同一张，
+            瓦片自带薄荷底色，不需要反白版本 */}
         <img
-          src={darkMode ? '/brand/symbol-on-dark.png' : '/brand/symbol.png'}
+          src="/brand/zebra-mark-32.png"
+          srcSet="/brand/zebra-mark-32.png 1x, /brand/zebra-mark-64.png 2x"
           alt="ZEBRA·AIOPS"
-          style={{ height: 26, width: 'auto', flexShrink: 0, display: 'block' }}
+          width={32}
+          height={32}
+          style={{ height: 32, width: 32, flexShrink: 0, display: 'block', borderRadius: 8, marginTop: 1 }}
         />
         {!collapsed && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2, lineHeight: 1.2 }}>
