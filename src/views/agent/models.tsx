@@ -227,7 +227,7 @@ export default function ModelSettings() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="zb-page__eyebrow">Model Registry</div>
-          <h1 className="zb-page__title">模型配置</h1>
+          <h2 className="zb-page__title">模型配置</h2>
           <p className="zb-page__desc">
             小马用这里配置的模型；换模型只改配置，不改代码。key 加密入库，页面只显示掩码。
           </p>

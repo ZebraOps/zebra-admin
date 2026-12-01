@@ -311,7 +311,7 @@ export default function Capabilities() {
             {row.title_zh || v}
             {row.source === 'manual' ? <Tag color="cyan" style={{ marginLeft: 'var(--zb-sp-1)' }}>手工</Tag> : null}
           </div>
-          <div className="font-mono text-[11px] text-slate-400">{v}</div>
+          <div className="font-mono text-xs text-slate-400">{v}</div>
         </div>
       )
     },
@@ -372,7 +372,7 @@ export default function Capabilities() {
                 </div>
               }
             >
-              <span className="shrink-0 cursor-pointer text-[11px] zb-acc-text hover:underline">+{acts.length - 3}</span>
+              <span className="shrink-0 cursor-pointer text-xs zb-acc-text hover:underline">+{acts.length - 3}</span>
             </Popover>
           ) : null}
         </div>
@@ -382,7 +382,7 @@ export default function Capabilities() {
       title: '验证覆盖', dataIndex: 'actions', width: 210,
       render: (acts: Tool['actions']) => {
         const writes = acts.filter((a) => a.risk !== 'read');
-        if (!writes.length) return <span className="text-[11px] text-slate-400">只读工具</span>;
+        if (!writes.length) return <span className="text-xs text-slate-400">只读工具</span>;
         const count: Record<string, number> = {};
         writes.forEach((a) => { const k = a.verify || 'none'; count[k] = (count[k] || 0) + 1; });
         const order = (['strong', 'medium', 'weak', 'unverifiable', 'none'] as const).filter((k) => count[k]);
@@ -427,7 +427,7 @@ export default function Capabilities() {
     { title: '技能', dataIndex: 'name', width: 200, render: (v: string, row: Skill) => (
       <div>
         <div className="zb-text-table-strong text-slate-800">{v}</div>
-        <div className="text-[11px] text-slate-400">{row.version || '未标注版本'} · hash {row.hash}</div>
+        <div className="text-xs text-slate-400">{row.version || '未标注版本'} · hash {row.hash}</div>
       </div>
     ) },
     { title: '用途（中文）', dataIndex: 'desc', ellipsis: true,
@@ -447,7 +447,7 @@ export default function Capabilities() {
       <div className="flex items-start justify-between">
         <div>
           <div className="zb-page__eyebrow">Agent Capabilities</div>
-          <h1 className="zb-page__title">能力管理</h1>
+          <h2 className="zb-page__title">能力管理</h2>
           <p className="zb-page__desc">
             小马能用哪些工具 / 技能，由这里决定。停用立刻生效；RBAC 仍是最后一道闸。
           </p>
@@ -513,7 +513,7 @@ export default function Capabilities() {
                         render: (v: string) => (
                           <div>
                             <div className="zb-text-caption text-slate-800">{subjectLabel(v)}</div>
-                            <div className="font-mono text-[11px] text-slate-400">{v}</div>
+                            <div className="font-mono text-xs text-slate-400">{v}</div>
                           </div>
                         ) },
                       { title: '类型', dataIndex: 'kind', width: 90,
@@ -701,7 +701,7 @@ export default function Capabilities() {
                 />
               </Form.Item>
             )}
-            <div className="-mt-2 mb-3 text-[11px] text-slate-400">
+            <div className="-mt-2 mb-3 text-xs text-slate-400">
               选不到？<a onClick={() => setManualSubject(!manualSubject)}>{manualSubject ? '用下拉选择' : '手动输入'}</a>
               ｜ 生成的绑定主体：<code>{manualSubject ? (subjectRaw || '…') : `${subjectKind}:${subjectValue || '…'}`}</code>
             </div>

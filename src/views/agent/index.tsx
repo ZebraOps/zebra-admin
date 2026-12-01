@@ -117,7 +117,7 @@ function Kpi({ label, value, hint }: { label: string; value: number | string; hi
     <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
       <div className="text-xs text-slate-500">{label}</div>
       <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-900">{value}</div>
-      {hint ? <div className="mt-0.5 text-[11px] text-slate-400">{hint}</div> : null}
+      {hint ? <div className="mt-0.5 text-xs text-slate-400">{hint}</div> : null}
     </div>
   );
 }
@@ -281,7 +281,7 @@ export default function AgentConsole() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="zb-page__eyebrow">AI Ops Console</div>
-          <h1 className="zb-page__title">事件中心</h1>
+          <h2 className="zb-page__title">事件中心</h2>
           <p className="zb-page__desc">
             事件为状态机对象（observe → … → closed）；写操作必须经审批，执行后自动 Verify。
           </p>
@@ -424,7 +424,7 @@ export default function AgentConsole() {
                     </span>
                     <Tag color={SEVERITY[i.severity]?.color}>{SEVERITY[i.severity]?.text || i.severity}</Tag>
                   </div>
-                  <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-500">
+                  <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
                     <Tooltip title={i.state}><Tag color={STATE_COLOR[i.state]}>{stateText(i.state)}</Tag></Tooltip>
                     <span>{i.actor}</span>
                     <span>{new Date(i.created_at).toLocaleTimeString('zh-CN')}</span>
@@ -655,11 +655,11 @@ export default function AgentConsole() {
                         onClick={() => void decide(a.id, false)}>驳回</Button>
                     </div>
                   </div>
-                  <div className="mt-1 truncate font-mono text-[11px] text-slate-500">
+                  <div className="mt-1 truncate font-mono text-xs text-slate-500">
                     {JSON.stringify(a.args)}
                   </div>
                   {a.pre_state ? (
-                    <div className="mt-0.5 text-[11px] text-slate-500">
+                    <div className="mt-0.5 text-xs text-slate-500">
                       改前：{JSON.stringify(a.pre_state).slice(0, 120)}…
                     </div>
                   ) : null}

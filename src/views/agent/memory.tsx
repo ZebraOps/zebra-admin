@@ -264,7 +264,7 @@ export default function MemoryPage() {
     <div className="p-4">
       <div className="mb-4">
         <div className="zb-page__eyebrow">Memory</div>
-        <h1 className="zb-page__title">记忆管理</h1>
+        <h2 className="zb-page__title">记忆管理</h2>
         <p className="zb-page__desc">
           记住的事会在每次对话时注入给小马；归档后不再注入，但可以随时恢复。
         </p>

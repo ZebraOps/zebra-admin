@@ -111,7 +111,7 @@ export default function TopologyPage() {
       <div className="zb-page__head">
         <div>
           <div className="zb-page__eyebrow">TOPOLOGY</div>
-          <h1 className="zb-page__title">系统架构</h1>
+          <h2 className="zb-page__title">系统架构</h2>
           <p className="zb-page__desc">
             {view?.desc ?? '一张图一个主题：先看请求怎么进来，再看发布怎么出去。'}。
             <span style={{ marginLeft: 4 }}>节点状态点是每 5 秒一轮的真实探测。</span>

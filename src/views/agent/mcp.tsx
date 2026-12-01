@@ -149,7 +149,7 @@ export default function McpServers() {
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
           <div className="zb-page__eyebrow">MCP Servers</div>
-          <h1 className="zb-page__title">MCP 服务器</h1>
+          <h2 className="zb-page__title">MCP 服务器</h2>
           <p className="zb-page__desc">
             登记外部 MCP 服务器；启用且「只读」的工具会进入小马的工具集。RBAC 仍是最后一道闸。
           </p>
