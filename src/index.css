@@ -2546,10 +2546,12 @@ body.zb-resizing iframe { pointer-events: none; }
 :root {
   --zb-switch-off: #C9C9C9;
   --zb-switch-off-hover: #B7B7B7;
-  --zb-switch-on: #111111;
+  /* 轨道跟随主题色：浅色用实底（默认墨，换主题色整条轨道跟着变） */
+  --zb-switch-on: var(--zb-accent);
   --zb-switch-on-ring: transparent;
   --zb-switch-thumb: #FFFFFF;
   --zb-switch-thumb-on: #F97316;   /* 选中态的小圆点＝安全橙 */
+  --zb-switch-thumb-ring: rgba(255, 255, 255, 0.9);  /* 圆点描边＝底色，负责与轨道分离 */
   --zb-check-bg-on: #111111;
   --zb-check-fg-on: #FFFFFF;
   --zb-radio-bg-on: #111111;
@@ -2560,11 +2562,13 @@ body.zb-resizing iframe { pointer-events: none; }
   /* 未选中：深灰轨 + 灰点（在 #080808 侧栏和 #131313 卡片上都能看出轨道） */
   --zb-switch-off: #3A3A3A;
   --zb-switch-off-hover: #464646;
-  /* 选中：暗橙轨 + 橙环 + 橙色圆点 —— 轨道与圆点不同材质，一眼能分清 */
-  --zb-switch-on: color-mix(in srgb, #F97316 34%, #131313);
-  --zb-switch-on-ring: #F97316;
+  /* 选中：accent 22% 底 + accent 描边 —— 深色下 accent 是纸白，实底会糊成一根白胶囊，
+     所以只用来"提亮"；圆点仍是安全橙，两者材质不同，一眼能分清 */
+  --zb-switch-on: color-mix(in srgb, var(--zb-accent) 22%, transparent);
+  --zb-switch-on-ring: var(--zb-accent);
   --zb-switch-thumb: #9A9A9A;
   --zb-switch-thumb-on: #F97316;
+  --zb-switch-thumb-ring: rgba(19, 19, 19, 0.9);
   /* 勾选/单选：橙底 + 深色勾，避免「白底白勾」 */
   --zb-check-bg-on: #F97316;
   --zb-check-fg-on: #121212;
@@ -2583,8 +2587,8 @@ body.zb-resizing iframe { pointer-events: none; }
 .ant-switch .ant-switch-handle::before { background: var(--zb-switch-thumb) !important; }
 .ant-switch.ant-switch-checked .ant-switch-handle::before {
   background: var(--zb-switch-thumb-on) !important;
-  /* 圆点与暗橙轨道同为橙色系，靠一圈深色描边把它"抠"出来 */
-  box-shadow: 0 0 0 1px color-mix(in srgb, #000 55%, transparent) !important;
+  /* 圆点常驻一圈深色描边：主题色万一是橙色系，轨道与圆点会撞色，这圈描边负责把它们分开 */
+  box-shadow: 0 0 0 1.5px var(--zb-switch-thumb-ring) !important;
 }
 .ant-switch.ant-switch-disabled { opacity: 0.45; }
 
