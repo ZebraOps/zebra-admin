@@ -98,7 +98,7 @@ export default function LoginPage() {
               渲染成撑满卡片的 205px 大图（踩过）。48px 与下方 20px 标题比例协调。 */}
           <img
             className="zb-animate-scale zb-pulse-glow"
-            src="/brand/zebra-avatar-flat.svg"
+            src="/brand/zebra-avatar-flat.svg?v=2"
             alt="ZEBRA·AIOPS"
             style={{ height: 48, width: 48, display: 'inline-block', marginBottom: 14, borderRadius: 11 }}
           />
