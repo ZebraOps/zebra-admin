@@ -156,12 +156,11 @@ export default function GlobalSider() {
           gap: 12, flexShrink: 0,
         }}
       >
-        {/* 版式保持原样，只把图标换成官网那份 Z 符号（深色底用反白版） */}
-        {/* 戴橙色安全帽的斑马头像（6d21b8d，大明提供）；明暗两种底色都用同一张，
-            瓦片自带薄荷底色，不需要反白版本 */}
+        {/* 戴橙色安全帽的斑马头像。2026-12-01 大明提供矢量 SVG 版（avatar.svg，VTracer 描边 1024），
+            侧栏 / 登录页 / favicon 全部改用它：一份文件，任意尺寸都不糊，不用再按 1x/2x 出多张 PNG。
+            SVG 自带白底方块，靠 borderRadius 收圆角，不做反白版本。 */}
         <img
-          src="/brand/zebra-helm-32.png"
-          srcSet="/brand/zebra-helm-32.png 1x, /brand/zebra-helm-64.png 2x"
+          src="/brand/zebra-avatar.svg"
           alt="ZEBRA·AIOPS"
           width={32}
           height={32}
