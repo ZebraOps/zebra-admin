@@ -2868,3 +2868,24 @@ body.zb-resizing iframe { pointer-events: none; }
 }
 .zb-cmd__input::placeholder { color: var(--zb-text-3); }
 .zb-cmd__key--esc { flex: none; }
+
+/* 尺寸与变体：同一组件在不同场景统一语言，但允许两档高度 */
+.zb-cmd--sm { height: 28px; border-radius: 14px; }
+.zb-cmd--sm .zb-cmd__btn { font-size: 12px; padding: 0 7px 0 11px; }
+.zb-cmd--sm .zb-cmd__field { padding: 0 7px 0 11px; }
+.zb-cmd--sm .zb-cmd__key { min-width: 18px; height: 18px; font-size: 11px; }
+
+.zb-cmd--ghost { background: transparent; border: 1px solid var(--zb-border); }
+.zb-cmd--ghost:hover { background: color-mix(in srgb, var(--zb-text-1) 4%, transparent); }
+
+/* 常驻展开态（面板里的主筛选）：不再是一颗药丸，而是贴着卡片的一个输入框。
+   高度 34 / 圆角 8 与同一行的 antd 按钮、下拉对齐 —— 胶囊圆角（16）在这个位置会显得浮。 */
+.zb-cmd.is-static {
+  background: var(--zb-surface);
+  border: 1px solid var(--zb-border);
+  height: 34px;
+  border-radius: 8px;
+  max-width: 460px;
+}
+.zb-cmd.is-static .zb-cmd__field { position: static; }
+.zb-cmd.is-static .zb-cmd__btn { display: none; }

@@ -476,3 +476,24 @@ Hover/选中弱背景：`surface-3`。 - 卡片边框：1px `border`。 -
    抽屉里同时给一句「已自动加深一档（色相不变）」。实测 `#FF6600` → `#F06000`。
 
 原则：可以调整用户的颜色，但不能**静默**调整。静默降级比报错更糟——用户会以为功能坏了。
+
+---
+
+## 搜索入口统一用 `CommandButton`
+
+全站「找一个东西」的入口只有一个组件：`src/components/ui` 里的 `CommandButton`
+（移植自 DesignBookmark 的 Command button，MIT；去掉了 `motion` 依赖，用显式宽度 + CSS 过渡实现）。
+
+按「这个搜索有多重要」选模式，不要每次重新发明：
+
+| 场景 | 用法 | 样子 |
+|---|---|---|
+| 面板/工具栏里的次级搜索 | `<CommandButton onSearch={...}>` | 一颗安静的药丸，右侧挂 `Ctrl K`，点击或按快捷键展开 |
+| 面板里的主筛选（列表上方） | `<CommandButton defaultOpen width="100%" shortcut={null} onSearch={...} />` | 常驻展开，高 34 / 圆 8，与同行 antd 按钮对齐 |
+| 只是一个入口（如全局搜索弹窗） | `<CommandButton mode="trigger" onActivate={...}>` | 药丸负责把快捷键"说"出来，自己不开 |
+
+**不要用它的地方**：`Form.Item` 里的字段、需要与表单项严格对齐的场景 —— 那些继续用
+antd 的 `Input` / `Input.Search`。把表单控件做成胶囊，读者会以为它是个按钮。
+
+已接入：收藏夹「添加收藏」、顶栏全局搜索（trigger）、事件中心列表筛选（defaultOpen）。
+新页面照抄这三种用法即可；`import { CommandButton } from '@/components/ui'`。

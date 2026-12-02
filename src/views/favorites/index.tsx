@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Alert, Button, Card, Checkbox, Empty, Modal, Skeleton, Space, Tooltip, Typography, message } from 'antd';
-import CommandButton from '@/components/ui/CommandButton';
+import { CommandButton } from '@/components/ui';
 import { HolderOutlined, PlusOutlined, StarFilled, StarOutlined, DeleteOutlined, ArrowRightOutlined, SearchOutlined } from '@ant-design/icons';
 import { Icon } from '@iconify/react';
 import { useRouteStore } from '@/store/route';

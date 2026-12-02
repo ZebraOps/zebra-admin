@@ -2,6 +2,7 @@ import Pager from '../../components/Pager';
 import usePageSize from '../../hooks/usePageSize';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Card, DatePicker, Empty, Input, InputNumber, Popover, Segmented, Select, Spin, Table, Tag, Tooltip, message } from 'antd';
+import { CommandButton } from '@/components/ui';
 import { ReloadOutlined, CheckOutlined, CloseOutlined, ThunderboltOutlined, FilterOutlined, PartitionOutlined, SearchOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router';
 
@@ -134,7 +135,6 @@ export default function AgentConsole() {
   const [busy, setBusy] = useState<number | null>(null);
   const [scope, setScope] = useState<'open' | 'all'>('open');
   const [q, setQ] = useState('');                       // 关键字：标题 / 症状 / 编号（已提交的）
-  const [qDraft, setQDraft] = useState('');             // 输入框里的草稿，点「搜索」或回车才提交
   const [range, setRange] = useState<[string, string] | null>(null);  // 创建时间范围（YYYY-MM-DD）
   const [statesSel, setStatesSel] = useState<string[]>([]);          // 多状态筛选
   const [actor, setActor] = useState('');                            // 操作人筛选
@@ -320,17 +320,19 @@ export default function AgentConsole() {
         >
           {/* 复盘要能定位：搜索常驻，时间与状态收进筛选弹层，避免挤压列表高度 */}
           <div className="mb-3 flex items-center gap-2">
-            {/* 用 Input + 独立 Button，而不是 Input.Search：
-               后者按钮是 addon，天生贴在输入框右侧，没法加间距也改不了高度 */}
-            <Input
-              allowClear
+            {/* 统一搜索组件（常驻展开态）：圆角/焦点/占位语言与全站一致，
+               回车提交，清空即复位。原来是 Input + 独立搜索按钮，两套视觉各写各的。 */}
+            <CommandButton
+              defaultOpen
+              shortcut={null}
+              width="100%"
               className="flex-1"
               placeholder="搜标题 / 症状 / 编号"
-              value={qDraft}
-              onChange={(e) => { setQDraft(e.target.value); if (!e.target.value) setQ(''); }}
-              onPressEnter={() => setQ(qDraft)}
+              onSearch={(v) => setQ(v)}
+              onChange={(v) => {
+                if (!v) setQ('');
+              }}
             />
-            <Button icon={<SearchOutlined />} onClick={() => setQ(qDraft)}>搜索</Button>
             <Popover
               trigger="click"
               placement="bottomRight"
@@ -388,7 +390,7 @@ export default function AgentConsole() {
                     <Button
                       block
                       style={{ height: 34 }}
-                      onClick={() => { setRange(null); setStatesSel([]); setActor(''); setQ(''); setQDraft(''); setSortAsc(false); }}
+                      onClick={() => { setRange(null); setStatesSel([]); setActor(''); setQ(''); setSortAsc(false); }}
                     >
                       清空筛选
                     </Button>

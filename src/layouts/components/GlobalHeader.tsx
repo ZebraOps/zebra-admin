@@ -15,6 +15,7 @@ import {
   SyncOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import { CommandButton } from '@/components/ui';
 import { useAppStore } from '@/store/app';
 import { useAuthStore } from '@/store/auth';
 import { useThemeStore } from '@/store/theme';
@@ -187,14 +188,22 @@ export default function GlobalHeader() {
 
         {/* Right: actions */}
         <Space size={4}>
-          <Tooltip title={t('icon.globalSearch')}>
-            <Button
-              type="text"
-              icon={<SearchOutlined />}
-              onClick={() => setSearchVisible(true)}
-              style={btnStyle}
-            />
-          </Tooltip>
+          {/* 全局搜索入口：统一组件。窄屏只留图标，宽屏显示药丸 + 快捷键提示 */}
+          {isMobile ? (
+            <Tooltip title={t('icon.globalSearch')}>
+              <Button type="text" icon={<SearchOutlined />} onClick={() => setSearchVisible(true)} style={btnStyle} />
+            </Tooltip>
+          ) : (
+            <CommandButton
+              size="sm"
+              variant="ghost"
+              shortcut="mod+k"
+              mode="trigger"
+              onActivate={() => setSearchVisible(true)}
+            >
+              {t('icon.globalSearch')}
+            </CommandButton>
+          )}
 
           {!isMobile && (
             <Tooltip title={isFullscreen ? t('icon.fullscreenExit') : t('icon.fullscreen')}>
