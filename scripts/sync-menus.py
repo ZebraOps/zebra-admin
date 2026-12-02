@@ -20,7 +20,10 @@ DSN = os.getenv("DSN", "postgresql://zebra:local-dev-only-2026@127.0.0.1:15432/z
 # (menu_key, 名称, path, icon, parent_key, order)
 # 结构与前端 src/router/menus.ts 一致：7 组，告警与响应一条流水线按使用顺序排。
 SPEC: list[tuple[str, str, str, str, str | None, int]] = [
-    ("overview", "总览", "/home", "mdi:monitor-dashboard", None, 1),
+    # 总览是**目录**（path=None）：它自己不是页面，下面挂「首页 / 收藏夹」。
+    # 之前它带着 path="/home" 当叶子，前端却是两级，于是收藏夹要打 FRONTEND_ONLY_KEYS 补丁。
+    ("overview", "总览", None, "mdi:monitor-dashboard", None, 1),
+    ("home", "首页", "/home", "mdi:monitor-dashboard", "overview", 1),
     ("favorites", "收藏夹", "/favorites", "mdi:star-outline", "overview", 2),
     # 组节点的 path 只作占位：不能等于任何一个子节点的 path，否则 RBAC 拼树会成环。
     ("alert_ops", "告警处置", "/alerting", "mdi:bullhorn-outline", None, 2),
@@ -110,12 +113,23 @@ OPS_EXCLUDE = ["/permission", "/permission/author", "/permission/roles", "/permi
 
 
 def sync_grants(cur) -> tuple[int, int, int]:
-    cur.execute("SELECT menu_id, path FROM menus WHERE status='0'")
+    cur.execute("SELECT menu_id, path, parent_id FROM menus WHERE status='0'")
     rows = cur.fetchall()
-    by_path = {p: i for i, p in rows}
-    all_ids = [i for i, _ in rows]
-    ops_ids = [i for i, p in rows if p not in OPS_EXCLUDE]
-    ro_ids = [i for i, p in rows if p in READONLY_ALLOW]
+    parent_of = {i: pid for i, _, pid in rows}
+    all_ids = [i for i, _, _ in rows]
+    ops_ids = [i for i, p, _ in rows if p not in OPS_EXCLUDE]
+
+    # 白名单命中的叶子，必须连它的祖先目录一起授权。
+    # 目录本身没有 path，只按 path 过滤时「总览」这类分组会缺席，
+    # 子菜单就挂在一个用户看不见的父节点下（侧栏直接不渲染）。
+    ro: set[int] = set()
+    for mid, p, _ in rows:
+        if p in READONLY_ALLOW:
+            node: int | None = mid
+            while node is not None:
+                ro.add(node)
+                node = parent_of.get(node)
+    ro_ids = [i for i, _, _ in rows if i in ro]
 
     def replace(role_id: int, ids: list[int]) -> int:
         cur.execute("DELETE FROM role_menus WHERE role_id=%s", (role_id,))
@@ -130,7 +144,7 @@ def sync_grants(cur) -> tuple[int, int, int]:
 
 
 def main() -> int:
-    paths = [p for _, _, p, _, _, _ in SPEC]
+    paths = [p for _, _, p, _, _, _ in SPEC if p]
     dup = {p for p in paths if paths.count(p) > 1}
     if dup:
         print(f"SPEC 里 path 重复（菜单树会成环）：{sorted(dup)}", file=sys.stderr)

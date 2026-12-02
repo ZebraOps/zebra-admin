@@ -1,4 +1,5 @@
 import { Tooltip } from 'antd';
+import { fmtCount } from '@/utils';
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 
 /**
@@ -59,8 +60,8 @@ export default function Pager({
   return (
     <div className={`zb-pager${compact ? ' zb-pager--compact' : ''}`}>
       <span className="zb-pager__info">
-        共 <b>{total}</b> 条
-        {total > 0 && <span className="zb-pager__range">第 {from}–{to} 条</span>}
+        共 <b>{fmtCount(total)}</b> 条
+        {total > 0 && <span className="zb-pager__range">第 {fmtCount(from)}–{fmtCount(to)} 条</span>}
       </span>
 
       <div className="zb-pager__right">

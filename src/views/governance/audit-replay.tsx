@@ -1,4 +1,5 @@
 import { CommandButton } from '@/components/ui';
+import { fmtCount } from '@/utils';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Card, Descriptions, Drawer, Empty, Input, Space, Table, Tag, Timeline, Tooltip, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -108,8 +109,8 @@ export default function AuditReplay() {
       width: 110,
       render: (_: number, r) => (
         <Space size={4}>
-          <span>{r.calls}</span>
-          {r.writes > 0 && <Tag color="orange">写 {r.writes}</Tag>}
+          <span>{fmtCount(r.calls)}</span>
+          {r.writes > 0 && <Tag color="orange">写 {fmtCount(r.writes)}</Tag>}
         </Space>
       )
     },

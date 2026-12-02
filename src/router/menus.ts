@@ -23,7 +23,8 @@ export const staticMenus: MenuNode[] = [
     key: 'overview',
     label: 'route.overview',
     icon: 'mdi:monitor-dashboard',
-    path: '/home',
+    // 目录不挂 path：它自己不是页面，页面是下面的「首页」。
+    // 之前这里也写了 /home，于是侧栏分组点一下就跳转、收起态弹层里出现两个 /home。
     order: 1,
     children: [
       { key: 'home', label: 'route.home', icon: 'mdi:monitor-dashboard', path: '/home' },

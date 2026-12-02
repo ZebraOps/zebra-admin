@@ -146,9 +146,13 @@ export default function Favorites() {
                     setDragOver(null);
                   }}
                   onDragEnd={() => { dragFromRef.current = null; setDragFrom(null); setDragOver(null); }}
-                  onDoubleClick={() => navigate(leaf.path)}
+                  onClick={() => navigate(leaf.path)}
                 >
-                  <span className="zb-fav__handle" title="拖动排序">
+                  <span
+                    className="zb-fav__handle"
+                    title="拖动排序"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <HolderOutlined />
                   </span>
                   <span className="zb-fav__icon">
@@ -158,10 +162,12 @@ export default function Favorites() {
                   <span className="zb-fav__path">{leaf.path}</span>
                   <span className="zb-fav__ops">
                     <Tooltip title="打开">
-                      <Button size="small" type="text" icon={<ArrowRightOutlined />} onClick={() => navigate(leaf.path)} />
+                      <Button size="small" type="text" icon={<ArrowRightOutlined />}
+                        onClick={(e) => { e.stopPropagation(); navigate(leaf.path); }} />
                     </Tooltip>
                     <Tooltip title="移出收藏">
-                      <Button size="small" type="text" icon={<DeleteOutlined />} onClick={() => persist(keys.filter((k) => k !== key))} />
+                      <Button size="small" type="text" icon={<DeleteOutlined />}
+                        onClick={(e) => { e.stopPropagation(); void persist(keys.filter((k) => k !== key)); }} />
                     </Tooltip>
                   </span>
                 </div>

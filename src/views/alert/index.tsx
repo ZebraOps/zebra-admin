@@ -1,4 +1,5 @@
 import { CommandButton } from '@/components/ui';
+import { fmtCount } from '@/utils';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Badge,
@@ -374,7 +375,7 @@ export default function AlertCenter() {
         <Col xs={12} md={6}>
           <StatBlock
             label="24 小时"
-            value={stats?.last_24h?.reduce((s, x) => s + (x.total ?? 0), 0) ?? '—'}
+            value={stats?.last_24h ? fmtCount(stats.last_24h.reduce((s, x) => s + (x.total ?? 0), 0)) : '—'}
             hint="含已恢复"
           />
         </Col>
@@ -475,8 +476,8 @@ export default function AlertCenter() {
                 width: 130,
                 render: (_, r) => (
                   <span style={{ fontSize: 12 }}>
-                    共 {r.alert_count} 条
-                    {r.open_count ? ` · 未恢复 ${r.open_count}` : ' · 全部恢复'}
+                    共 {fmtCount(r.alert_count)} 条
+                    {r.open_count ? ` · 未恢复 ${fmtCount(r.open_count)}` : ' · 全部恢复'}
                   </span>
                 )
               },
@@ -628,7 +629,7 @@ export default function AlertCenter() {
           }}
           dataSource={filtered}
           scroll={{ x: 1080 }}
-          pagination={{ pageSize: 20, showSizeChanger: false, showTotal: t => `共 ${t} 条` }}
+          pagination={{ pageSize: 20, showSizeChanger: false, showTotal: t => `共 ${fmtCount(t)} 条` }}
           locale={{
             emptyText: (
               <Empty

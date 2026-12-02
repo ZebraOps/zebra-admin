@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { fmtCount } from '@/utils';
 
 /**
  * 全局每页条数。
@@ -75,7 +76,8 @@ export function antdPagination(pageSize: number) {
     pageSize,
     showSizeChanger: true,
     pageSizeOptions: PAGE_SIZES.map(String),
+    // 计数加千分位：4146 → 4,146。分页条是「一眼看量级」的地方，不加逗号要数位数
     showTotal: (total: number, range: [number, number]) =>
-      total > 0 ? `共 ${total} 条　第 ${range[0]}–${range[1]} 条` : '共 0 条',
+      total > 0 ? `共 ${fmtCount(total)} 条　第 ${fmtCount(range[0])}–${fmtCount(range[1])} 条` : '共 0 条',
   };
 }

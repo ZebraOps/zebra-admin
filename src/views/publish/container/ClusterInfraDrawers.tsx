@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { fmtCount } from '@/utils';
 import { Drawer, Table, Tag, Space, Button, Select, Input, message, Progress, Empty, Segmented } from 'antd';
 import { CommandButton } from '@/components/ui';
 import { ReloadOutlined, WarningOutlined } from '@ant-design/icons';
@@ -200,7 +201,7 @@ export function ClusterEventsDrawer({
     { title: '原因', dataIndex: 'reason', width: 170 },
     { title: '对象', dataIndex: 'object', width: 300, ellipsis: true },
     { title: '命名空间', dataIndex: 'namespace', width: 130 },
-    { title: '次数', dataIndex: 'count', width: 70 },
+    { title: '次数', dataIndex: 'count', width: 70, render: (v: number) => fmtCount(v) },
     { title: '最近', dataIndex: 'age', width: 90 },
     {
       title: '消息', dataIndex: 'message', ellipsis: true,

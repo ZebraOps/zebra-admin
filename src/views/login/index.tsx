@@ -130,6 +130,7 @@ export default function LoginPage() {
         {/* Form */}
         <div className="zb-animate-in zb-delay-4">
         <ProForm<LoginFormValues>
+          className="zb-login-form"
           formRef={formRef}
           submitter={{
             // 文案走 searchConfig.submitText：ProForm 会 cloneElement 覆盖 children，
@@ -167,6 +168,7 @@ export default function LoginPage() {
         >
           <ProFormText
             name="userName"
+            label={<span className="zb-login__label">账号</span>}
             fieldProps={{
               size: 'large',
               prefix: <UserOutlined style={{ color: 'var(--zb-accent)' }} />,
@@ -178,6 +180,7 @@ export default function LoginPage() {
           />
           <ProFormText.Password
             name="password"
+            label={<span className="zb-login__label">口令</span>}
             fieldProps={{
               size: 'large',
               prefix: <LockOutlined style={{ color: 'var(--zb-accent)' }} />,

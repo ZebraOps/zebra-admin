@@ -1,4 +1,5 @@
 import Pager from '../../components/Pager';
+import { fmtCount } from '@/utils';
 import usePageSize from '../../hooks/usePageSize';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Card, DatePicker, Empty, Input, InputNumber, Popover, Segmented, Select, Spin, Table, Tag, Tooltip, message } from 'antd';
@@ -304,7 +305,7 @@ export default function AgentConsole() {
             <span>
               事件
               <span className="zb-text-micro text-slate-400">
-                {' '}共 {incTotal} 条{incidents.length !== incTotal ? ` · 筛出 ${incidents.length}` : ''}
+                {' '}共 {fmtCount(incTotal)} 条{incidents.length !== incTotal ? ` · 筛出 ${fmtCount(incidents.length)}` : ''}
               </span>
             </span>
           }

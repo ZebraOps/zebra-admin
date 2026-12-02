@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { fmtCount } from '@/utils';
 import { Button, Card, Drawer, Empty, Form, Input, Modal, Popconfirm, Select, Space, Table, Tabs, Tag, message } from 'antd';
 import Pager from '../../components/Pager';
 import usePageSize from '../../hooks/usePageSize';
@@ -417,7 +418,7 @@ export default function MemoryPage() {
         <Drawer
           open
           width={640}
-          title={`对话记录${msgTotal ? `（共 ${msgTotal} 条，已显示 ${msgs.length}）` : ''}`}
+          title={`对话记录${msgTotal ? `（共 ${fmtCount(msgTotal)} 条，已显示 ${fmtCount(msgs.length)}）` : ''}`}
           onClose={() => { setMsgs(null); setMsgSession(null); setHasEarlier(false); }}
         >
           {hasEarlier && (

@@ -1,4 +1,5 @@
 import { CommandButton } from '@/components/ui';
+import { fmtCount } from '@/utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Drawer, Table, Tag, Button, Space, Tooltip, Empty, message, Modal, Switch, Alert, Select, Input, InputNumber,
@@ -1030,7 +1031,7 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose, onOpe
                 render: (v: string) => <Tag color={v === 'Warning' ? 'error' : 'default'}>{v}</Tag>,
               },
               { title: '原因', dataIndex: 'reason', width: 160 },
-              { title: '次数', dataIndex: 'count', width: 70 },
+              { title: '次数', dataIndex: 'count', width: 70, render: (v: number) => fmtCount(v) },
               { title: '消息', dataIndex: 'message' },
             ]}
             pagination={false}

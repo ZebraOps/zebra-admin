@@ -2669,12 +2669,13 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-fav__row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
+  gap: 8px;
+  padding: 8px 12px;
   border: 1px solid var(--zb-border);
   border-radius: 8px;
   background: var(--zb-surface);
-  cursor: grab;
+  /* 整行可点（打开页面），拖拽只能从左侧手柄起手 */
+  cursor: pointer;
   /* 只过渡颜色，拖拽时不要动几何 */
   transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
 }
@@ -3018,3 +3019,27 @@ body.zb-resizing iframe { pointer-events: none; }
   font-size: 11px;
 }
 .zb-cmdk__item.is-active .zb-cmdk__item-tag { color: var(--zb-text-2); }
+
+/* 登录页：标签 + 错误位
+   只用 flow 布局，不做绝对定位。错误文案给「贴着本字段、避开下一个字段」的间距：
+   上传 4px（紧贴自己的输入框，说明归属）、下留 12px（不与下一个标签粘连）。
+   报错时卡片会整体长高——这是表单的常规行为，比「文字压在输入框上」好得多。 */
+.zb-login-form .ant-form-item {
+  margin-bottom: 8px !important;
+}
+.zb-login-form .ant-form-item-label { padding-bottom: 4px !important; }
+.zb-login-form .zb-login__label {
+  font-size: 12px;
+  font-family: var(--zb-font-mono);
+  letter-spacing: 0.08em;
+  color: var(--zb-text-3);
+  font-weight: 500;
+  text-transform: uppercase;
+}
+.zb-login-form .ant-form-item-explain {
+  min-height: 0;
+  padding: 4px 0 12px;
+  font-size: 12px;
+  line-height: 18px;
+}
+.zb-login-form .ant-form-item-explain-error { font-size: 12px; }

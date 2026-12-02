@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { fmtCount } from '@/utils';
 import { useNavigate, useParams } from 'react-router';
 import {
   Button, Card, Col, Descriptions, Empty, Row, Space, Table, Tag, Tooltip, Progress, message, Alert, Spin, Tabs,
@@ -307,7 +308,7 @@ export default function ClusterDetail() {
                   ),
                 },
                 { title: '对象', dataIndex: 'object', width: 200, ellipsis: true },
-                { title: '次数', dataIndex: 'count', width: 56 },
+                { title: '次数', dataIndex: 'count', width: 56, render: (v: number) => fmtCount(v) },
                 { title: '消息', dataIndex: 'message', width: 260, ellipsis: true },
               ]}
               locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有告警事件" /> }}
