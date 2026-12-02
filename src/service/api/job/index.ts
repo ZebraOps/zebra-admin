@@ -17,8 +17,13 @@ export interface StepDef {
   on_failure?: 'stop' | 'continue';
   /** 失败重试次数（0–5）：只对瞬时故障生效，4xx 与验证不通过不重试 */
   retries?: number;
-  /** 重试间隔秒（默认 5，上限 300） */
+  /** 重试间隔秒（默认 5，上限 300），指数退避 */
   retry_backoff_s?: number;
+  /**
+   * 并发组：连续几步填同一个组名 = 同时打出去，组间仍串行。
+   * 组里不能放审批步骤（审批要挂起整个任务）。
+   */
+  group?: string;
 }
 
 export interface JobRow {
@@ -47,9 +52,30 @@ export interface JobRow {
   last_status: string;
 }
 
+export interface JobRunStep {
+  index: number;
+  step: string;
+  status: 'success' | 'failed' | 'skipped' | 'blocked';
+  /** 实际尝试次数（1 = 第一次就成，>1 表示重试过） */
+  attempts?: number;
+  duration_ms?: number;
+  /** 并发组名；同一组的步骤是同时打出去的 */
+  group?: string;
+  status_code?: number | null;
+  error?: string;
+  attempt_errors?: string[];
+}
+
+export interface JobRunDetail {
+  steps?: JobRunStep[];
+  params?: Record<string, unknown>;
+}
+
 export interface JobRun {
   id: number;
   job_id: number;
+  /** 执行明细：steps 里有每步的状态/尝试次数/耗时/并发组 */
+  detail?: JobRunDetail;
   job_name?: string;
   instance_id: string;
   scheduled_at: string | null;

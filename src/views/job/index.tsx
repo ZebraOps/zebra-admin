@@ -34,7 +34,7 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import * as api from '@/service/api/job';
-import type { ApprovalRow, JobRow, JobRun, SchedulerStatus } from '@/service/api/job';
+import type { ApprovalRow, JobRow, JobRun, JobRunStep, SchedulerStatus } from '@/service/api/job';
 import { isHandledError } from '@/service/request';
 
 /**
@@ -86,6 +86,8 @@ interface StepFormValues {
   on_failure?: 'stop' | 'continue';
   retries?: number;
   retry_backoff_s?: number;
+  /** 并发组：连续同名 = 同时执行 */
+  group?: string;
   // 审批
   prompt?: string;
   timeout_minutes?: number;
@@ -276,12 +278,12 @@ function StepItem({
             </Col>
           </Row>
           <Row gutter={8}>
-            <Col span={6}>
+            <Col span={5}>
               <Form.Item name={[field.name, 'expect_status']} label="期望状态码" tooltip="留空 = 2xx 都算成功">
                 <InputNumber min={100} max={599} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
-            <Col span={10}>
+            <Col span={9}>
               <Form.Item name={[field.name, 'on_failure']} label="失败后">
                 <Select
                   options={[
@@ -301,7 +303,16 @@ function StepItem({
               </Form.Item>
             </Col>
             <Col span={4}>
-              <Form.Item name={[field.name, 'retry_backoff_s']} label="间隔(s)">
+              <Form.Item
+                name={[field.name, 'group']}
+                label="并发组"
+                tooltip="连续几步填同一个组名 = 同时打出去，组与组之间仍然串行。留空 = 单独执行"
+              >
+                <Input placeholder="可选" allowClear />
+              </Form.Item>
+            </Col>
+            <Col span={6}>
+              <Form.Item name={[field.name, 'retry_backoff_s']} label="间隔(s)" tooltip="指数退避：首次等待这么久，之后每次翻倍">
                 <InputNumber min={0} max={300} style={{ width: '100%' }} placeholder="5" />
               </Form.Item>
             </Col>
@@ -413,6 +424,7 @@ function JobFormModal({
           verify_status: st.verify?.expect_status,
           on_failure: st.on_failure || 'stop',
           retries: st.retries ?? 0,
+          group: st.group ?? '',
           retry_backoff_s: st.retry_backoff_s ?? 5,
           prompt: (st as unknown as { prompt?: string }).prompt,
           timeout_minutes: (st as unknown as { timeout_minutes?: number }).timeout_minutes ?? 60,
@@ -462,6 +474,8 @@ function JobFormModal({
             ? { verify: { url: st.verify_url, ...(st.verify_status ? { expect_status: st.verify_status } : {}) } }
             : {}),
           on_failure: st.on_failure || 'stop',
+          // 并发组只在填了名字时下发：空串会被后端当成「无组」，但没必要污染步骤定义
+          ...(String(st.group || '').trim() ? { group: String(st.group).trim() } : {}),
           ...(st.retries ? { retries: Number(st.retries) } : {}),
           ...(st.retry_backoff_s ? { retry_backoff_s: Number(st.retry_backoff_s) } : {}),
           ...(st.has_when && st.when_url
@@ -931,6 +945,57 @@ export default function JobCenter() {
     }
   ];
 
+  const runSteps = (r: JobRun) => {
+    const steps = r.detail?.steps ?? [];
+    if (!steps.length) return null;
+    return (
+      <Table<JobRunStep>
+        className="zo-table"
+        size="small"
+        rowKey="index"
+        pagination={false}
+        dataSource={steps}
+        columns={[
+          { title: '#', dataIndex: 'index', width: 44 },
+          { title: '步骤', dataIndex: 'step', ellipsis: true },
+          {
+            title: '并发组',
+            dataIndex: 'group',
+            width: 90,
+            render: (v?: string) => (v ? <Tag color="blue">{v}</Tag> : <span style={{ color: 'var(--zb-text-3)' }}>—</span>)
+          },
+          {
+            title: '状态',
+            dataIndex: 'status',
+            width: 80,
+            render: (v: string) => <Tag color={v === 'success' ? 'green' : v === 'skipped' ? 'default' : 'red'}>{v}</Tag>
+          },
+          {
+            title: '尝试',
+            dataIndex: 'attempts',
+            width: 70,
+            align: 'right',
+            // 重试过的步骤必须一眼看出来：1 次和 3 次代表两种完全不同的故障性质
+            render: (v?: number) => (v && v > 1 ? <Tag color="orange">{v} 次</Tag> : (v ?? '—'))
+          },
+          {
+            title: '耗时',
+            dataIndex: 'duration_ms',
+            width: 90,
+            align: 'right',
+            render: (v?: number) => (v == null ? '—' : `${v}ms`)
+          },
+          {
+            title: '错误',
+            dataIndex: 'error',
+            ellipsis: true,
+            render: (v?: string) => (v ? <Typography.Text type="danger" style={{ fontSize: 12 }}>{v}</Typography.Text> : '—')
+          }
+        ]}
+      />
+    );
+  };
+
   const runColumns: ColumnsType<JobRun> = [
     { title: '时间', dataIndex: 'started_at', width: 150, render: v => dayjs(v).format('MM-DD HH:mm:ss') },
     { title: '结果', dataIndex: 'status', width: 90, render: v => <Tag color={STATUS_COLOR[v] ?? 'default'}>{v}</Tag> },
@@ -1179,6 +1244,10 @@ export default function JobCenter() {
               columns={runColumns}
               dataSource={detail.runs}
               pagination={{ pageSize: 10, showSizeChanger: false }}
+              expandable={{
+                rowExpandable: r => (r.detail?.steps?.length ?? 0) > 0,
+                expandedRowRender: runSteps
+              }}
             />
           </Space>
         ) : null}
