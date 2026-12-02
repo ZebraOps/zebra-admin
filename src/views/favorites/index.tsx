@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Alert, Button, Card, Checkbox, Empty, Input, Modal, Skeleton, Space, Tooltip, Typography, message } from 'antd';
+import { Alert, Button, Card, Checkbox, Empty, Modal, Skeleton, Space, Tooltip, Typography, message } from 'antd';
+import CommandButton from '@/components/ui/CommandButton';
 import { HolderOutlined, PlusOutlined, StarFilled, StarOutlined, DeleteOutlined, ArrowRightOutlined, SearchOutlined } from '@ant-design/icons';
 import { Icon } from '@iconify/react';
 import { useRouteStore } from '@/store/route';
@@ -40,9 +41,7 @@ export default function Favorites() {
   const { keys: rawKeys, loading, error, save } = useFavorites(userId);
   const [addOpen, setAddOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
-  // 搜索：默认收起成图标，点开才出输入框；敲回车才真正过滤（qDraft 是草稿，q 是生效值）
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [qDraft, setQDraft] = useState('');
+  // 搜索：CommandButton 自带收起/展开与键帽反馈，这里只留"生效的查询词"
   const [q, setQ] = useState('');
   // 拖拽源/落点同时存 ref 和 state：ref 给事件处理用（不受 React 批处理影响，
   // 快速拖拽时 drop 读到的不会是上一次渲染的旧值），state 只负责画提示线。
@@ -61,15 +60,7 @@ export default function Favorites() {
     [leaves, keys, q, t],
   );
 
-  const resetSearch = () => {
-    setSearchOpen(false);
-    setQDraft('');
-    setQ('');
-  };
-
-  const submitSearch = () => {
-    setQ(qDraft.trim());
-  };
+  const resetSearch = () => setQ('');
 
   const move = (from: number, to: number) => {
     if (from === to || from < 0 || to < 0 || to >= keys.length) return;
@@ -193,40 +184,18 @@ export default function Favorites() {
         }}
         destroyOnClose
       >
-        <div
-          className="zb-fav__searchbar"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.stopPropagation();
-              resetSearch();
-            }
-          }}
-        >
+        <div className="zb-fav__searchbar">
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {q ? `搜索「${q}」：${available.length} 项` : `共 ${available.length} 项`}
+            {q ? (
+              <Button type="link" size="small" style={{ padding: '0 0 0 6px', fontSize: 12 }} onClick={() => setQ('')}>
+                清除
+              </Button>
+            ) : null}
           </Typography.Text>
-          {searchOpen ? (
-            <Input
-              autoFocus
-              className="zb-fav__search-input"
-              size="small"
-              allowClear
-              placeholder="名称或路径，回车搜索"
-              value={qDraft}
-              onChange={(e) => {
-                setQDraft(e.target.value);
-                // 点清除时立刻回到全量，不用再敲一次回车
-                if (e.target.value === '') setQ('');
-              }}
-              onPressEnter={submitSearch}
-              prefix={<SearchOutlined style={{ color: 'var(--zb-text-3)' }} />}
-              style={{ width: 220 }}
-            />
-          ) : (
-            <Tooltip title="搜索">
-              <Button size="small" type="text" icon={<SearchOutlined />} onClick={() => setSearchOpen(true)} />
-            </Tooltip>
-          )}
+          <CommandButton shortcut="mod+k" width={240} placeholder="名称或路径，回车搜索" onSearch={(v) => setQ(v)}>
+            搜索
+          </CommandButton>
         </div>
         <div style={{ maxHeight: '52vh', overflowY: 'auto' }}>
           {available.length === 0 ? (

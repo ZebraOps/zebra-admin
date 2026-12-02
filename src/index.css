@@ -1793,7 +1793,7 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-xm-modelchip:hover { border-color: color-mix(in srgb, var(--zb-accent) 40%, var(--zb-border)); }
 .zb-xm-modelchip__tag { padding: 1px 5px; border-radius: 5px; font-family: var(--zb-font-mono);
   font-size: var(--zb-fs-micro); font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-  background: color-mix(in srgb, var(--zb-text-1) 8%, transparent); color: var(--zb-text-2); }
+  background: color-mix(in srgb, var(--zb-text-1) 9%, transparent); color: var(--zb-text-2); }
 .zb-xm-tool { width: 32px; height: 32px; padding: 0; color: var(--zb-text-3); }
 .zb-xm-tool:hover { color: var(--zb-accent) !important; background: transparent !important; }
 .zb-xm-tool.is-on { color: var(--zb-danger) !important; }
@@ -2770,3 +2770,101 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-status-strip__tile.is-warn .zb-status-strip__value { color: var(--zb-warning); }
 .zb-status-strip__tile.is-danger { border-color: color-mix(in srgb, var(--zb-danger) 28%, var(--zb-border)); }
 .zb-status-strip__tile.is-warn { border-color: color-mix(in srgb, var(--zb-warning) 26%, var(--zb-border)); }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   CommandButton（components/ui/CommandButton）—— 自带快捷键的搜索按钮
+   收起态是一颗安静的药丸，点击/按快捷键展开成输入框；键帽跟着按键点亮。
+   只过渡 width / opacity / filter，不碰布局属性。
+   ═══════════════════════════════════════════════════════════════ */
+.zb-cmd {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  border-radius: 16px;
+  background: var(--zb-surface2, #f0f0f0);
+  overflow: hidden;
+  transition-property: width, background-color;
+  transition-duration: var(--zb-cmd-ms, 280ms);
+}
+.zb-cmd:hover { background: color-mix(in srgb, var(--zb-surface2, #f0f0f0) 70%, var(--zb-text-1) 6%); }
+.zb-cmd:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--zb-accent) 45%, transparent); }
+
+.zb-cmd__btn,
+.zb-cmd__field {
+  display: flex;
+  align-items: center;
+  transition: opacity 180ms cubic-bezier(.23, 1, .32, 1), filter 180ms cubic-bezier(.23, 1, .32, 1);
+  opacity: 0;
+  filter: blur(4px);
+  pointer-events: none;
+}
+/* 收起态的按钮留在文档流里：容器宽度靠它撑出来，JS 才能量到"收起时多宽"。
+   如果它也 absolute，容器会塌成 0，宽度动画就没有起点。 */
+.zb-cmd__btn { position: static; }
+/* 展开态的输入层叠在同一个盒子里，不参与撑宽 */
+.zb-cmd__field { position: absolute; inset: 0; }
+.zb-cmd:not(.is-open) .zb-cmd__btn,
+.zb-cmd.is-open .zb-cmd__field {
+  opacity: 1;
+  filter: none;
+  pointer-events: auto;
+  transition-delay: 60ms;
+}
+
+.zb-cmd__btn {
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 9px 0 13px;
+  border: 0;
+  background: transparent;
+  color: var(--zb-text-2);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+}
+.zb-cmd__btn:hover { color: var(--zb-text-1); }
+
+.zb-cmd__keys { display: inline-flex; align-items: center; gap: 4px; }
+
+/* 键帽：按下对应键时点亮（data-on） */
+.zb-cmd__key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--zb-text-1) 8%, transparent);
+  /* 键帽是"提示"不是"内容"：12px 是审计定的下限，再小就只是装饰了 */
+  color: var(--zb-text-2);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  font-family: inherit;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.zb-cmd__key[data-on] {
+  background: color-mix(in srgb, var(--zb-accent) 22%, transparent);
+  color: var(--zb-text-1);
+  transition-duration: 75ms;
+}
+
+.zb-cmd__field { gap: 8px; padding: 0 8px 0 12px; }
+.zb-cmd__icon { width: 14px; height: 14px; flex: none; color: var(--zb-text-3); }
+.zb-cmd__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--zb-text-1);
+  font-size: 12.5px;
+  font-family: inherit;
+}
+.zb-cmd__input::placeholder { color: var(--zb-text-3); }
+.zb-cmd__key--esc { flex: none; }
