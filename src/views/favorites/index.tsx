@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Button, Card, Checkbox, Empty, Input, Modal, Space, Tooltip, Typography, message } from 'antd';
+import { Alert, Button, Card, Checkbox, Empty, Input, Modal, Skeleton, Space, Tooltip, Typography, message } from 'antd';
 import { HolderOutlined, PlusOutlined, StarFilled, StarOutlined, DeleteOutlined, ArrowRightOutlined, SearchOutlined } from '@ant-design/icons';
 import { Icon } from '@iconify/react';
 import { useRouteStore } from '@/store/route';
 import type { MenuNode } from '@/store/route';
 import { staticMenus } from '@/router/menus';
 import { useAuthStore } from '@/store/auth';
-import { loadFavorites, saveFavorites, flattenLeaves } from '@/store/favorites';
+import { useFavorites, flattenLeaves } from '@/store/favorites';
 
 /**
  * 收藏夹
@@ -36,7 +36,8 @@ export default function Favorites() {
   const leaves = useMemo(() => flattenLeaves(menus), [menus]);
   const leafByKey = useMemo(() => new Map(leaves.map((l) => [l.key, l])), [leaves]);
 
-  const [keys, setKeys] = useState<string[]>(() => loadFavorites(userId));
+  // 收藏存在服务端（按用户隔离），本地只做首屏缓存
+  const { keys: rawKeys, loading, error, save } = useFavorites(userId);
   const [addOpen, setAddOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   // 搜索：默认收起成图标，点开才出输入框；敲回车才真正过滤（qDraft 是草稿，q 是生效值）
@@ -49,19 +50,11 @@ export default function Favorites() {
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
 
-  // 换账号时重新读一份；同时把不可解析的 key（菜单被删/无权限）剔掉，避免死条目
-  useEffect(() => {
-    const stored = loadFavorites(userId).filter((k) => leafByKey.has(k));
-    setKeys(stored);
-  }, [userId, leafByKey]);
+  // 服务端可能存着「菜单已被删/当前账号看不到」的 key，渲染前剔掉，避免出现点不动的空行
+  const keys = useMemo(() => rawKeys.filter((k) => leafByKey.has(k)), [rawKeys, leafByKey]);
 
-  const persist = useCallback(
-    (next: string[]) => {
-      setKeys(next);
-      saveFavorites(userId, next);
-    },
-    [userId],
-  );
+  // 保存 = 整表提交（拖动排序、增删都走这里）；hook 内部负责乐观更新与失败回滚
+  const persist = useCallback((next: string[]) => void save(next), [save]);
 
   const available = useMemo(
     () => leaves.filter((l) => !keys.includes(l.key) && (!q || t(l.label).toLowerCase().includes(q.toLowerCase()) || l.path.includes(q))),
@@ -105,7 +98,14 @@ export default function Favorites() {
           </Button>
         }
       >
-        {keys.length === 0 ? (
+        {/* 保存失败要说出来：收藏"看着存上了其实没存"是最坏的体验 */}
+        {error ? (
+          <Alert type="error" showIcon message={error} style={{ marginBottom: 12 }} />
+        ) : null}
+
+        {loading && keys.length === 0 ? (
+          <Skeleton active title={false} paragraph={{ rows: 3 }} />
+        ) : keys.length === 0 ? (
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
             description={
