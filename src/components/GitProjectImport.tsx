@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Modal, Select, Input, Table, Button, Tag, Space, Typography, message, Empty } from 'antd';
+import { CommandButton } from '@/components/ui';
 import { SyncOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/publish/git-server';
 import { isHandledError } from '@/service/request';
@@ -115,12 +116,13 @@ export default function GitProjectImport({ open, onClose, onImported }: Props) {
           }))}
           notFoundContent={<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有 GitLab 站点，先去「配置管理 → 代码仓库」添加" />}
         />
-        <Input.Search
-          allowClear
-          style={{ width: 320 }}
+        <CommandButton
+          defaultOpen
+          shortcut={null}
+          width={320}
           placeholder="搜仓库名 / 路径，留空看最近活跃的 10 个"
           value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
+          onChange={(v) => { setSearchInput(v); if (!v.trim()) { setSearch(''); setPage(1); } }}
           onSearch={(v) => { setSearch(v.trim()); setPage(1); }}
         />
         {error ? <Tag color="red">{error}</Tag> : null}

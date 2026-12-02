@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Drawer, Table, Tag, Space, Select, Input, Button, Empty, message, Typography, Modal } from 'antd';
+import { CommandButton } from '@/components/ui';
 import { ReloadOutlined, LockOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/publish/k8s-cluster';
 
@@ -246,7 +247,7 @@ export default function ConfigStorageDrawer({
             ...namespaces.map((n) => ({ label: n, value: n }))]}
           placeholder="命名空间"
         />
-        <Input.Search allowClear placeholder="按名称过滤" style={{ width: 240 }} value={keyword} onChange={(e) => setKeyword(e.target.value)} />
+        <CommandButton defaultOpen shortcut={null} width={240} placeholder="按名称过滤" value={keyword} onChange={setKeyword} />
       </Space>
 
       <Table

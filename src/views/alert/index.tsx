@@ -1,3 +1,4 @@
+import { CommandButton } from '@/components/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Badge,
@@ -584,13 +585,14 @@ export default function AlertCenter() {
                 { label: 'P2', value: 'P2' }
               ]}
             />
-            <Input.Search
-              size="small"
-              allowClear
+            <CommandButton
+              defaultOpen
+              size="sm"
+              shortcut={null}
+              width={220}
               placeholder="服务 / 告警名 / 摘要"
-              style={{ width: 220 }}
               onSearch={setKeyword}
-              onChange={e => !e.target.value && setKeyword('')}
+              onChange={(v) => { if (!v) setKeyword(''); }}
             />
             <Button size="small" icon={<ReloadOutlined />} onClick={load} loading={loading}>
               刷新

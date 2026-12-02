@@ -1,3 +1,4 @@
+import { CommandButton } from '@/components/ui';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Alert, Button, Checkbox, Drawer, Form, Input, List, Modal, Popconfirm, Select, Space, Spin, Table, Tag, Tooltip, Typography, Upload, message,
@@ -373,12 +374,13 @@ export default function KnowledgeDocuments() {
   return (
     <div style={{ padding: 16 }}>
       <Space wrap style={{ marginBottom: 12 }}>
-        <Input.Search
-          allowClear
+        <CommandButton
+          defaultOpen
+          shortcut={null}
+          width={240}
           placeholder="搜索标题或正文"
-          style={{ width: 240 }}
           value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
+          onChange={setKeyword}
         />
         <Select
           allowClear placeholder="类型" style={{ width: 130 }}

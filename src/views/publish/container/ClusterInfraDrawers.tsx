@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Drawer, Table, Tag, Space, Button, Select, Input, message, Progress, Empty, Segmented } from 'antd';
+import { CommandButton } from '@/components/ui';
 import { ReloadOutlined, WarningOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/publish/k8s-cluster';
 import { isHandledError } from '@/service/request';
@@ -236,12 +237,13 @@ export function ClusterEventsDrawer({
             ...namespaces.map((n) => ({ label: n, value: n }))]}
           onChange={(v) => setNamespace(v || NS_ALL_EVENTS)}
         />
-        <Input.Search
-          allowClear
+        <CommandButton
+          defaultOpen
+          shortcut={null}
+          width={280}
           placeholder="按工作负载过滤（如 zebra-demo）"
-          style={{ width: 280 }}
           value={workload}
-          onChange={(e) => setWorkload(e.target.value)}
+          onChange={setWorkload}
           onSearch={load}
         />
       </Space>

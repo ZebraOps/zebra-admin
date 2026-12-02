@@ -2889,3 +2889,21 @@ body.zb-resizing iframe { pointer-events: none; }
 }
 .zb-cmd.is-static .zb-cmd__field { position: static; }
 .zb-cmd.is-static .zb-cmd__btn { display: none; }
+
+/* 清空按钮：替代 antd 的 allowClear，尺寸与键帽一致 */
+.zb-cmd__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--zb-text-1) 8%, transparent);
+  color: var(--zb-text-2);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.zb-cmd__clear:hover { background: color-mix(in srgb, var(--zb-text-1) 14%, transparent); color: var(--zb-text-1); }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Drawer, Table, Tag, Space, Select, Input, Button, Empty, message, Typography, Modal, Tooltip } from 'antd';
+import { CommandButton } from '@/components/ui';
 import { ReloadOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import * as api from '@/service/api/publish/k8s-cluster';
 
@@ -106,7 +107,7 @@ export default function CronJobDrawer({
           options={[{ label: '全部命名空间', value: NS_ALL },
             ...namespaces.map((n) => ({ label: n, value: n }))]} placeholder="命名空间"
         />
-        <Input.Search allowClear placeholder="按名称过滤" style={{ width: 240 }} value={keyword} onChange={(e) => setKeyword(e.target.value)} />
+        <CommandButton defaultOpen shortcut={null} width={240} placeholder="按名称过滤" value={keyword} onChange={setKeyword} />
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
           展开一行可以看到它最近的 10 次运行记录
         </Typography.Text>

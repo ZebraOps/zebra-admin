@@ -1,3 +1,4 @@
+import { CommandButton } from '@/components/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Drawer, Table, Tag, Button, Space, Tooltip, Empty, message, Modal, Switch, Alert, Select, Input, InputNumber,
@@ -846,12 +847,13 @@ export default function WorkloadDrawer({ open, embedded, cluster, onClose, onOpe
               options={[{ label: '全部命名空间', value: NS_ALL },
                 ...namespaces.map((n) => ({ label: n, value: n }))]}
             />
-            <Input.Search
-              allowClear
+            <CommandButton
+              defaultOpen
+              shortcut={null}
+              width={240}
               placeholder="按服务名或镜像搜索"
-              style={{ width: 240 }}
               value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
+              onChange={setKeyword}
             />
             <Select
               value={statusFilter}

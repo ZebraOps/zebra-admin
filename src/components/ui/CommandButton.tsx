@@ -63,6 +63,8 @@ export interface CommandButtonProps {
   /** `+` 连接：`mod`（mac ⌘ / 其它 Ctrl）、`ctrl`、`alt`、`shift`，最后一个键。传 null 不绑快捷键 */
   shortcut?: string | null;
   placeholder?: string;
+  /** 受控值（不传则内部自管） */
+  value?: string;
   /** 回车提交 */
   onSearch?: (query: string) => void;
   /** 输入变化回调（live 时防抖 200ms） */
@@ -91,6 +93,7 @@ export default function CommandButton({
   children = '搜索',
   shortcut = 'mod+k',
   placeholder = '搜索…',
+  value,
   onSearch,
   onChange,
   live = false,
@@ -111,7 +114,17 @@ export default function CommandButton({
   const button = useRef<HTMLButtonElement>(null);
   const [mac, setMac] = useState(false);
   const [open, setOpen] = useState(defaultOpen);
-  const [query, setQuery] = useState('');
+  const [inner, setInner] = useState('');
+  const controlled = value !== undefined;
+  const query = controlled ? value : inner;
+  // 只负责存值（受控时不存）。上报由调用点决定：live 走防抖，非 live 立即回调。
+  // 两处都上报会重复触发 onChange（列表会多拉一次接口）。
+  const setQuery = useCallback(
+    (v: string) => {
+      if (!controlled) setInner(v);
+    },
+    [controlled],
+  );
   const [held, setHeld] = useState<{ mods: Modifier[]; key: boolean }>({ mods: [], key: false });
   const [closedWidth, setClosedWidth] = useState<number | undefined>(undefined);
 
@@ -288,7 +301,10 @@ export default function CommandButton({
             className="zb-cmd__input"
             value={query}
             tabIndex={isOpen ? 0 : -1}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              if (!live) onChange?.(e.target.value);
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
                 e.stopPropagation(); // 不要把 Esc 冒泡给弹窗（会连带关掉 Modal）
@@ -300,6 +316,22 @@ export default function CommandButton({
             placeholder={placeholder}
             aria-label={placeholder}
           />
+          {query ? (
+            <button
+              type="button"
+              className="zb-cmd__clear"
+              aria-label="清空"
+              onClick={() => {
+                setQuery('');
+                onChange?.(''); // 清空要立刻复位，不跟着 live 的防抖等 200ms
+                input.current?.focus({ preventScroll: true });
+              }}
+            >
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          ) : null}
           {defaultOpen ? null : <kbd className="zb-cmd__key">Esc</kbd>}
         </div>
       ) : null}

@@ -1,3 +1,4 @@
+import { CommandButton } from '@/components/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Card, Descriptions, Drawer, Empty, Input, Space, Table, Tag, Timeline, Tooltip, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -226,13 +227,14 @@ export default function AuditReplay() {
         }
         extra={
           <Space size={8}>
-            <Input.Search
-              allowClear
+            <CommandButton
+              defaultOpen
+              shortcut={null}
+              width={260}
               placeholder="按调用链 ID / 身份 / 目标搜索"
               value={q}
-              onChange={e => setQ(e.target.value)}
+              onChange={setQ}
               onSearch={() => void load()}
-              style={{ width: 260 }}
             />
             <Button icon={<ReloadOutlined />} onClick={() => void load()}>
               刷新
