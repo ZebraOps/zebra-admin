@@ -112,7 +112,7 @@ export default function OncallCalendar({ rotation, onChanged }: Props) {
         onClick={() => openEdit(d)}
         style={{
           minHeight: opts?.compact ? 64 : 92,
-          padding: 6,
+          padding: 8,
           border: '1px solid var(--zo-border)',
           borderRadius: 6,
           cursor: 'pointer',
@@ -162,7 +162,7 @@ export default function OncallCalendar({ rotation, onChanged }: Props) {
   };
 
   return (
-    <Space direction="vertical" size={10} style={{ width: '100%' }}>
+    <Space direction="vertical" size={12} style={{ width: '100%' }}>
       <Space wrap>
         <Segmented
           size="small"
@@ -230,7 +230,7 @@ export default function OncallCalendar({ rotation, onChanged }: Props) {
           </div>
         ) : (
           <div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8, marginBottom: 6 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8, marginBottom: 8 }}>
               {['一', '二', '三', '四', '五', '六', '日'].map(w => (
                 <div key={w} className="zo-text-micro" style={{ color: 'var(--zo-text-3)', textAlign: 'center' }}>
                   周{w}
@@ -255,7 +255,7 @@ export default function OncallCalendar({ rotation, onChanged }: Props) {
         okText="保存"
         destroyOnClose
       >
-        <Space direction="vertical" size={10} style={{ width: '100%' }}>
+        <Space direction="vertical" size={12} style={{ width: '100%' }}>
           <div>
             <div className="zo-text-caption" style={{ marginBottom: 4 }}>换成谁（值班表成员）</div>
             <Select

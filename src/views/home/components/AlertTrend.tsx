@@ -54,7 +54,7 @@ export default function AlertTrend() {
 
   return (
     <div>
-      <Space size={16} style={{ marginBottom: 10 }} wrap>
+      <Space size={16} style={{ marginBottom: 12 }} wrap>
         <Typography.Text style={{ fontSize: 12, color: 'var(--zb-text-2)' }}>
           近 24h 新触发 <b className="zb-num">{fired}</b> 条 · 已恢复 <b className="zb-num">{resolved}</b> 条
         </Typography.Text>

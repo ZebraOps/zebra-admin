@@ -319,7 +319,7 @@ export default function Notification() {
                   />
 
                   <div style={{ marginTop: 8 }}>
-                    <Space size={8} wrap style={{ marginBottom: 6 }}>
+                    <Space size={8} wrap style={{ marginBottom: 8 }}>
                       <Typography.Text strong>通道健康度</Typography.Text>
                       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                         近 24 小时 · 只算已发送/失败，跳过（静默、冷却、抖动抑制）不算失败
@@ -442,7 +442,7 @@ export default function Notification() {
                         render: (_, r) => (
                           <span className="zo-text-caption">
                             {periodText(r)} · {r.handoff_time || '09:00'} 交接
-                            {r.workdays_only ? <Tag style={{ marginLeft: 6 }}>仅工作日</Tag> : null}
+                            {r.workdays_only ? <Tag style={{ marginLeft: 8 }}>仅工作日</Tag> : null}
                           </span>
                         )
                       },
@@ -503,7 +503,7 @@ export default function Notification() {
                     onChanged={load}
                   />
 
-                  <Space style={{ marginTop: 16, marginBottom: 6 }}>
+                  <Space style={{ marginTop: 16, marginBottom: 8 }}>
                     <Typography.Text strong>节假日 / 调休</Typography.Text>
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                       「仅工作日」的值班表靠它判断哪天不换人；调休上班（周六补班）按工作日算
@@ -545,7 +545,7 @@ export default function Notification() {
                     ]}
                   />
 
-                  <Space style={{ marginTop: 16, marginBottom: 6 }}>
+                  <Space style={{ marginTop: 16, marginBottom: 8 }}>
                     <Typography.Text strong>联系人绑定</Typography.Text>
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                       飞书 @ 人需要 open_id；没绑定就只发纯文本（不猜，避免 @ 错人）

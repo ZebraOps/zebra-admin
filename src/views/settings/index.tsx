@@ -287,7 +287,7 @@ export default function PlatformSettings() {
               }}
             >
               <div style={{ width: 260, flex: 'none' }}>
-                <Space size={6} wrap>
+                <Space size={8} wrap>
                   <Typography.Text strong>{it.label}</Typography.Text>
                   {it.source === '平台配置' ? <Tag color="blue">已改</Tag> : null}
                   {it.secret ? <Tag color="orange">敏感</Tag> : null}

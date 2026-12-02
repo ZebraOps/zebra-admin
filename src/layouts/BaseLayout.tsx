@@ -150,7 +150,9 @@ export default function BaseLayout() {
             // 于是每个页面都多出约 38px 的可滚高度——首页小马对话里滚到底，滚动链把事件
             // 传给外层，整页就被推上去又弹回来（「一上一下在动」）。背景由 viewport 的
             // min-height 撑住，这里不再重复保留高度。
-            style={{ padding: isMobile ? 12 : 18, background: 'transparent' }}
+            // 页面外框：桌面 24 / 窄屏 12。原来是 18，审计与视觉复核都指出"左右贴边"，
+            // 而 18 又不在 4 的网格上 —— 直接归到 24。
+            style={{ padding: isMobile ? 12 : 24, background: 'transparent' }}
           >
             <div className="zb-shell__content-inner">
               <div className="zb-shell__panel" ref={panelRef}>

@@ -458,7 +458,7 @@ export default function AlertCenter() {
                 title: '事件',
                 dataIndex: 'title',
                 render: (v: string, r) => (
-                  <Space size={6}>
+                  <Space size={8}>
                     <span
                       className={`zo-dot zo-dot-${(r.severity || 'P2').toLowerCase()}`}
                       style={{ width: 6, height: 6, borderRadius: 3, display: 'inline-block' }}
@@ -701,7 +701,7 @@ export default function AlertCenter() {
               {(detail as any).suppressed_by ? (
                 <Descriptions.Item label="抑制关系">
                   被「{(detail as any).suppressed_by_name || `#${(detail as any).suppressed_by}`}」抑制
-                  <span style={{ color: 'var(--zo-text-3)', marginLeft: 6 }}>（不单独通知）</span>
+                  <span style={{ color: 'var(--zo-text-3)', marginLeft: 8 }}>（不单独通知）</span>
                 </Descriptions.Item>
               ) : (detail as any).suppressed_children ? (
                 <Descriptions.Item label="抑制关系">

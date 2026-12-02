@@ -273,7 +273,7 @@ body::before {
   white-space: nowrap;
   background: var(--zb-surface2) !important;
   border-bottom: 1px solid var(--zb-border) !important;
-  padding: 11px 12px !important;
+  padding: 12px !important;
 }
 .ant-table-tbody > tr > td {
   line-height: 1.45 !important;
@@ -508,7 +508,7 @@ textarea.ant-input:disabled {
 
 .ant-pro-table-list-toolbar-container {
   /* 标题栏与表格之间要留出气口：底部 8 + 表格 wrapper 的 8 = 16 */
-  padding: 16px 18px 8px !important;
+  padding: 16px 16px 12px !important;
   border-bottom: none;
 }
 /* 表格块与上方工具栏之间的间距见下方合并后的 .ant-table-wrapper 规则 */
@@ -688,7 +688,7 @@ textarea.ant-input:disabled {
 
 .zb-page__surface {
   position: relative;
-  padding: 18px 18px 12px;
+  padding: 16px 16px 12px;
   border: 1px solid var(--zb-border);
   border-radius: var(--zb-r-lg);
   background: color-mix(in srgb, var(--zb-surface) 96%, transparent);
@@ -2815,8 +2815,8 @@ body.zb-resizing iframe { pointer-events: none; }
 
 .zb-cmd__btn {
   justify-content: space-between;
-  gap: 10px;
-  padding: 0 9px 0 13px;
+  gap: 8px;
+  padding: 0 8px 0 12px;
   border: 0;
   background: transparent;
   color: var(--zb-text-2);
@@ -2871,8 +2871,8 @@ body.zb-resizing iframe { pointer-events: none; }
 
 /* 尺寸与变体：同一组件在不同场景统一语言，但允许两档高度 */
 .zb-cmd--sm { height: 28px; border-radius: 14px; }
-.zb-cmd--sm .zb-cmd__btn { font-size: 12px; padding: 0 7px 0 11px; }
-.zb-cmd--sm .zb-cmd__field { padding: 0 7px 0 11px; }
+.zb-cmd--sm .zb-cmd__btn { font-size: 12px; padding: 0 8px 0 12px; }
+.zb-cmd--sm .zb-cmd__field { padding: 0 8px 0 12px; }
 .zb-cmd--sm .zb-cmd__key { min-width: 18px; height: 18px; font-size: 11px; }
 
 .zb-cmd--ghost { background: transparent; border: 1px solid var(--zb-border); }
@@ -2907,3 +2907,8 @@ body.zb-resizing iframe { pointer-events: none; }
   transition: background-color 150ms ease, color 150ms ease;
 }
 .zb-cmd__clear:hover { background: color-mix(in srgb, var(--zb-text-1) 14%, transparent); color: var(--zb-text-1); }
+
+
+/* 卡片内边距统一到网格：默认 16，小卡片 12；ProTable 的卡片体仍由上面那条置 0 */
+.ant-card:not(.ant-card-small) > .ant-card-body { padding: var(--zb-sp-4, 16px) !important; }
+.ant-card-small > .ant-card-body { padding: var(--zb-sp-4, 16px) !important; }

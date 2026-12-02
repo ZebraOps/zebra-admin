@@ -84,7 +84,7 @@ function Kpi({ label, value, hint, tone = 'accent', icon }: {
 function Section({ title, en, children }: { title: string; en: string; children: React.ReactNode }) {
   return (
     <div style={{ ...cardStyle, height: '100%' }}>
-      <div style={{ marginBottom: 14 }}>
+      <div style={{ marginBottom: 16 }}>
         <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--zb-text-1)' }}>{title}</div>
         <div className="zb-section-label" style={{ marginTop: 4 }}>{en}</div>
       </div>
@@ -387,9 +387,9 @@ export default function HomePage() {
             </Col>
             <Col xs={24} lg={10}>
               <Section title="最近 7 天发布" en="LAST 7 DAYS">
-                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, height: 130 }}>
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, height: 130 }}>
                   {week.map((d) => (
-                    <div key={d.day} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                    <div key={d.day} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
                       <span style={{ fontSize: 12, color: 'var(--zb-text-3)', fontFamily: 'var(--zb-font-mono)' }}>{d.total || ''}</span>
                       <div style={{ width: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', height: 80 }}>
                         {d.failed > 0 && <div style={{ height: `${(d.failed / maxWeek) * 80}px`, background: 'var(--zb-danger)' }} />}
@@ -407,7 +407,7 @@ export default function HomePage() {
           <Section title="我发布过的应用" en="MY APPLICATIONS">
             {loading ? <Skeleton active paragraph={{ rows: 2 }} /> : myApps.length ? (
               myApps.slice(0, 8).map((a) => (
-                <div key={a.pid} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: '1px solid var(--zb-border)' }}>
+                <div key={a.pid} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--zb-border)' }}>
                   {statusIcon(a.lastStatus)}
                   <span style={{ fontSize: 13, fontWeight: 500, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {appNames[a.pid] || `项目 ${a.pid}`}
@@ -468,7 +468,7 @@ export default function HomePage() {
             <Col xs={24} lg={12}>
               <Section title="集群健康" en="CLUSTER HEALTH">
                 {loading ? <Skeleton active paragraph={{ rows: 3 }} /> : clusters.length ? clusters.map((c) => (
-                  <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: '1px solid var(--zb-border)' }}>
+                  <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--zb-border)' }}>
                     <span style={{ width: 8, height: 8, borderRadius: 999, background: c.notReady || c.badWorkloads ? 'var(--zb-danger)' : 'var(--zb-success)' }} />
                     <span style={{ fontSize: 13, fontWeight: 500, flex: 1 }}>{c.name}</span>
                     <span style={{ fontSize: 12, color: 'var(--zb-text-2)' }}>节点 {c.totalNodes - c.notReady}/{c.totalNodes}</span>
@@ -497,7 +497,7 @@ export default function HomePage() {
 
           <Section title="最近高危操作" en="RECENT AUDIT">
             {loading ? <Skeleton active paragraph={{ rows: 3 }} /> : audits.length ? audits.slice(0, 8).map((a) => (
-              <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--zb-border)' }}>
+              <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderBottom: '1px solid var(--zb-border)' }}>
                 <Tag color="orange">{a.action}</Tag>
                 <span style={{ fontSize: 13 }}>{a.user}</span>
                 <span style={{ fontSize: 12, color: 'var(--zb-text-3)', fontFamily: 'var(--zb-font-mono)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
