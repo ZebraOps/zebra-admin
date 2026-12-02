@@ -7,6 +7,7 @@ import { useRouteStore, type MenuNode } from '@/store/route';
 import { staticMenus } from '@/router/menus';
 import { useThemeStore } from '@/store/theme';
 import { useAppStore } from '@/store/app';
+import { useAuthStore } from '@/store/auth';
 import { readRecent } from '@/utils/recent';
 
 /**
@@ -28,6 +29,8 @@ interface Cmd {
   tag?: '导航' | '外观' | '布局' | '工具';
   icon: string;
   group: 'recent' | 'page' | 'action';
+  /** 需要访问的页面路径：用户菜单树里没有这个页面就不展示这条动作 */
+  needs?: string;
   run: () => void;
 }
 
@@ -63,7 +66,12 @@ export default function GlobalSearch({ open, onClose }: Props) {
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const menus = dynamicMenus.length > 0 ? dynamicMenus : staticMenus;
+  // 与 GlobalSider 完全一致：超管兜底静态树，普通用户只认后端下发的菜单。
+  // 之前这里写的是「动态树为空就退回静态树」—— 一个没有任何角色的用户会在命令面板里
+  // 看到全部页面，点进去却 403。权限展示不能靠"有没有数据"来决定。
+  const menusAll = useAuthStore((s) => s.userInfo?.menus?.all) ?? false;
+  const dynamicHasTree = dynamicMenus.some((m) => (m.children?.length ?? 0) > 0);
+  const menus = menusAll || dynamicHasTree ? (menusAll ? staticMenus : dynamicMenus) : dynamicMenus;
   const allPages = useMemo(() => flattenMenus(menus, t), [menus, t]);
 
   const go = useCallback(
@@ -75,11 +83,17 @@ export default function GlobalSearch({ open, onClose }: Props) {
     [navigate, onClose],
   );
 
+  // 动作里的"导航"是硬编码的，但**是否展示**要看用户菜单里有没有那个页面 ——
+  // 没有 /jobs 权限的人不该在命令面板里看到一个点进去就 403 的动作。
+  const canSee = useCallback((path: string) => allPages.some((x) => x.path === path), [allPages]);
+
   const actions: Cmd[] = useMemo(
-    () => [
+    () =>
+      ([
       {
         id: 'a-unacked',
         label: '看未确认告警',
+        needs: '/alerts',
         tag: '导航',
         icon: 'mdi:bell-alert-outline',
         group: 'action',
@@ -88,6 +102,7 @@ export default function GlobalSearch({ open, onClose }: Props) {
       {
         id: 'a-approvals',
         label: '看待审批动作',
+        needs: '/jobs',
         tag: '导航',
         icon: 'mdi:clipboard-check-outline',
         group: 'action',
@@ -96,6 +111,7 @@ export default function GlobalSearch({ open, onClose }: Props) {
       {
         id: 'a-favorites',
         label: '打开收藏夹',
+        needs: '/favorites',
         tag: '导航',
         icon: 'mdi:star-outline',
         group: 'action',
@@ -146,8 +162,8 @@ export default function GlobalSearch({ open, onClose }: Props) {
           onClose();
         },
       },
-    ],
-    [darkMode, siderCollapsed, toggleThemeScheme, setSiderCollapsed, go, onClose],
+      ] as Cmd[]).filter((a) => !a.needs || canSee(a.needs)),
+    [darkMode, siderCollapsed, toggleThemeScheme, setSiderCollapsed, go, onClose, canSee],
   );
 
   const recents: Cmd[] = useMemo(() => {
