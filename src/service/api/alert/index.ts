@@ -162,6 +162,43 @@ export const putMapping = (body: { name: string; description?: string; mapping: 
 
 export const deleteMapping = (name: string) => http.delete<{ ok: boolean }>(`/alert/api/mappings/${name}`);
 
+export interface MappingDraft {
+  items_path: string;
+  fields: Record<string, string>;
+  labels_path: string;
+  severity_map: Record<string, string>;
+  defaults: Record<string, unknown>;
+}
+
+export interface InferFound {
+  target: string;
+  path: string;
+  why: string;
+}
+
+export interface InferResult {
+  draft: MappingDraft;
+  found: InferFound[];
+  warnings: string[];
+  item_count: number;
+  kind: string;
+}
+
+export interface PreviewResult {
+  item_count: number;
+  count: number;
+  normalized: MappingTestRow[];
+  note: string;
+}
+
+/** 接入向导第一步：从真实样例推断映射草案（不落库） */
+export const inferMapping = (body: { source_kind: string; sample: unknown }) =>
+  http.post<InferResult>('/alert/api/mappings/infer', body);
+
+/** 接入向导第二步：用还没保存的草案试跑，看会生成什么告警 */
+export const previewMapping = (body: { mapping: Record<string, unknown>; sample: unknown }) =>
+  http.post<PreviewResult>('/alert/api/mappings/preview', body);
+
 /** 试映射：给真实样本看翻译结果，不落库 */
 export const testMapping = (name: string, payload: Record<string, unknown>) =>
   http.post<MappingTestResult>(`/alert/api/mappings/${name}/test`, payload);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Card, Drawer, Empty, Input, message, Popconfirm, Space, Table, Tag, Typography } from 'antd';
-import { PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined, RocketOutlined } from '@ant-design/icons';
+import OnboardWizard from './Wizard';
 import dayjs from 'dayjs';
 import * as api from '@/service/api/alert';
 import { isHandledError } from '@/service/request';
@@ -23,6 +24,7 @@ export default function Mappings() {
   const [rows, setRows] = useState<api.MappingRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
   const [mappingText, setMappingText] = useState('{\n  "items_path": "",\n  "fields": {}\n}');
@@ -136,10 +138,13 @@ export default function Mappings() {
         extra={
           <Space>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              新接一个告警源：建模板 → 用真实样本试映射 → 该源往 /alert/api/ingest/map/&lt;模板名&gt; 发
+              接一个新源：向导两步（贴样例自动推断 → 试跑确认），手写模板仍可用
             </Typography.Text>
-            <Button type="primary" size="small" icon={<PlusOutlined />} onClick={openNew}>
-              新建模板
+            <Button size="small" icon={<PlusOutlined />} onClick={openNew}>
+              手写模板
+            </Button>
+            <Button type="primary" size="small" icon={<RocketOutlined />} onClick={() => setWizardOpen(true)}>
+              接入向导
             </Button>
           </Space>
         }
@@ -255,6 +260,8 @@ export default function Mappings() {
           ) : null}
         </Space>
       </Drawer>
+
+      <OnboardWizard open={wizardOpen} onClose={() => setWizardOpen(false)} onDone={load} />
     </Space>
   );
 }
