@@ -199,6 +199,26 @@ export const inferMapping = (body: { source_kind: string; sample: unknown }) =>
 export const previewMapping = (body: { mapping: Record<string, unknown>; sample: unknown }) =>
   http.post<PreviewResult>('/alert/api/mappings/preview', body);
 
+export interface NoiseDraft {
+  matchers: { name: string; value: string; isRegex: boolean }[];
+  matched: number;
+  bucket: number;
+  open_ids: number[];
+  note: string;
+}
+
+/** 噪声行 → 静默草案（会统计命中多少条）。不落库。 */
+export const noiseSilenceDraft = (body: { service: string; name: string; hours?: number; scope?: 'alert' | 'service' }) =>
+  http.post<NoiseDraft>('/alert/api/noise/silence-draft', body);
+
+/** 全局静默：按 labels 匹配，到期自动失效 */
+export const createSilence = (body: {
+  matchers: { name: string; value: string; isRegex: boolean }[];
+  minutes: number;
+  reason?: string;
+  actor?: string;
+}) => http.post<{ ok: boolean; id: number; ends_at: string }>('/alert/api/silences', body);
+
 /** 试映射：给真实样本看翻译结果，不落库 */
 export const testMapping = (name: string, payload: Record<string, unknown>) =>
   http.post<MappingTestResult>(`/alert/api/mappings/${name}/test`, payload);
@@ -308,7 +328,15 @@ export const deleteOncall = (name: string) => http.delete<{ ok: boolean }>(`/ale
 
 export const listOverrides = (rotation_name?: string) =>
   http.get<{ items: OverrideRow[] }>('/alert/api/oncall/overrides', rotation_name ? { rotation_name } : undefined);
-export const createOverride = (b: { rotation_name: string; member: string; start_at: string; end_at: string; reason?: string }) =>
+export const createOverride = (b: {
+  rotation_name: string;
+  member: string;
+  start_at: string;
+  end_at: string;
+  reason?: string;
+  /** reject = 时段冲突 409（默认）；replace = 清掉重叠的换班再写 */
+  on_conflict?: 'reject' | 'replace';
+}) =>
   http.post<OverrideRow>('/alert/api/oncall/overrides', b);
 export const deleteOverride = (id: number) => http.delete<{ ok: boolean }>(`/alert/api/oncall/overrides/${id}`);
 
@@ -409,6 +437,10 @@ export const listHolidays = (from?: string, to?: string) =>
     { from, to }
   );
 export const putHoliday = (b: HolidayRow) => http.put<HolidayRow>('/alert/api/oncall/holidays', b);
+
+/** 批量写入节假日/调休：一次导入一段日期，不做 N 次 PUT */
+export const putHolidaysBatch = (b: { items: HolidayRow[]; overwrite?: boolean }) =>
+  http.post<{ ok: boolean; written: number; skipped: number; total: number }>('/alert/api/oncall/holidays/batch', b);
 export const deleteHoliday = (day: string) =>
   http.delete<{ ok: boolean }>(`/alert/api/oncall/holidays/${day}`);
 

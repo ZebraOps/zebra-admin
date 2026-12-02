@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Button,
   Card,
@@ -46,6 +46,9 @@ export default function Notification() {
   const [calRot, setCalRot] = useState<string>('');
   const [rotations, setRotations] = useState<api.RotationRow[]>([]);
   const [overrides, setOverrides] = useState<api.OverrideRow[]>([]);
+  const [btOpen, setBtOpen] = useState(false);
+  const [btForm] = Form.useForm();
+  const ovValuesRef = useRef<any>(null);
   const [health, setHealth] = useState<api.ChannelHealth[]>([]);
   const [contacts, setContacts] = useState<api.ContactRow[]>([]);
   const [holidays, setHolidays] = useState<api.HolidayRow[]>([]);
@@ -175,16 +178,56 @@ export default function Notification() {
     load();
   };
 
-  const saveOverride = async () => {
-    const v = await ovForm.validateFields();
-    await api.createOverride({
+  const saveOverride = async (onConflict: 'reject' | 'replace' = 'reject') => {
+    const v = onConflict === 'replace' && ovValuesRef.current ? ovValuesRef.current : await ovForm.validateFields();
+    if (onConflict === 'reject') ovValuesRef.current = v;
+    const body = {
       rotation_name: v.rotation_name,
       member: v.member,
       start_at: dayjs(v.range[0]).toISOString(),
       end_at: dayjs(v.range[1]).toISOString(),
-      reason: v.reason || ''
-    });
-    setOvOpen(false);
+      reason: v.reason || '',
+      on_conflict: onConflict
+    };
+    try {
+      await api.createOverride(body);
+      setOvOpen(false);
+      load();
+    } catch (err: any) {
+      // 409 表示该时段已经有人顶班。直接失败会让用户只能先去日历里删记录，
+      // 所以把冲突原文摆出来，并给一个显式的「替换」——替换会删掉重叠的那几条。
+      const detail = err?.response?.data?.detail || err?.message || String(err);
+      if (String(err?.response?.status) === '409' || String(detail).includes('该时段已有换班')) {
+        Modal.confirm({
+          title: '这个时段已经有人换班',
+          content: detail,
+          okText: '替换（删除重叠记录）',
+          cancelText: '返回修改',
+          okButtonProps: { danger: true },
+          onOk: () => saveOverride('replace'),
+        });
+        return;
+      }
+      message.error('保存换班失败');
+    }
+  };
+
+  const saveHolidaysBatch = async () => {
+    const v = await btForm.validateFields();
+    const start = dayjs(v.range[0]);
+    const end = dayjs(v.range[1]);
+    const items: api.HolidayRow[] = [];
+    for (let d = start; !d.isAfter(end, 'day'); d = d.add(1, 'day')) {
+      if (v.skipWeekend && [0, 6].includes(d.day())) continue;
+      items.push({ day: d.format('YYYY-MM-DD'), name: v.name || '', kind: v.kind || 'holiday', note: '' });
+    }
+    if (!items.length) {
+      message.warning('这个区间里没有可写入的日期');
+      return;
+    }
+    const r = await api.putHolidaysBatch({ items, overwrite: true });
+    message.success(`已写入 ${r.written} 天${r.skipped ? `，跳过 ${r.skipped} 天` : ''}`);
+    setBtOpen(false);
     load();
   };
 
@@ -514,6 +557,12 @@ export default function Notification() {
                     }}>
                       新增
                     </Button>
+                    <Button size="small" onClick={() => {
+                      btForm.setFieldsValue({ kind: 'holiday', skipWeekend: false, name: '' });
+                      setBtOpen(true);
+                    }}>
+                      批量导入
+                    </Button>
                   </Space>
                   <Table<api.HolidayRow>
                     size="small"
@@ -716,6 +765,39 @@ export default function Notification() {
         </Form>
       </Modal>
 
+      {/* 节假日批量导入 */}
+      <Modal
+        open={btOpen}
+        title="批量导入节假日 / 调休"
+        onCancel={() => setBtOpen(false)}
+        onOk={saveHolidaysBatch}
+        okText="写入"
+        destroyOnHidden
+      >
+        <Form form={btForm} layout="vertical" style={{ marginTop: 12 }}>
+          <Form.Item name="range" label="日期区间" rules={[{ required: true, message: '选择起止日期' }]}>
+            <DatePicker.RangePicker style={{ width: '100%' }} />
+          </Form.Item>
+          <Form.Item name="name" label="名称" tooltip="例如「春节」「国庆调休」，只作备注">
+            <Input placeholder="春节" />
+          </Form.Item>
+          <Form.Item name="kind" label="类型" initialValue="holiday">
+            <Select
+              options={[
+                { label: '节假日（休息，不交接）', value: 'holiday' },
+                { label: '调休上班（按工作日算）', value: 'workday' },
+              ]}
+            />
+          </Form.Item>
+          <Form.Item name="skipWeekend" label="跳过周六周日" valuePropName="checked" tooltip="法定假期含周末时，周末不重复写入">
+            <Switch />
+          </Form.Item>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            区间内每一天都会写成一条记录，已存在的日期会被覆盖。
+          </Typography.Text>
+        </Form>
+      </Modal>
+
       {/* 节假日 */}
       <Modal open={hdOpen} title="新增节假日 / 调休" onCancel={() => setHdOpen(false)} onOk={saveHoliday} okText="保存" destroyOnClose>
         <Form form={hdForm} layout="vertical">
@@ -760,7 +842,7 @@ export default function Notification() {
       </Modal>
 
       {/* 临时换班 */}
-      <Modal open={ovOpen} title="临时换班" onCancel={() => setOvOpen(false)} onOk={saveOverride} okText="保存" destroyOnClose>
+      <Modal open={ovOpen} title="临时换班" onCancel={() => setOvOpen(false)} onOk={() => saveOverride()} okText="保存" destroyOnClose>
         <Form form={ovForm} layout="vertical">
           <Row gutter={8}>
             <Col span={12}>

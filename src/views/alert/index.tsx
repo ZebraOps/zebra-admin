@@ -1,5 +1,6 @@
 import { CommandButton } from '@/components/ui';
 import { fmtCount } from '@/utils';
+import SilenceFromNoise from './SilenceFromNoise';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Badge,
@@ -116,6 +117,7 @@ export default function AlertCenter() {
   const [keyword, setKeyword] = useState('');
   const [detail, setDetail] = useState<AlertRow | null>(null);
   const [noise, setNoise] = useState<api.NoiseRow[]>([]);
+  const [noiseRow, setNoiseRow] = useState<api.NoiseRow | null>(null);
   const [metrics, setMetrics] = useState<api.AlertMetrics | null>(null);
   const [incidents, setIncidents] = useState<api.IncidentRow[]>([]);
 
@@ -425,11 +427,22 @@ export default function AlertCenter() {
                 render: (v: number) => (v > 0 ? <b>{v}</b> : '0')
               },
               { title: '重复', dataIndex: 'total_signals', width: 80 },
-              { title: '条数', dataIndex: 'occurrences', width: 80 }
+              { title: '条数', dataIndex: 'occurrences', width: 80 },
+              {
+                title: '处理',
+                width: 90,
+                render: (_: unknown, r) => (
+                  <Button size="small" onClick={() => setNoiseRow(r)}>
+                    静默规则
+                  </Button>
+                )
+              }
             ]}
           />
         )}
       </Card>
+
+      <SilenceFromNoise row={noiseRow} onClose={() => setNoiseRow(null)} onDone={load} />
 
       {/* 事件聚合（L4）：一次故障 = 一个事件 */}
       {incidents.length ? (
