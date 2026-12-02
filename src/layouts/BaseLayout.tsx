@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useRef } from 'react';
 import { Layout, Drawer } from 'antd';
 import { Outlet, useLocation } from 'react-router';
 import { useAppStore } from '@/store/app';
+import { recordRecent } from '@/utils/recent';
 
 const { Sider, Header, Content } = Layout;
 const GlobalHeader = lazy(() => import('./components/GlobalHeader'));
@@ -30,6 +31,8 @@ export default function BaseLayout() {
   const themeDrawerVisible = useAppStore((s) => s.themeDrawerVisible);
 
   useEffect(() => {
+    // 记一条"最近访问"，给命令面板的「最近」分组用
+    recordRecent(pathname);
     const el = panelRef.current;
     if (!el || !reloadFlag) return;
     // 只动 transform / opacity，且终点是"没有变换"，动画被打断也不会停在半路
