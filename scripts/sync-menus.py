@@ -87,7 +87,7 @@ SPEC: list[tuple[str, str, str, str, str | None, int]] = [
     ("governance", "平台治理", "/governance", "mdi:shield-check-outline", "platform", 4),
     ("governance_logs", "请求日志", "/governance/logs", "mdi:format-list-bulleted", "governance", 1),
     ("governance_audit_replay", "审计回放", "/governance/audit-replay", "mdi:history", "governance", 2),
-    ("settings", "平台设置", "/settings", "mdi:cog", "platform", 5),
+    ("settings", "平台设置", "/settings", "mdi:cog-outline", "governance", 3),
 ]
 
 

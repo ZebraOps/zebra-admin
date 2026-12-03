@@ -182,11 +182,10 @@ export const staticMenus: MenuNode[] = [
         children: [
           { key: 'governance_logs', label: 'route.governance_logs', icon: 'mdi:format-list-bulleted', path: '/governance/logs', order: 1 },
           { key: 'governance_audit_replay', label: 'route.governance_audit_replay', icon: 'mdi:history', path: '/governance/audit-replay', order: 2 },
+          // 平台设置挂在治理下：它管的是平台行为参数，和日志/回放同属「平台自身怎么跑」
+          { key: 'settings', label: 'route.settings', icon: 'mdi:cog-outline', path: '/settings', order: 3 },
         ]
       },
-      // 平台设置只有这一条：以前还有一条「系统管理」(/settings) 指向同一个页面，
-      // 两条都叫平台设置、都渲染 PlatformSettings，属于重复项，已合并。
-      { key: 'settings', label: 'route.settings', icon: 'mdi:cog', path: '/settings', order: 5 }
     ]
   }
 ];
