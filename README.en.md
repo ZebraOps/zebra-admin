@@ -9,20 +9,20 @@ The single frontend console for the ZebraOps platform. React 19 + TypeScript + V
 ![Ant Design](https://img.shields.io/badge/Ant%20Design-5-0170FE?logo=antdesign)
 
 <!-- zebra-platform-map: identical in all 10 repos; change one, change them all -->
-> **One service of the ZebraOps platform.** Website <https://web.zops.org.cn> · Docs <https://web.zops.org.cn/docs.html> · One-command full demo: [ZebraDemo](https://gitlab.com/zebra-ops/zebraops)
+> **One service of the ZebraOps platform.** Website <https://web.zops.org.cn> · Docs <https://web.zops.org.cn/docs.html> · One-command full demo: [ZebraDemo](https://github.com/ZebraOps/zebraops)
 
 | Service | Responsibility | Port |
 | --- | --- | --- |
-| [ZebraGateway](https://gitlab.com/zebra-ops/zebra-gateway) | Single entry: JWT auth, dynamic routes, allowlist, access log | 4121 |
-| [ZebraRBAC](https://gitlab.com/zebra-ops/zebra-rbac) | Users, departments, roles, permission points, menu tree | 4122 |
-| [ZebraCICD](https://gitlab.com/zebra-ops/zebra-cicd) | Applications, builds, releases, K8s clusters and hosts | 4123 |
-| [ZebraRAG](https://gitlab.com/zebra-ops/zebra-rag) | Knowledge base, chunking, retrieval, evaluation | 4124 |
-| [ZebraAgent](https://gitlab.com/zebra-ops/zebra-agent) | Agent, MCP tool surface, XiaoMa assistant | 4125 |
-| [ZebraAlert](https://gitlab.com/zebra-ops/zebraalert) | Alert ingest, normalize, noise control, on-call, incidents | 4127 |
-| [ZebraJob](https://gitlab.com/zebra-ops/zebrajob) | Scheduler kernel, multi-step orchestration, approvals, retries | 4128 |
-| [**ZebraAdmin**](https://gitlab.com/zebra-ops/zebra-admin) | Web console (React, the only frontend) | 4120 |
-| [ZebraWeb](https://gitlab.com/zebra-ops/zebraweb) | Website (static single page, bilingual) | 5173 |
-| [ZebraDemo](https://gitlab.com/zebra-ops/zebraops) | Demo stack orchestration + project overview | 8080 |
+| [ZebraGateway](https://github.com/ZebraOps/zebra-gateway) | Single entry: JWT auth, dynamic routes, allowlist, access log | 4121 |
+| [ZebraRBAC](https://github.com/ZebraOps/zebra-rbac) | Users, departments, roles, permission points, menu tree | 4122 |
+| [ZebraCICD](https://github.com/ZebraOps/zebra-cicd) | Applications, builds, releases, K8s clusters and hosts | 4123 |
+| [ZebraRAG](https://github.com/ZebraOps/zebra-rag) | Knowledge base, chunking, retrieval, evaluation | 4124 |
+| [ZebraAgent](https://github.com/ZebraOps/zebra-agent) | Agent, MCP tool surface, XiaoMa assistant | 4125 |
+| [ZebraAlert](https://github.com/ZebraOps/zebraalert) | Alert ingest, normalize, noise control, on-call, incidents | 4127 |
+| [ZebraJob](https://github.com/ZebraOps/zebrajob) | Scheduler kernel, multi-step orchestration, approvals, retries | 4128 |
+| [**ZebraAdmin**](https://github.com/ZebraOps/zebra-admin) | Web console (React, the only frontend) | 4120 |
+| [ZebraWeb](https://github.com/ZebraOps/zebraweb) | Website (static single page, bilingual) | 5173 |
+| [ZebraDemo](https://github.com/ZebraOps/zebraops) | Demo stack orchestration + project overview | 8080 |
 
 ## 🧱 Tech Stack
 
@@ -179,15 +179,15 @@ The platform is split across repos in a private GitLab group (`zebra-ops`):
 
 | Repo | Role |
 |---|---|
-| [ZebraGateway](https://gitlab.com/zebra-ops/zebra-gateway) | API gateway (auth + dynamic routing + reverse proxy) |
-| [ZebraRBAC](https://gitlab.com/zebra-ops/zebra-rbac) | Identity & permissions (JWT issuer) |
-| [ZebraCICD](https://gitlab.com/zebra-ops/zebra-cicd) | Release center / K8s execution hub |
-| [ZebraRAG](https://gitlab.com/zebra-ops/zebra-rag) | Knowledge base & hybrid retrieval |
-| [ZebraAgent](https://gitlab.com/zebra-ops/zebra-agent) | AI layer: MCP tool surface + Xiaoma assistant |
-| [ZebraAlert](https://gitlab.com/zebra-ops/zebraalert) | Alert intake & response |
-| [ZebraJob](https://gitlab.com/zebra-ops/zebrajob) | Scheduler & orchestration |
-| [ZebraOps](https://gitlab.com/zebra-ops/zebraops) | Project front door + one-command demo stack |
-| [ZebraWeb](https://gitlab.com/zebra-ops/zebraweb) | Marketing site |
+| [ZebraGateway](https://github.com/ZebraOps/zebra-gateway) | API gateway (auth + dynamic routing + reverse proxy) |
+| [ZebraRBAC](https://github.com/ZebraOps/zebra-rbac) | Identity & permissions (JWT issuer) |
+| [ZebraCICD](https://github.com/ZebraOps/zebra-cicd) | Release center / K8s execution hub |
+| [ZebraRAG](https://github.com/ZebraOps/zebra-rag) | Knowledge base & hybrid retrieval |
+| [ZebraAgent](https://github.com/ZebraOps/zebra-agent) | AI layer: MCP tool surface + Xiaoma assistant |
+| [ZebraAlert](https://github.com/ZebraOps/zebraalert) | Alert intake & response |
+| [ZebraJob](https://github.com/ZebraOps/zebrajob) | Scheduler & orchestration |
+| [ZebraOps](https://github.com/ZebraOps/zebraops) | Project front door + one-command demo stack |
+| [ZebraWeb](https://github.com/ZebraOps/zebraweb) | Marketing site |
 
 ## 📚 Documentation
 
