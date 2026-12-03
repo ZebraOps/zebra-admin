@@ -52,6 +52,9 @@
   --zb-success: #067647;
   --zb-warning: #B45309;
   --zb-danger: #B42318;
+  /* 压在危险色上的文字：深色模式下 danger 提亮成 #F97066，
+     写死白字只有 2.79:1；墨字 7.11:1。与 --zb-on-accent 同一套思路。 */
+  --zb-on-danger: #FFFFFF;
   --zb-info: #475467;
   /* 官方四色：黑 #0A0A0A（主视觉）/ 白 #FFFFFF（内容空间）/ 灰 #777777（辅助）/
      深灰 #202020（数据面板、卡片）。层次与边框一律由「黑按透明度」派生，不再引入第五个色相。 */
@@ -111,6 +114,7 @@
   --zb-success: #47CD89;
   --zb-warning: #FDB022;
   --zb-danger:  #F97066;
+  --zb-on-danger: #0A0A0A;
   --zb-info:    #98A2B3;
 
   /* antd 主按钮文字用的是 colorTextLightSolid（白）；深色下主按钮是纸白底，
@@ -2391,7 +2395,7 @@ body.zb-resizing iframe { pointer-events: none; }
 .ant-btn-primary.ant-btn-dangerous {
   background: var(--zb-danger) !important;
   border-color: var(--zb-danger) !important;
-  color: #fff !important;
+  color: var(--zb-on-danger) !important;
 }
 .ant-btn-primary.ant-btn-dangerous:not(:disabled):hover {
   background: color-mix(in srgb, var(--zb-danger) 86%, #000) !important;
