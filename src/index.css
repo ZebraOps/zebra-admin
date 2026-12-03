@@ -1266,11 +1266,19 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
 }
 .zb-pager__btn:hover:not(:disabled) { background: var(--zb-surface2); color: var(--zb-text-1); }
 .zb-pager__btn.is-active {
-  background: var(--zb-accent);
-  color: #fff;
+  /* 不能是「实底强调色 + 写死白字」：深色模式下强调色是纸白 #F5F5F5，
+     于是变成白底白字的一小块（用户原话「分页背景太亮」）。
+     统一用淡强调底 + 强调色字 + 强调色边，两套主题都成立。 */
+  background: color-mix(in srgb, var(--zb-accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--zb-accent) 34%, transparent);
+  color: var(--zb-accent);
   font-weight: 600;
 }
-.zb-pager__btn.is-active:hover:not(:disabled) { background: var(--zb-accent); color: #fff; }
+.zb-pager__btn.is-active:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--zb-accent) 18%, transparent);
+  border-color: color-mix(in srgb, var(--zb-accent) 34%, transparent);
+  color: var(--zb-accent);
+}
 .zb-pager__btn:disabled { color: var(--zb-text-3); cursor: not-allowed; opacity: .4; }
 .zb-pager__gap { color: var(--zb-text-3); letter-spacing: 1px; }
 .zb-pager--compact .zb-pager__btn { min-width: 26px; height: 26px; }
@@ -1307,13 +1315,16 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
 .ant-pagination .ant-pagination-item a { color: var(--zb-text-2); font-size: var(--zb-fs-caption); }
 .ant-pagination .ant-pagination-item:hover { background: var(--zb-surface2); }
 .ant-pagination .ant-pagination-item-active {
-  background: var(--zb-accent);
-  border-color: var(--zb-accent);
+  background: color-mix(in srgb, var(--zb-accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--zb-accent) 34%, transparent);
 }
 .ant-pagination .ant-pagination-item-active a,
 .ant-pagination .ant-pagination-item-active:hover a,
-.ant-pagination .ant-pagination-item-active a:focus { color: #fff !important; font-weight: 600; }
-.ant-pagination .ant-pagination-item-active:hover { background: var(--zb-accent); border-color: var(--zb-accent); }
+.ant-pagination .ant-pagination-item-active a:focus { color: var(--zb-accent) !important; font-weight: 600; }
+.ant-pagination .ant-pagination-item-active:hover {
+  background: color-mix(in srgb, var(--zb-accent) 18%, transparent);
+  border-color: color-mix(in srgb, var(--zb-accent) 34%, transparent);
+}
 .ant-pagination .ant-pagination-prev .ant-pagination-item-link,
 .ant-pagination .ant-pagination-next .ant-pagination-item-link {
   border: none;
