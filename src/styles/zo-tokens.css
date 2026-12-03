@@ -385,18 +385,34 @@
   background: transparent !important;
   border-color: transparent !important;
   color: var(--zo-text-1) !important;
-  padding-inline: 0 !important;
+  /* 内距必须左右对称：以前写 padding-inline: 0，再靠 ::before 的 margin-right 撑开，
+     结果是「圆点 + 文字」整体贴在左边、右侧零留白，看起来像文字没居中
+     （实例：「命中路径」列里带底色的「向量」标签，左 13px / 右 1px）。 */
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 6px !important;
   margin-inline-end: 10px !important;
   font-size: 13px;
 }
-.ant-table-tbody .ant-tag::before {
+/* 圆点只挂在「带语义色」的标签上；普通标签（如「向量」）不画——
+   没有底色时圆点是唯一的状态线索，有底色时底色本身已经说明了状态。 */
+.ant-table-tbody .ant-tag-red::before,
+.ant-table-tbody .ant-tag-volcano::before,
+.ant-table-tbody .ant-tag-orange::before,
+.ant-table-tbody .ant-tag-gold::before,
+.ant-table-tbody .ant-tag-green::before,
+.ant-table-tbody .ant-tag-blue::before,
+.ant-table-tbody .ant-tag-cyan::before,
+.ant-table-tbody .ant-tag-purple::before,
+.ant-table-tbody .ant-tag-geekblue::before,
+.ant-table-tbody .ant-tag-magenta::before {
   content: '';
   display: inline-block;
+  flex: none;
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  margin-right: 6px;
-  vertical-align: middle;
   background: var(--zo-text-faint);
 }
 .ant-table-tbody .ant-tag-red::before,
