@@ -246,7 +246,7 @@ export default function GlobalTab() {
           </div>
         </Tooltip>
         {/* 悬停配色交给 CSS：小马常驻强调色，内联的灰底 hover 会把它压回普通图标 */}
-        <Tooltip title="召唤小马（运维助手）">
+        <Tooltip title="召唤小马（Ctrl+Shift+Z）">
           <div
             id="xiaoma-entry"
             className={`zb-xiaoma-entry${xiaomaOpen ? ' is-open' : ''}`}

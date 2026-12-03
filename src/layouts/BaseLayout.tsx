@@ -5,6 +5,7 @@ import { Layout, Drawer } from 'antd';
 import { Outlet, useLocation } from 'react-router';
 import { useAppStore } from '@/store/app';
 import { recordRecent } from '@/utils/recent';
+import { useXiaomaStore } from '@/store/xiaoma';
 
 const { Sider, Header, Content } = Layout;
 const GlobalHeader = lazy(() => import('./components/GlobalHeader'));
@@ -29,6 +30,23 @@ export default function BaseLayout() {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const meta = metaFor(pathname);
   const themeDrawerVisible = useAppStore((s) => s.themeDrawerVisible);
+
+  // Ctrl/Cmd + Shift + Z：任何页面都能把小马叫出来（再按一次收起）。
+  // 焦点在输入框/编辑区时不拦截 —— 那里 Ctrl+Shift+Z 是「重做」，抢了就毁了编辑体验。
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || e.altKey) return;
+      if (e.key.toLowerCase() !== 'z' && e.code !== 'KeyZ') return;
+      const el = e.target as HTMLElement | null;
+      const tag = el?.tagName;
+      const editing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!el?.isContentEditable;
+      if (editing) return;
+      e.preventDefault();
+      useXiaomaStore.getState().toggle();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   useEffect(() => {
     // 记一条"最近访问"，给命令面板的「最近」分组用

@@ -8,6 +8,7 @@ import { staticMenus } from '@/router/menus';
 import { useThemeStore } from '@/store/theme';
 import { useAppStore } from '@/store/app';
 import { useAuthStore } from '@/store/auth';
+import { useXiaomaStore } from '@/store/xiaoma';
 import { readRecent } from '@/utils/recent';
 
 /**
@@ -90,6 +91,15 @@ export default function GlobalSearch({ open, onClose }: Props) {
   const actions: Cmd[] = useMemo(
     () =>
       ([
+      {
+        id: 'a-xiaoma',
+        label: '召唤小马',
+        hint: 'Ctrl Shift Z',
+        tag: '工具',
+        icon: 'mdi:robot-outline',
+        group: 'action',
+        run: () => useXiaomaStore.getState().setOpen(true),
+      },
       {
         id: 'a-unacked',
         label: '看未确认告警',
