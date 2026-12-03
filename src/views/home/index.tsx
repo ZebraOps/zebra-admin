@@ -133,15 +133,23 @@ export default function HomePage() {
       ]);
       if (!alive) return;
 
-      if (appRes.status === 'fulfilled') setApps((appRes.value as any)?.total ?? 0);
+      // 应用列表接口返回的是数组（不是 {total, records}），所以「应用数量」不能用 .total，
+      // 否则永远是 0。用全量那一页的长度兜底。
+      const countOf = (v: any): number =>
+        Array.isArray(v) ? v.length : Number(v?.total ?? v?.records?.length ?? 0);
+      if (appRes.status === 'fulfilled') setApps(countOf(appRes.value));
       // 应用名映射：取全量（最多 200），失败不影响页面
       try {
         const allApps = await appApi.fetchApplications({ page: 1, size: 200 });
+        const rows: any[] = Array.isArray(allApps) ? (allApps as any[]) : ((allApps as any)?.records ?? []);
         const map: Record<number, string> = {};
-        for (const a of ((allApps as any)?.records ?? [])) {
+        for (const a of rows) {
           map[a.id] = a.c_name || a.e_name || `应用 ${a.id}`;
         }
-        if (alive) setAppNames(map);
+        if (alive) {
+          setAppNames(map);
+          if (rows.length) setApps(rows.length);
+        }
       } catch {
         /* 拿不到就显示项目 id */
       }
