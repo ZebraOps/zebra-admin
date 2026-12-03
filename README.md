@@ -9,6 +9,43 @@ ZebraOps 平台的唯一前端控制台。React 19 + TypeScript + Vite，所有�
 ![Vite](https://img.shields.io/badge/Vite-6-646cff?logo=vite)
 ![Ant Design](https://img.shields.io/badge/Ant%20Design-5-0170FE?logo=antdesign)
 
+<!-- zebra-platform-map: 各仓库同一份，改一处要跟着改其余 9 个 -->
+> **ZebraOps 平台的一个服务。** 官网 <https://web.zops.org.cn> · 系统文档 <https://web.zops.org.cn/docs.html> · 一条命令起全套演示见 [ZebraDemo](https://gitlab.com/zebra-ops/zebraops)
+
+| 服务 | 职责 | 端口 |
+| --- | --- | --- |
+| [ZebraGateway](https://gitlab.com/zebra-ops/zebra-gateway) | 唯一入口：JWT 认证、动态路由、白名单、访问日志 | 4121 |
+| [ZebraRBAC](https://gitlab.com/zebra-ops/zebra-rbac) | 用户 / 部门 / 角色 / 权限点 / 菜单树 | 4122 |
+| [ZebraCICD](https://gitlab.com/zebra-ops/zebra-cicd) | 应用、构建、发布、K8s 集群与主机 | 4123 |
+| [ZebraRAG](https://gitlab.com/zebra-ops/zebra-rag) | 知识库、切片、检索、评测 | 4124 |
+| [ZebraAgent](https://gitlab.com/zebra-ops/zebra-agent) | 智能体、MCP 工具面、小马助手 | 4125 |
+| [ZebraAlert](https://gitlab.com/zebra-ops/zebraalert) | 告警接入、归一、降噪、值班、事件 | 4127 |
+| [ZebraJob](https://gitlab.com/zebra-ops/zebrajob) | 调度内核、多步编排、审批、重试 | 4128 |
+| [**ZebraAdmin**](https://gitlab.com/zebra-ops/zebra-admin) | 控制台（React，唯一前端） | 4120 |
+| [ZebraWeb](https://gitlab.com/zebra-ops/zebraweb) | 官网（静态单页，双语） | 5173 |
+| [ZebraDemo](https://gitlab.com/zebra-ops/zebraops) | 演示栈编排 + 项目总览 | 8080 |
+
+
+## 🧭 在平台里的位置
+
+```text
+浏览器
+  └─ ZebraAdmin（4120，React SPA）
+        └─ ZebraGateway（4121，唯一入口：JWT / 动态路由 / 白名单 / 访问日志）
+              ├─ ZebraRBAC   4122   用户、角色、权限点、菜单树
+              ├─ ZebraCICD   4123   应用、构建、发布、K8s 集群
+              ├─ ZebraRAG    4124   知识库、切片、检索、评测
+              ├─ ZebraAgent  4125   工具面、诊断、小马
+              ├─ ZebraAlert  4127   告警、事件、值班
+              └─ ZebraJob    4128   调度、编排、审批
+```
+
+**边界**：只负责界面与交互。
+
+- 权限判定在 ZebraRBAC（前端拿 `/rbac/authorization` 的结果做按钮显隐，真正的拦截在网关和服务端）；
+- 发布执行在 ZebraCICD，告警在 ZebraAlert，调度在 ZebraJob——控制台只调用它们，不自己算；
+- 不直连数据库、不直连后端服务端口：开发期由 Vite 代理转到网关，生产期由 nginx 反代到网关。
+
 ## 🧱 技术栈
 
 | 分类 | 技术 |
