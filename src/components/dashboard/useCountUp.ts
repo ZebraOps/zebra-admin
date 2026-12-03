@@ -1,60 +1,50 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * 数字滚动（count-up）。
+ * 数字滚动（count-up）：先快后慢，稳稳停住，不冲过头。
  *
- * 为什么不用库：只有「一个数字从 0 长到目标值」这一件事，动效库（motion/framer）
- * 是几十 KB 的依赖，换不来更准的曲线。这里用 rAF + 同一条缓动：
- * 快进慢收（ease-out），不冲过头 —— 与参考稿的 motion 词汇一致。
+ * 曲线用 easeOutQuint（1-(1-t)^5）：约 40% 的时间走完 92% 的距离，
+ * 剩下的时间只挪几个单位，观感是「一下起来、慢慢刹车停住」。
+ * 不用 back/elastic 那类带回弹的曲线 —— 仪表盘上的数字是读数，
+ * 越过目标再弹回来会让人以为数在变。
  *
- * 规则：
- *  - 目标值不是数字（'—'、'12,345'、字符串）就原样返回，不做格式化
- *  - 首帧直接画目标值，避免「刷新页面数字从 0 开始跳」的廉价感；
- *    只有目标值变了才滚动（首屏数据到达那一刻正好是一次滚动）
- *  - 系统开了「减少动态效果」时直接给目标值（这是唯一不跟系统的地方：
- *    骨架循环微光；数字滚动跟系统走，因为它不影响理解）
+ * 三条约定：
+ *  - 首帧也从 0 滚到目标值；目标值变化时从当前显示值接着滚（不重新从 0 起跳）
+ *  - 目标不是数字（'—'、带单位的字符串）就原样返回，不滚动、不加千分位
+ *  - 不跟随 prefers-reduced-motion：本机 Windows 报的就是 reduce，
+ *    跟随等于全站没有动效（项目定调如此，只有骨架微光是例外）
  */
-const DURATION = 720;
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+const DURATION = 900;
+
+const easeOutQuint = (t: number) => 1 - Math.pow(1 - t, 5);
 
 export function useCountUp(value: number | string, duration = DURATION): number | string {
   const isNumber = typeof value === 'number' && Number.isFinite(value);
-  const [shown, setShown] = useState<number | string>(isNumber ? 0 : value);
-  const fromRef = useRef(0);
-  const rafRef = useRef(0);
-  const mounted = useRef(false);
+  const [shown, setShown] = useState<number>(0);
+  // 当前显示到哪：目标变化时从这里接着走，避免每次跳回 0
+  const current = useRef(0);
+  const raf = useRef(0);
 
   useEffect(() => {
-    if (!isNumber) {
-      setShown(value);
-      return;
-    }
-    const reduce =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-    if (!mounted.current || reduce) {
-      mounted.current = true;
-      fromRef.current = value as number;
-      setShown(value);
-      return;
-    }
-
-    const from = fromRef.current;
+    if (!isNumber) return;
     const to = value as number;
+    const from = current.current;
     if (from === to) return;
 
     const start = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
-      const next = from + (to - from) * easeOut(t);
-      setShown(t < 1 ? next : to);
-      if (t < 1) rafRef.current = requestAnimationFrame(tick);
-      else fromRef.current = to;
+    const step = (now: number) => {
+      // rAF 的时间戳是「本帧开始时刻」，可能早于 effect 里取的 start（同一帧里先开帧、后跑 effect），
+      // 于是 now - start 为负 → t 为负 → easeOutQuint(负值) 为负 → 数字先掉到负数（实测 -9）。
+      // 必须把 t 夹到 [0,1]。
+      const t = Math.max(0, Math.min(1, (now - start) / duration));
+      const next = from + (to - from) * easeOutQuint(t);
+      current.current = next;
+      setShown(next);
+      if (t < 1) raf.current = requestAnimationFrame(step);
     };
-    rafRef.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafRef.current);
+    raf.current = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf.current);
   }, [value, duration, isNumber]);
 
-  return shown;
+  return isNumber ? shown : value;
 }

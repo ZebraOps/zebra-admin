@@ -1,4 +1,5 @@
 import { useCountUp } from './useCountUp';
+import CountUp from './CountUp';
 
 export interface GaugeProps {
   /** 0..1 */
@@ -61,7 +62,9 @@ export default function Gauge({
           style={{ transition: 'stroke-dasharray var(--zb-t, 180ms)' }}
         />
       </svg>
-      <div className="zb-gauge__value">{text ?? `${Math.round(v * 100)}%`}</div>
+      <div className="zb-gauge__value">
+        {text ?? <CountUp value={Math.round(v * 100)} suffix="%" />}
+      </div>
       {caption ? <div className="zb-gauge__unit">{caption}</div> : null}
     </div>
   );

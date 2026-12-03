@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import CountUp from './CountUp';
 
 export interface DonutSlice {
   key: string;
@@ -77,7 +78,9 @@ export default function Donut({
           }}
         >
           <div className="zb-gauge__value" style={{ fontSize: Math.round(size * 0.21) }}>
-            {centerValue ?? total}
+            {typeof centerValue === 'number'
+              ? <CountUp value={centerValue} />
+              : (centerValue ?? <CountUp value={total} />)}
           </div>
           {centerLabel ? <div className="zb-gauge__unit">{centerLabel}</div> : null}
         </div>

@@ -293,20 +293,20 @@ export default function HomePage() {
         <>
           <Row gutter={[16, 16]}>
             <Col xs={24} sm={12} xl={6}>
-              <StatTile label="我的发布" value={myTasks.length} loading={loading}
+              <StatTile key="dev-mine" label="我的发布" value={myTasks.length} loading={loading}
                 hint={`近 100 条内 · ${userName || '-'}`} icon={<ThunderboltOutlined />} />
             </Col>
             <Col xs={24} sm={12} xl={6}>
-              <StatTile label="今日发布" value={todayTasks.length} loading={loading}
+              <StatTile key="dev-today" label="今日发布" value={todayTasks.length} loading={loading}
                 hint="按创建时间统计" icon={<AppstoreOutlined />} />
             </Col>
             <Col xs={24} sm={12} xl={6}>
-              <StatTile label="今日失败" value={todayFailed.length} loading={loading}
+              <StatTile key="dev-failed" label="今日失败" value={todayFailed.length} loading={loading}
                 tone={todayFailed.length ? 'danger' : 'ok'}
                 hint={todayFailed.length ? '下方有失败原因' : '今天还没失败过'} icon={<AlertOutlined />} />
             </Col>
             <Col xs={24} sm={12} xl={6}>
-              <StatTile label="应用数量" value={apps} loading={loading}
+              <StatTile key="dev-apps" label="应用数量" value={apps} loading={loading}
                 hint="来自应用管理" icon={<ClusterOutlined />} />
             </Col>
           </Row>
@@ -393,22 +393,22 @@ export default function HomePage() {
         <>
           <Row gutter={[16, 16]}>
             <Col xs={24} sm={12} xl={6}>
-              <StatTile label="非 Ready 节点" value={notReadyTotal} loading={loading}
+              <StatTile key="sre-nodes" label="非 Ready 节点" value={notReadyTotal} loading={loading}
                 tone={notReadyTotal ? 'danger' : 'ok'}
                 hint={`共 ${clusters.reduce((a, c) => a + c.totalNodes, 0)} 个节点`} icon={<ClusterOutlined />} />
             </Col>
             <Col xs={24} sm={12} xl={6}>
-              <StatTile label="异常工作负载" value={badWorkloadTotal} loading={loading}
+              <StatTile key="sre-workloads" label="异常工作负载" value={badWorkloadTotal} loading={loading}
                 tone={badWorkloadTotal ? 'danger' : 'ok'}
                 hint={`共 ${clusters.reduce((a, c) => a + c.totalWorkloads, 0)} 个负载`} icon={<AlertOutlined />} />
             </Col>
             <Col xs={24} sm={12} xl={6}>
-              <StatTile label="今日失败发布" value={todayFailed.length} loading={loading}
+              <StatTile key="sre-failed" label="今日失败发布" value={todayFailed.length} loading={loading}
                 tone={todayFailed.length ? 'danger' : 'ok'}
                 hint="点发布中心看详情" icon={<ThunderboltOutlined />} />
             </Col>
             <Col xs={24} sm={12} xl={6}>
-              <StatTile label="今日高危操作" value={auditToday} loading={loading} tone="warn"
+              <StatTile key="sre-audit" label="今日高危操作" value={auditToday} loading={loading} tone="warn"
                 hint="终端 / 批量命令 / 启停" icon={<SafetyOutlined />} />
             </Col>
           </Row>
@@ -440,7 +440,6 @@ export default function HomePage() {
                   <div style={{ display: 'flex', gap: 24, alignItems: 'center', flexWrap: 'wrap' }}>
                     <Gauge
                       value={nodeTotal ? (nodeTotal - notReadyTotal) / nodeTotal : 0}
-                      text={`${nodeTotal ? Math.round(((nodeTotal - notReadyTotal) / nodeTotal) * 100) : 0}%`}
                       caption={`${nodeTotal - notReadyTotal}/${nodeTotal} 节点就绪`}
                     />
                     <div style={{ flex: 1, minWidth: 220 }}>

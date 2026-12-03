@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { Tooltip } from 'antd';
 import { getAlertStats } from '@/service/api/alert';
 import { fmtCount } from '@/utils';
+import CountUp from '@/components/dashboard/CountUp';
 import { listApprovals } from '@/service/api/job';
 
 /**
@@ -92,7 +93,9 @@ export default function StatusStrip() {
             onClick={() => navigate(s.to)}
             aria-label={`${s.label} ${s.value === null ? '数据不可用' : s.value}`}
           >
-            <span className="zb-status-strip__value">{s.value === null ? '—' : fmtCount(s.value)}</span>
+            <span className="zb-status-strip__value">
+              {s.value === null ? '—' : <CountUp value={s.value} format={fmtCount} />}
+            </span>
             <span className="zb-status-strip__label">{s.label}</span>
           </button>
         </Tooltip>
