@@ -111,8 +111,12 @@ export interface WorkloadPod {
   image_digest?: string;
 }
 
-export const listWorkloads = (clusterId: number, namespace?: string) =>
-  http.get<WorkloadSummary[]>(`/cicd/api/k8s/clusters/${clusterId}/workloads`, namespace ? { namespace } : undefined);
+export const listWorkloads = (clusterId: number, namespace?: string, opts?: { timeout?: number }) =>
+  http.get<WorkloadSummary[]>(
+    `/cicd/api/k8s/clusters/${clusterId}/workloads`,
+    namespace ? { namespace } : undefined,
+    opts
+  );
 
 export const listWorkloadPods = (
   clusterId: number,
@@ -249,8 +253,10 @@ export interface ClusterNode {
   taints?: string;
 }
 
-export const listClusterNodes = (clusterId: number) =>
-  http.get<ClusterNode[]>(`/cicd/api/k8s/clusters/${clusterId}/nodes`);
+// 首页/概览这类「快速看一眼」的场景传 opts.timeout：一个黑洞的 api_server
+// 会让请求一直挂在默认 30s 上，首屏就永远出不来数字。
+export const listClusterNodes = (clusterId: number, opts?: { timeout?: number }) =>
+  http.get<ClusterNode[]>(`/cicd/api/k8s/clusters/${clusterId}/nodes`, undefined, opts);
 
 /** 集群事件 */
 export interface ClusterEvent {
@@ -266,14 +272,19 @@ export interface ClusterEvent {
 
 export const listClusterEvents = (
   clusterId: number,
-  opts?: { namespace?: string; workload?: string; type?: string; limit?: number }
+  opts?: { namespace?: string; workload?: string; type?: string; limit?: number; timeout?: number }
 ) =>
-  http.get<ClusterEvent[]>(`/cicd/api/k8s/clusters/${clusterId}/events`, {
-    namespace: opts?.namespace,
-    workload: opts?.workload,
-    type: opts?.type,
-    limit: opts?.limit ?? 200,
-  });
+  http.get<ClusterEvent[]>(
+    `/cicd/api/k8s/clusters/${clusterId}/events`,
+    {
+      namespace: opts?.namespace,
+      workload: opts?.workload,
+      type: opts?.type,
+      limit: opts?.limit ?? 200,
+    },
+    // timeout 是请求选项，不是查询参数 —— 早前漏传，events 一直吃实例的 30s（实测一条卡 21s）
+    { timeout: opts?.timeout }
+  );
 
 /* ── 配置 / 密钥 / 存储 ───────────────────────────────────── */
 

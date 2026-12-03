@@ -174,6 +174,12 @@ async function request<T = unknown>(config: AxiosRequestConfig): Promise<T> {
   return response.data.data;
 }
 
+/** 单次请求的额外选项：探测类调用要给自己一个短超时，不能被实例的 30s 拖着 */
+export interface RequestOpts {
+  timeout?: number;
+  signal?: AbortSignal;
+}
+
 /**
  * 裸 JSON 后端（ZebraAlert 这类 API-first 服务，不做 {code,msg,data} 信封）。
  *
@@ -213,11 +219,11 @@ export const httpRaw = {
 export const _rawInstance = rawInstance;
 
 export const http = {
-  get: <T = unknown>(url: string, params?: Record<string, unknown>) =>
-    request<T>({ method: 'GET', url, params }),
+  get: <T = unknown>(url: string, params?: Record<string, unknown>, opts?: RequestOpts) =>
+    request<T>({ method: 'GET', url, params, ...opts }),
 
-  post: <T = unknown>(url: string, data?: unknown) =>
-    request<T>({ method: 'POST', url, data }),
+  post: <T = unknown>(url: string, data?: unknown, opts?: RequestOpts) =>
+    request<T>({ method: 'POST', url, data, ...opts }),
 
   put: <T = unknown>(url: string, data?: unknown) =>
     request<T>({ method: 'PUT', url, data }),

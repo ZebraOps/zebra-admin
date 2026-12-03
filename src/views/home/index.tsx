@@ -43,6 +43,9 @@ type Task = {
 type ClusterHealth = {
   id: number;
   name: string;
+  /** 拿不到数据（无凭据 / 超时）：列表里仍然要出现，但数字改成说明文字 */
+  unavailable?: boolean;
+  note?: string;
   notReady: number;
   totalNodes: number;
   badWorkloads: number;
@@ -83,6 +86,8 @@ export default function HomePage() {
   const [audits, setAudits] = useState<any[]>([]);
   // 未恢复告警的级别分布：环形图用它。拿不到就空着，不编数字。
   const [severity, setSeverity] = useState<Record<string, number> | null>(null);
+  // 集群探测单独一条链（要等 k8s 连接，最多 4s），不跟着整页 loading 走
+  const [clusterLoading, setClusterLoading] = useState(true);
   // 服务端按天聚合（前端只有一页数据，历史一多就不准）
   const [serverWeek, setServerWeek] = useState<statsApi.DailyStat[] | null>(null);
   const [myWeekTotal, setMyWeekTotal] = useState<number | null>(null);
@@ -126,61 +131,91 @@ export default function HomePage() {
       const list: Task[] = taskRes.status === 'fulfilled' ? (((taskRes.value as any)?.records ?? []) as Task[]) : [];
       setTasks(list);
 
-      // 集群健康：逐集群取节点与工作负载（最多 5 个，避免首页把接口打爆）
+      // 集群健康：并行探，每个请求 4s 超时，而且**不挡数字块**。
+      // 以前是「逐集群串行 await」——一个黑洞的 api_server 吃满 30s 默认超时，
+      // 四个数字块就一直是骨架（实测首屏 26s，Network 里是 21.8s / 30s 的 canceled）。
+      // 现在：无凭据的集群不去探（必然 500），有凭据的并行探，超时的标「取数超时」；
+      // 探测链独立跑完再填这块面板，别的读数不用等它。
+      const PROBE_TIMEOUT = 4000;
       const cl: any[] = clusterRes.status === 'fulfilled' ? (((clusterRes.value as any)?.records ?? []) as any[]) : [];
-      const health: ClusterHealth[] = [];
-      for (const c of cl.slice(0, 5)) {
-        const [nodesRes, wlRes] = await Promise.allSettled([
-          k8sApi.listClusterNodes(c.id),
-          k8sApi.listWorkloads(c.id, c.namespace || 'default'),
-        ]);
-        const nodes = nodesRes.status === 'fulfilled' ? ((nodesRes.value as any[]) ?? []) : [];
-        const wls = wlRes.status === 'fulfilled' ? ((wlRes.value as any[]) ?? []) : [];
-        health.push({
-          id: c.id,
-          name: c.name,
-          totalNodes: nodes.length,
-          notReady: nodes.filter((n) => n.status !== 'Ready').length,
-          totalWorkloads: wls.length,
-          badWorkloads: wls.filter((w) => w.status && w.status !== 'Healthy').length,
-        });
-        if (health.length === 1) {
-          try {
-            const ev = await k8sApi.listClusterEvents(c.id, { type: 'Warning', limit: 20 });
-            if (alive && (ev?.length ?? 0) > 0) setEvents(ev as any[]);
-          } catch {
-            /* 事件拿不到不影响其它块 */
-          }
-        }
-      }
-      if (alive) setClusters(health);
+      const usable = cl.filter((c) => c.has_credential !== false && c.enabled !== false);
+      const skipped = cl.filter((c) => c.has_credential === false || c.enabled === false);
 
-      // 服务端统计：7 天趋势 + 我的发布（失败不阻塞页面）
-      try {
-        const [all, mine] = await Promise.all([
-          statsApi.fetchDeployStats(7),
-          statsApi.fetchDeployStats(7, 'me'),
-        ]);
+      void (async () => {
+        const health: ClusterHealth[] = await Promise.all(
+          usable.slice(0, 5).map(async (c) => {
+            const [nodesRes, wlRes] = await Promise.allSettled([
+              k8sApi.listClusterNodes(c.id, { timeout: PROBE_TIMEOUT }),
+              k8sApi.listWorkloads(c.id, c.namespace || 'default', { timeout: PROBE_TIMEOUT }),
+            ]);
+            const nodes = nodesRes.status === 'fulfilled' ? ((nodesRes.value as any[]) ?? []) : null;
+            const wls = wlRes.status === 'fulfilled' ? ((wlRes.value as any[]) ?? []) : null;
+            return {
+              id: c.id,
+              name: c.name,
+              unavailable: !nodes && !wls,
+              note: !nodes && !wls ? '取数超时' : undefined,
+              totalNodes: nodes?.length ?? 0,
+              notReady: (nodes ?? []).filter((n: any) => n.status !== 'Ready').length,
+              totalWorkloads: wls?.length ?? 0,
+              badWorkloads: (wls ?? []).filter((w: any) => w.status && w.status !== 'Healthy').length,
+            };
+          })
+        );
         if (alive) {
-          setServerWeek(all?.days ?? null);
-          setMyWeekTotal(mine?.total ?? 0);
+          setClusters([
+            ...health,
+            ...skipped.map((c) => ({
+              id: c.id,
+              name: c.name,
+              unavailable: true,
+              note: '未接入凭据',
+              totalNodes: 0,
+              notReady: 0,
+              totalWorkloads: 0,
+              badWorkloads: 0,
+            })),
+          ]);
+          setClusterLoading(false);
         }
-      } catch {
-        /* 统计接口不可用时退回前端聚合 */
-      }
 
-      try {
-        const st = await getAlertStats();
-        if (alive) setSeverity(((st as any)?.open_by_severity ?? null) as Record<string, number> | null);
-      } catch {
-        /* 告警服务没起就空着 */
-      }
+        const evCluster = usable[0];
+        if (!evCluster) return;
+        try {
+          const ev = await k8sApi.listClusterEvents(evCluster.id, {
+            type: 'Warning',
+            limit: 20,
+            timeout: PROBE_TIMEOUT,
+          });
+          if (alive && (ev?.length ?? 0) > 0) setEvents(ev as any[]);
+        } catch {
+          /* 事件拿不到不影响其它块 */
+        }
+      })();
 
-      try {
-        const au = await auditApi.listAuditLogs({ page: 1, size: 10 });
-        if (alive) setAudits(((au as any)?.records ?? []) as any[]);
-      } catch {
-        /* 审计无权限时静默 */
+      // 统计 / 告警级别 / 审计：三条互不依赖，并行取，别一条一条排队
+      const [statsRes, alertRes, auditRes] = await Promise.allSettled([
+        (async () => {
+          const [all, mine] = await Promise.all([
+            statsApi.fetchDeployStats(7),
+            statsApi.fetchDeployStats(7, 'me'),
+          ]);
+          return { all, mine };
+        })(),
+        getAlertStats(),
+        auditApi.listAuditLogs({ page: 1, size: 10 }),
+      ]);
+      if (alive) {
+        if (statsRes.status === 'fulfilled') {
+          setServerWeek(statsRes.value.all?.days ?? null);
+          setMyWeekTotal(statsRes.value.mine?.total ?? 0);
+        }
+        if (alertRes.status === 'fulfilled') {
+          setSeverity(((alertRes.value as any)?.open_by_severity ?? null) as Record<string, number> | null);
+        }
+        if (auditRes.status === 'fulfilled') {
+          setAudits(((auditRes.value as any)?.records ?? []) as any[]);
+        }
       }
 
       if (alive) setLoading(false);
@@ -436,7 +471,7 @@ export default function HomePage() {
           <Row gutter={[16, 16]}>
             <Col xs={24} xl={12}>
               <Panel title="集群健康" en="CLUSTER HEALTH">
-                {loading ? <Skeleton active paragraph={{ rows: 3 }} /> : clusters.length ? (
+                {clusterLoading ? <Skeleton active paragraph={{ rows: 3 }} /> : clusters.length ? (
                   <div style={{ display: 'flex', gap: 24, alignItems: 'center', flexWrap: 'wrap' }}>
                     <Gauge
                       value={nodeTotal ? (nodeTotal - notReadyTotal) / nodeTotal : 0}
@@ -449,12 +484,18 @@ export default function HomePage() {
                           <span style={{ fontSize: 13, fontWeight: 500, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {c.name || `集群 ${c.id}`}
                           </span>
-                          <span style={{ fontSize: 12, color: 'var(--zb-text-2)', fontVariantNumeric: 'tabular-nums' }}>
-                            节点 {c.totalNodes - c.notReady}/{c.totalNodes}
-                          </span>
-                          <span style={{ fontSize: 12, color: c.badWorkloads ? 'var(--zb-danger)' : 'var(--zb-text-2)', fontVariantNumeric: 'tabular-nums' }}>
-                            负载异常 {c.badWorkloads}/{c.totalWorkloads}
-                          </span>
+                          {c.unavailable ? (
+                            <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>{c.note ?? '取数失败'}</span>
+                          ) : (
+                            <>
+                              <span style={{ fontSize: 12, color: 'var(--zb-text-2)', fontVariantNumeric: 'tabular-nums' }}>
+                                节点 {c.totalNodes - c.notReady}/{c.totalNodes}
+                              </span>
+                              <span style={{ fontSize: 12, color: c.badWorkloads ? 'var(--zb-danger)' : 'var(--zb-text-2)', fontVariantNumeric: 'tabular-nums' }}>
+                                负载异常 {c.badWorkloads}/{c.totalWorkloads}
+                              </span>
+                            </>
+                          )}
                         </div>
                       ))}
                     </div>
