@@ -279,7 +279,7 @@ export default function MemoryPage() {
               children: (
                 <>
                   <div className="mb-3 flex items-center justify-between">
-                    <div className="zb-text-caption text-slate-500">
+                    <div className="zb-text-caption text-[var(--zb-text-3)]">
                       这些内容会在每次对话时注入给小马。模型可以自己记（调用 remember），你也可以在这里增删。
                     </div>
                     <Space>
@@ -308,7 +308,7 @@ export default function MemoryPage() {
                         render: (v: string) => <Tag>{v === 'page' ? '手动' : '模型'}</Tag> },
                       { title: '命中', dataIndex: 'hits', width: 70 },
                       { title: '更新时间', dataIndex: 'updated_at', width: 160,
-                        render: (v: string) => <span className="zb-text-caption text-slate-500">{String(v).slice(0, 19).replace('T', ' ')}</span> },
+                        render: (v: string) => <span className="zb-text-caption text-[var(--zb-text-3)]">{String(v).slice(0, 19).replace('T', ' ')}</span> },
                       { title: '操作', width: 80, fixed: 'right' as const,
                         render: (_: unknown, r: Memory) => (
                           <Popconfirm title="归档这条记忆？" description="归档后不再注入，但可以随时恢复。" okText="归档" cancelText="取消" onConfirm={() => void remove(r.id)}>
@@ -346,7 +346,7 @@ export default function MemoryPage() {
                       } },
                     { title: '内容', dataIndex: 'content' },
                     { title: '归档时间', dataIndex: 'deleted_at', width: 160,
-                      render: (v: string) => <span className="zb-text-caption text-slate-500">{String(v).slice(0, 19).replace('T', ' ')}</span> },
+                      render: (v: string) => <span className="zb-text-caption text-[var(--zb-text-3)]">{String(v).slice(0, 19).replace('T', ' ')}</span> },
                     { title: '操作', width: 130, fixed: 'right' as const,
                       render: (_: unknown, r: Memory) => (
                         <Button size="small" type="primary" onClick={() => void restore(r.id)}>恢复</Button>
@@ -375,7 +375,7 @@ export default function MemoryPage() {
                     { title: '#', dataIndex: 'id', width: 70 },
                     { title: '标题', dataIndex: 'title', render: (v: string) => v || '（未命名）' },
                     { title: '时间', dataIndex: 'created_at', width: 170,
-                      render: (v: string) => <span className="zb-text-caption text-slate-500">{String(v).slice(0, 19).replace('T', ' ')}</span> },
+                      render: (v: string) => <span className="zb-text-caption text-[var(--zb-text-3)]">{String(v).slice(0, 19).replace('T', ' ')}</span> },
                     { title: '操作', width: 90,
                       render: (_: unknown, r: Session) => <Button size="small" onClick={() => void openSession(r.id)}>查看</Button> }
                   ]}
@@ -433,10 +433,10 @@ export default function MemoryPage() {
               {msgs.map((m, i) => (
                 <div key={i} className={m.role === 'user' ? 'text-right' : ''}>
                   <div className={`inline-block max-w-[92%] whitespace-pre-wrap rounded-lg px-3 py-2 zb-text-ui ${
-                    m.role === 'user' ? 'zb-acc-bg text-white' : 'bg-slate-100 text-slate-800'}`}>
+                    m.role === 'user' ? 'zb-acc-bg text-white' : 'bg-[var(--zb-surface2)] text-[var(--zb-text-1)]'}`}>
                     {m.content}
                   </div>
-                  <div className="mt-1 zb-text-micro text-slate-400">{String(m.created_at).slice(0, 19).replace('T', ' ')}</div>
+                  <div className="mt-1 zb-text-micro text-[var(--zb-text-3)]">{String(m.created_at).slice(0, 19).replace('T', ' ')}</div>
                 </div>
               ))}
             </div>

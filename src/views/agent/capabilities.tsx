@@ -307,11 +307,11 @@ export default function Capabilities() {
       title: '工具', dataIndex: 'name', width: 240,
       render: (v: string, row: Tool) => (
         <div>
-          <div className="zb-text-table-strong text-slate-800">
+          <div className="zb-text-table-strong text-[var(--zb-text-1)]">
             {row.title_zh || v}
             {row.source === 'manual' ? <Tag color="cyan" style={{ marginLeft: 'var(--zb-sp-1)' }}>手工</Tag> : null}
           </div>
-          <div className="font-mono text-xs text-slate-400">{v}</div>
+          <div className="font-mono text-xs text-[var(--zb-text-3)]">{v}</div>
         </div>
       )
     },
@@ -319,7 +319,7 @@ export default function Capabilities() {
       title: '能做什么', dataIndex: 'descr_zh', width: 300,
       render: (v: string, row: Tool) => (
         <Tooltip title={v}>
-          <div className="zb-text-caption text-slate-600 line-clamp-2">{v || row.desc || '—'}</div>
+          <div className="zb-text-caption text-[var(--zb-text-2)] line-clamp-2">{v || row.desc || '—'}</div>
         </Tooltip>
       )
     },
@@ -329,7 +329,7 @@ export default function Capabilities() {
         <Tooltip title={v}>
           <div>
             <Tag color={RISK_COLOR[v]} className="!m-0">{RISK_LABEL[v] || v}</Tag>
-            <div className="mt-0.5 font-mono text-[10px] text-slate-400">{v}</div>
+            <div className="mt-0.5 font-mono text-[10px] text-[var(--zb-text-3)]">{v}</div>
           </div>
         </Tooltip>
       )
@@ -382,7 +382,7 @@ export default function Capabilities() {
       title: '验证覆盖', dataIndex: 'actions', width: 210,
       render: (acts: Tool['actions']) => {
         const writes = acts.filter((a) => a.risk !== 'read');
-        if (!writes.length) return <span className="text-xs text-slate-400">只读工具</span>;
+        if (!writes.length) return <span className="text-xs text-[var(--zb-text-3)]">只读工具</span>;
         const count: Record<string, number> = {};
         writes.forEach((a) => { const k = a.verify || 'none'; count[k] = (count[k] || 0) + 1; });
         const order = (['strong', 'medium', 'weak', 'unverifiable', 'none'] as const).filter((k) => count[k]);
@@ -426,14 +426,14 @@ export default function Capabilities() {
   const skillColumns = [
     { title: '技能', dataIndex: 'name', width: 200, render: (v: string, row: Skill) => (
       <div>
-        <div className="zb-text-table-strong text-slate-800">{v}</div>
-        <div className="text-xs text-slate-400">{row.version || '未标注版本'} · hash {row.hash}</div>
+        <div className="zb-text-table-strong text-[var(--zb-text-1)]">{v}</div>
+        <div className="text-xs text-[var(--zb-text-3)]">{row.version || '未标注版本'} · hash {row.hash}</div>
       </div>
     ) },
     { title: '用途（中文）', dataIndex: 'desc', ellipsis: true,
-      render: (v: string) => <span className="zb-text-caption text-slate-600">{v || '—'}</span> },
+      render: (v: string) => <span className="zb-text-caption text-[var(--zb-text-2)]">{v || '—'}</span> },
     { title: '正文', dataIndex: 'body_chars', width: 110,
-      render: (v: number) => <span className="zb-text-caption text-slate-500">{v} 字符</span> },
+      render: (v: number) => <span className="zb-text-caption text-[var(--zb-text-3)]">{v} 字符</span> },
     { title: '启用', dataIndex: 'enabled', width: 80,
       render: (v: boolean, row: Skill) => <Switch size="small" checked={v} onChange={(c) => void toggleSkill(row, c)} /> },
     { title: '操作', width: 90,
@@ -502,7 +502,7 @@ export default function Capabilities() {
               key: 'bindings', label: `绑定（${bindings.length}）`,
               children: (
                 <>
-                  <div className="mb-2 zb-text-caption text-slate-500">
+                  <div className="mb-2 zb-text-caption text-[var(--zb-text-3)]">
                     没有任何绑定时，小马默认能用全部<b>只读</b>工具；一旦给某个用户/角色配了绑定，
                     该主体就<b>只能用被允许的那些</b>（白名单）。
                   </div>
@@ -512,8 +512,8 @@ export default function Capabilities() {
                       { title: '主体', dataIndex: 'subject', width: 260,
                         render: (v: string) => (
                           <div>
-                            <div className="zb-text-caption text-slate-800">{subjectLabel(v)}</div>
-                            <div className="font-mono text-xs text-slate-400">{v}</div>
+                            <div className="zb-text-caption text-[var(--zb-text-1)]">{subjectLabel(v)}</div>
+                            <div className="font-mono text-xs text-[var(--zb-text-3)]">{v}</div>
                           </div>
                         ) },
                       { title: '类型', dataIndex: 'kind', width: 90,
@@ -568,7 +568,7 @@ export default function Capabilities() {
         <Modal title={`历史版本 · ${editingSkill.name}`} open width={720} footer={null}
                onCancel={() => setHistory(null)}>
           {history.length === 0 ? (
-            <div className="py-6 text-center zb-text-ui text-slate-400">这个技能还没有历史版本</div>
+            <div className="py-6 text-center zb-text-ui text-[var(--zb-text-3)]">这个技能还没有历史版本</div>
           ) : (
             <Table
               rowKey="id" size="small" pagination={false} dataSource={history}
@@ -585,7 +585,7 @@ export default function Capabilities() {
                 { title: '版本', dataIndex: 'version', width: 80 },
                 { title: '正文', dataIndex: 'chars', width: 90, render: (v: number) => `${v} 字符` },
                 { title: '时间', dataIndex: 'saved_at', width: 160,
-                  render: (v: string) => <span className="zb-text-caption text-slate-500">{v.slice(0, 19).replace('T', ' ')}</span> },
+                  render: (v: string) => <span className="zb-text-caption text-[var(--zb-text-3)]">{v.slice(0, 19).replace('T', ' ')}</span> },
                 { title: '备注', dataIndex: 'note', ellipsis: true },
                 { title: '操作', width: 90,
                   render: (_: unknown, row: any) => (
@@ -701,7 +701,7 @@ export default function Capabilities() {
                 />
               </Form.Item>
             )}
-            <div className="-mt-2 mb-3 text-xs text-slate-400">
+            <div className="-mt-2 mb-3 text-xs text-[var(--zb-text-3)]">
               选不到？<a onClick={() => setManualSubject(!manualSubject)}>{manualSubject ? '用下拉选择' : '手动输入'}</a>
               ｜ 生成的绑定主体：<code>{manualSubject ? (subjectRaw || '…') : `${subjectKind}:${subjectValue || '…'}`}</code>
             </div>

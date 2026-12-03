@@ -116,10 +116,10 @@ const FIELD_EXAMPLE: Record<string, string> = {
 
 function Kpi({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-      <div className="text-xs text-slate-500">{label}</div>
-      <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-900">{value}</div>
-      {hint ? <div className="mt-0.5 text-xs text-slate-400">{hint}</div> : null}
+    <div className="rounded-lg border border-[var(--zb-border)] bg-[var(--zb-surface)] px-4 py-3">
+      <div className="text-xs text-[var(--zb-text-3)]">{label}</div>
+      <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--zb-text-1)]">{value}</div>
+      {hint ? <div className="mt-0.5 text-xs text-[var(--zb-text-3)]">{hint}</div> : null}
     </div>
   );
 }
@@ -304,7 +304,7 @@ export default function AgentConsole() {
           title={
             <span>
               事件
-              <span className="zb-text-micro text-slate-400">
+              <span className="zb-text-micro text-[var(--zb-text-3)]">
                 {' '}共 {fmtCount(incTotal)} 条{incidents.length !== incTotal ? ` · 筛出 ${fmtCount(incidents.length)}` : ''}
               </span>
             </span>
@@ -343,7 +343,7 @@ export default function AgentConsole() {
                 <div className="zb-filter-pop flex w-72 flex-col gap-4">
                   {/* 每组自带 6px 标签间距，组与组之间 16px —— 靠间距对比分层，不用分割线 */}
                   <label className="flex flex-col gap-1.5">
-                    <span className="zb-text-caption text-slate-500">创建时间</span>
+                    <span className="zb-text-caption text-[var(--zb-text-3)]">创建时间</span>
                     <DatePicker.RangePicker
                       placeholder={['起', '止']}
                       onChange={(dates) => setRange(dates && dates[0] && dates[1]
@@ -352,7 +352,7 @@ export default function AgentConsole() {
                     />
                   </label>
                   <label className="flex flex-col gap-1.5">
-                    <span className="zb-text-caption text-slate-500">状态</span>
+                    <span className="zb-text-caption text-[var(--zb-text-3)]">状态</span>
                     <Select
                       mode="multiple"
                       allowClear
@@ -367,7 +367,7 @@ export default function AgentConsole() {
                     />
                   </label>
                   <label className="flex flex-col gap-1.5">
-                    <span className="zb-text-caption text-slate-500">操作人</span>
+                    <span className="zb-text-caption text-[var(--zb-text-3)]">操作人</span>
                     <Select
                       allowClear
                       showSearch
@@ -378,7 +378,7 @@ export default function AgentConsole() {
                     />
                   </label>
                   <label className="flex flex-col gap-1.5">
-                    <span className="zb-text-caption text-slate-500">排序</span>
+                    <span className="zb-text-caption text-[var(--zb-text-3)]">排序</span>
                     <Segmented
                       block
                       value={sortAsc ? 'asc' : 'desc'}
@@ -418,16 +418,16 @@ export default function AgentConsole() {
                   className={`rounded-md border px-3 py-2 text-left transition ${
                     activeId === i.id
                       ? 'zb-acc-border zb-acc-bg-softer'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
+                      : 'border-[var(--zb-border)] bg-[var(--zb-surface)] hover:border-[var(--zb-border)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-medium text-slate-800">
+                    <span className="truncate text-sm font-medium text-[var(--zb-text-1)]">
                       #{i.id} {i.title}
                     </span>
                     <Tag color={SEVERITY[i.severity]?.color}>{SEVERITY[i.severity]?.text || i.severity}</Tag>
                   </div>
-                  <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
+                  <div className="mt-1 flex items-center gap-2 text-xs text-[var(--zb-text-3)]">
                     <Tooltip title={i.state}><Tag color={STATE_COLOR[i.state]}>{stateText(i.state)}</Tag></Tooltip>
                     <span>{i.actor}</span>
                     <span>{new Date(i.created_at).toLocaleTimeString('zh-CN')}</span>
@@ -474,18 +474,18 @@ export default function AgentConsole() {
             <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="选择左侧事件查看时间线" />
           ) : (
             <div className="flex flex-col gap-3">
-              <div className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
-                <div><span className="text-slate-400">症状：</span>{detail.incident.symptom || '—'}</div>
-                <div className="mt-1"><span className="text-slate-400">判断：</span>{detail.incident.hypothesis || '—'}</div>
+              <div className="rounded-md bg-[var(--zb-surface2)] px-3 py-2 text-xs text-[var(--zb-text-2)]">
+                <div><span className="text-[var(--zb-text-3)]">症状：</span>{detail.incident.symptom || '—'}</div>
+                <div className="mt-1"><span className="text-[var(--zb-text-3)]">判断：</span>{detail.incident.hypothesis || '—'}</div>
                 {detail.incident.plan ? (
                   <div className="mt-1">
-                    <span className="text-slate-400">方案：</span>
+                    <span className="text-[var(--zb-text-3)]">方案：</span>
                     {(detail.incident.plan as any).steps?.join(' → ') || JSON.stringify(detail.incident.plan)}
                   </div>
                 ) : null}
               </div>
 
-              <div className="relative border-l border-slate-200 pl-4">
+              <div className="relative border-l border-[var(--zb-border)] pl-4">
                 {timeline.map((e, idx) => (
                   <div key={idx} className="relative mb-3 last:mb-0">
                     <span
@@ -493,15 +493,15 @@ export default function AgentConsole() {
                       style={{ background: idx === timeline.length - 1 ? 'var(--zb-accent)' : 'var(--zb-text-3)' }}
                     />
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="font-mono text-slate-400">{new Date(e.ts).toLocaleTimeString('zh-CN')}</span>
-                      <span className="text-slate-400" title={e.from_state || 'start'}>{e.from_state ? stateText(e.from_state) : '开始'}</span>
-                      <span className="text-slate-300">→</span>
+                      <span className="font-mono text-[var(--zb-text-3)]">{new Date(e.ts).toLocaleTimeString('zh-CN')}</span>
+                      <span className="text-[var(--zb-text-3)]" title={e.from_state || 'start'}>{e.from_state ? stateText(e.from_state) : '开始'}</span>
+                      <span className="text-[var(--zb-text-3)]">→</span>
                       <Tag color={STATE_COLOR[e.to_state]} title={e.to_state}>{stateText(e.to_state)}</Tag>
-                      <span className="text-slate-500">{e.actor}</span>
+                      <span className="text-[var(--zb-text-3)]">{e.actor}</span>
                     </div>
                     {e.note ? (
-                      <div className="mt-1.5 flex gap-1.5 text-xs text-slate-600">
-                        <span className="text-slate-300">└</span>
+                      <div className="mt-1.5 flex gap-1.5 text-xs text-[var(--zb-text-2)]">
+                        <span className="text-[var(--zb-text-3)]">└</span>
                         <span>{e.note}</span>
                       </div>
                     ) : null}
@@ -511,19 +511,19 @@ export default function AgentConsole() {
 
               {/* 推进状态：目标状态与必填字段都由 /api/meta 决定，前端不硬编码状态机 */}
               {meta && detail.incident.state !== 'closed' && detail.incident.state !== 'aborted' ? (
-                <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50/60 p-3">
+                <div className="rounded-lg border border-dashed border-[var(--zb-border)] bg-[var(--zb-surface2)]/60 p-3">
                   <div className="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="zb-text-caption font-medium text-slate-700">推进状态</span>
-                    <span className="zb-text-caption text-slate-500">
-                      当前 <span className="font-medium text-slate-700" title={detail.incident.state}>{stateText(detail.incident.state)}</span>
+                    <span className="zb-text-caption font-medium text-[var(--zb-text-2)]">推进状态</span>
+                    <span className="zb-text-caption text-[var(--zb-text-3)]">
+                      当前 <span className="font-medium text-[var(--zb-text-2)]" title={detail.incident.state}>{stateText(detail.incident.state)}</span>
                       {' · '}可去往 {(meta.transitions[detail.incident.state] || []).map(stateText).join(' / ') || '无'}
                     </span>
                   </div>
 
                   <label className="flex flex-col gap-1">
-                    <span className="zb-text-caption text-slate-500">
+                    <span className="zb-text-caption text-[var(--zb-text-3)]">
                       目标状态<span className="ml-1 text-red-500">*</span>
-                      <span className="text-slate-400">（决定下面要填哪些字段）</span>
+                      <span className="text-[var(--zb-text-3)]">（决定下面要填哪些字段）</span>
                     </span>
                     <Select
                       size="small"
@@ -539,9 +539,9 @@ export default function AgentConsole() {
                     <div className="mt-3 flex flex-col gap-2">
                       {(meta.required[target] || []).map((key: string) => (
                         <label key={key} className="flex flex-col gap-1">
-                          <span className="zb-text-caption text-slate-500">
+                          <span className="zb-text-caption text-[var(--zb-text-3)]">
                             {FIELD_LABEL[key] || key}<span className="ml-1 text-red-500">*</span>
-                            {FIELD_HINT[key] ? <span className="text-slate-400">（{FIELD_HINT[key]}）</span> : null}
+                            {FIELD_HINT[key] ? <span className="text-[var(--zb-text-3)]">（{FIELD_HINT[key]}）</span> : null}
                           </span>
                           {key === 'plan' || key === 'verify_result' ? (
                             <Input.TextArea
@@ -575,8 +575,8 @@ export default function AgentConsole() {
 
                   {/* 备注放最后：可选字段，单独一行，不参与必填校验 */}
                   <label className="mt-4 flex flex-col gap-1.5">
-                    <span className="zb-text-caption text-slate-500">
-                      备注 <span className="text-slate-400">（可选，写入时间线）</span>
+                    <span className="zb-text-caption text-[var(--zb-text-3)]">
+                      备注 <span className="text-[var(--zb-text-3)]">（可选，写入时间线）</span>
                     </span>
                     <Input.TextArea
                       size="small"
@@ -587,7 +587,7 @@ export default function AgentConsole() {
                     />
                   </label>
                   <div className="mt-3 flex items-center justify-between gap-2">
-                    <span className={`zb-text-micro ${missing.length > 0 ? 'text-red-500' : 'text-slate-400'}`}>
+                    <span className={`zb-text-micro ${missing.length > 0 ? 'text-red-500' : 'text-[var(--zb-text-3)]'}`}>
                       {!target
                         ? '先选目标状态，再填该状态要求的字段'
                         : missing.length > 0
@@ -610,7 +610,7 @@ export default function AgentConsole() {
 
               {detail.tool_calls.length > 0 ? (
                 <div>
-                  <div className="mb-1 text-xs font-medium text-slate-500">关联工具调用</div>
+                  <div className="mb-1 text-xs font-medium text-[var(--zb-text-3)]">关联工具调用</div>
                   <Table
                     size="small"
                     pagination={false}
@@ -621,7 +621,7 @@ export default function AgentConsole() {
                       { title: '工具', dataIndex: 'tool' },
                       { title: '风险', dataIndex: 'risk', width: 90, render: (v: string) => <Tag color={RISK_COLOR[v]}>{v}</Tag> },
                       { title: '审批人', dataIndex: 'approved_by', width: 100, render: (v: string) => v || '—' },
-                      { title: '验证', dataIndex: 'verify_status', width: 100, render: (v: string) => (v === 'verified' ? <Badge status="success" text="已验" /> : v === 'n/a' ? <span className="text-slate-400">只读</span> : <Badge status="warning" text="未验" />) }
+                      { title: '验证', dataIndex: 'verify_status', width: 100, render: (v: string) => (v === 'verified' ? <Badge status="success" text="已验" /> : v === 'n/a' ? <span className="text-[var(--zb-text-3)]">只读</span> : <Badge status="warning" text="未验" />) }
                     ]}
                   
                     scroll={{ x: 'max-content' }}/>
@@ -642,10 +642,10 @@ export default function AgentConsole() {
               {approvals.map((a) => (
                 <div key={a.id} className="rounded-md border border-amber-200 bg-amber-50/60 px-3 py-2">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="text-sm text-slate-800">
-                      <span className="font-mono text-xs text-slate-500">#{a.id}</span>{' '}
+                    <div className="text-sm text-[var(--zb-text-1)]">
+                      <span className="font-mono text-xs text-[var(--zb-text-3)]">#{a.id}</span>{' '}
                       <span className="font-medium">{a.tool}</span>
-                      <span className="text-slate-400"> / </span>
+                      <span className="text-[var(--zb-text-3)]"> / </span>
                       <span className="font-mono text-xs">{a.action}</span>
                       <Tag style={{ marginLeft: 'var(--zb-sp-2)' }} color={RISK_COLOR[a.risk]}>{a.risk}</Tag>
                     </div>
@@ -658,11 +658,11 @@ export default function AgentConsole() {
                         onClick={() => void decide(a.id, false)}>驳回</Button>
                     </div>
                   </div>
-                  <div className="mt-1 truncate font-mono text-xs text-slate-500">
+                  <div className="mt-1 truncate font-mono text-xs text-[var(--zb-text-3)]">
                     {JSON.stringify(a.args)}
                   </div>
                   {a.pre_state ? (
-                    <div className="mt-0.5 text-xs text-slate-500">
+                    <div className="mt-0.5 text-xs text-[var(--zb-text-3)]">
                       改前：{JSON.stringify(a.pre_state).slice(0, 120)}…
                     </div>
                   ) : null}
@@ -687,7 +687,7 @@ export default function AgentConsole() {
               {
                 title: '验证', dataIndex: 'verify_status', width: 88,
                 render: (v: string, row: ToolCall) =>
-                  row.risk === 'read' ? <span className="text-slate-400">只读</span>
+                  row.risk === 'read' ? <span className="text-[var(--zb-text-3)]">只读</span>
                     : v === 'verified' ? <Badge status="success" text="已验" />
                       : <Badge status="warning" text="未验" />
               },

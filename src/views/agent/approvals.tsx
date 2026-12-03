@@ -170,8 +170,8 @@ export default function Approvals() {
     { title: '动作', width: 240,
       render: (_: unknown, r: Approval) => (
         <div>
-          <div className="zb-text-table text-slate-800">{r.tool}<span className="text-slate-400"> · </span>{r.action}</div>
-          <div className="zb-text-micro text-slate-400">{r.perm}</div>
+          <div className="zb-text-table text-[var(--zb-text-1)]">{r.tool}<span className="text-[var(--zb-text-3)]"> · </span>{r.action}</div>
+          <div className="zb-text-micro text-[var(--zb-text-3)]">{r.perm}</div>
         </div>
       ) },
     { title: '风险', dataIndex: 'risk', width: 90,
@@ -187,7 +187,7 @@ export default function Approvals() {
       render: (v: string) => <Tag color={v === 'agent' ? 'geekblue' : 'default'}>{v === 'agent' ? '模型提议' : '人'}</Tag> },
     { title: '申请 / 决定', width: 190,
       render: (_: unknown, r: Approval) => (
-        <div className="zb-text-micro text-slate-500">
+        <div className="zb-text-micro text-[var(--zb-text-3)]">
           <div>{r.requested_by || '—'}</div>
           <div>{r.decided_by ? `决定：${r.decided_by}` : ''}</div>
           <div>{String(r.created_at || '').slice(0, 19).replace('T', ' ')}</div>
@@ -254,7 +254,7 @@ export default function Approvals() {
                   <div key={w.id} className="flex items-center gap-2 zb-text-table">
                     <span className="font-mono">#{w.id}</span>
                     <span>{w.tool} · {w.action}</span>
-                    <span className="text-slate-400">{String(w.created_at).slice(0, 19).replace('T', ' ')}</span>
+                    <span className="text-[var(--zb-text-3)]">{String(w.created_at).slice(0, 19).replace('T', ' ')}</span>
                     <Button size="small" onClick={() => void resolveWrite(w.id, 'done')}>确认已生效</Button>
                     <Button size="small" danger onClick={() => void resolveWrite(w.id, 'failed')}>确认未生效</Button>
                   </div>
@@ -288,11 +288,11 @@ export default function Approvals() {
           </Descriptions>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <div className="mb-1 zb-text-micro text-slate-600">执行前状态（回滚依据）</div>
+              <div className="mb-1 zb-text-micro text-[var(--zb-text-2)]">执行前状态（回滚依据）</div>
               {pretty(detail.pre_state)}
             </div>
             <div>
-              <div className="mb-1 zb-text-micro text-slate-600">申请内容（要改成什么）</div>
+              <div className="mb-1 zb-text-micro text-[var(--zb-text-2)]">申请内容（要改成什么）</div>
               {pretty(detail.args)}
             </div>
           </div>

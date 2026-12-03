@@ -159,26 +159,26 @@ export default function ModelSettings() {
       render: (v: string, row: Model) => (
         <div>
           <div className="flex items-center gap-2">
-            <span className="zb-text-table-strong text-slate-800">{v}</span>
+            <span className="zb-text-table-strong text-[var(--zb-text-1)]">{v}</span>
             {row.is_default ? <Tag color="green">默认</Tag> : null}
             {!row.enabled ? <Tag>已停用</Tag> : null}
           </div>
-          <div className="zb-text-code text-slate-400">{row.provider}</div>
+          <div className="zb-text-code text-[var(--zb-text-3)]">{row.provider}</div>
         </div>
       )
     },
     {
       title: '接入地址', dataIndex: 'base_url', ellipsis: true,
-      render: (v: string) => <span className="zb-text-code text-slate-500">{v}</span>
+      render: (v: string) => <span className="zb-text-code text-[var(--zb-text-3)]">{v}</span>
     },
     {
       title: 'API Key', dataIndex: 'key_masked', width: 150,
-      render: (v: string) => (v ? <span className="zb-text-code">{v}</span> : <span className="text-slate-400">无需</span>)
+      render: (v: string) => (v ? <span className="zb-text-code">{v}</span> : <span className="text-[var(--zb-text-3)]">无需</span>)
     },
     {
       title: '成本（元/1K）', width: 240,
       render: (_: unknown, row: Model) => (
-        <div className="zb-text-caption text-slate-500">
+        <div className="zb-text-caption text-[var(--zb-text-3)]">
           <div className="whitespace-nowrap">入 {row.cost_in} · 缓存 {row.cost_cache_in}</div>
           <div className="whitespace-nowrap">
             出 {row.cost_out}
@@ -197,7 +197,7 @@ export default function ModelSettings() {
       title: '连接', width: 200,
       render: (_: unknown, row: Model) => {
         const r = testResult[row.id];
-        if (!r) return <span className="zb-text-caption text-slate-400">未测试</span>;
+        if (!r) return <span className="zb-text-caption text-[var(--zb-text-3)]">未测试</span>;
         return r.ok
           ? <span className="zb-text-caption text-green-600"><CheckCircleOutlined /> {r.latency_ms}ms · {r.prompt_tokens}+{r.completion_tokens}</span>
           : <Tooltip title={r.error}><span className="zb-text-caption text-red-600">失败（悬停看原因）</span></Tooltip>;
@@ -276,7 +276,7 @@ export default function ModelSettings() {
               disabled={editing !== 'new'}
             />
           </Form.Item>
-          <div className="zb-text-micro text-slate-400 -mt-2 mb-3">
+          <div className="zb-text-micro text-[var(--zb-text-3)] -mt-2 mb-3">
             {provider ? PRESETS[provider]?.hint : ''}
           </div>
           <Form.Item name="model" label="模型名" rules={[{ required: true }]}>
