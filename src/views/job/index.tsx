@@ -1,3 +1,4 @@
+import StatTile from '@/components/dashboard/StatTile';
 import ApprovalRules from './ApprovalRules';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -63,16 +64,6 @@ function freqText(job: JobRow) {
   if (job.kind === 'cron') return `cron ${job.cron}`;
   if (job.kind === 'interval') return `每 ${job.interval_s}s`;
   return '一次性';
-}
-
-function StatBlock({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
-  return (
-    <Card size="small" styles={{ body: { padding: '14px 16px' } }}>
-      <div style={{ fontSize: 12, color: '#6d6d6d', marginBottom: 4 }}>{label}</div>
-      <div style={{ fontSize: 22, fontWeight: 600, lineHeight: 1.2, wordBreak: 'break-all' }}>{value}</div>
-      {hint ? <div style={{ fontSize: 12, color: '#6d6d6d', marginTop: 4 }}>{hint}</div> : null}
-    </Card>
-  );
 }
 
 interface StepFormValues {
@@ -1016,16 +1007,16 @@ export default function JobCenter() {
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       <Row gutter={12}>
         <Col xs={12} md={6}>
-          <StatBlock label="Leader" value={status?.leader?.holder ?? '—'} hint={status?.leader ? `租约至 ${dayjs(status.leader.expires_at).format('HH:mm:ss')}` : '未选出'} />
+          <StatTile label="Leader" value={status?.leader?.holder ?? '—'} hint={status?.leader ? `租约至 ${dayjs(status.leader.expires_at).format('HH:mm:ss')}` : '未选出'} />
         </Col>
         <Col xs={12} md={6}>
-          <StatBlock label="任务数" value={jobs.length} hint={`启用 ${jobs.filter(j => j.enabled).length}`} />
+          <StatTile label="任务数" value={jobs.length} hint={`启用 ${jobs.filter(j => j.enabled).length}`} />
         </Col>
         <Col xs={12} md={6}>
-          <StatBlock label="调度间隔" value={`${status?.tick_seconds ?? '—'}s`} hint={`线程池 ${status?.workers ?? '—'}`} />
+          <StatTile label="调度间隔" value={`${status?.tick_seconds ?? '—'}s`} hint={`线程池 ${status?.workers ?? '—'}`} />
         </Col>
         <Col xs={12} md={6}>
-          <StatBlock
+          <StatTile
             label="近 20 次执行"
             value={`${recent.filter(r => r.status === 'success').length}/${recent.length}`}
             hint="成功 / 总数"

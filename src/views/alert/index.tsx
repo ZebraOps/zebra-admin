@@ -1,3 +1,4 @@
+import StatTile from '@/components/dashboard/StatTile';
 import { CommandButton } from '@/components/ui';
 import { fmtCount } from '@/utils';
 import SilenceFromNoise from './SilenceFromNoise';
@@ -91,16 +92,6 @@ function statusTag(row: AlertRow) {
       </Tooltip>
     );
   return <Tag color="processing">待确认</Tag>;
-}
-
-function StatBlock({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
-  return (
-    <Card size="small" styles={{ body: { padding: '14px 16px' } }}>
-      <div style={{ fontSize: 12, color: 'var(--zb-muted, #6d6d6d)', marginBottom: 4 }}>{label}</div>
-      <div style={{ fontSize: 26, fontWeight: 600, lineHeight: 1.1 }}>{value}</div>
-      {hint ? <div style={{ fontSize: 12, color: 'var(--zb-muted, #6d6d6d)', marginTop: 4 }}>{hint}</div> : null}
-    </Card>
-  );
 }
 
 export default function AlertCenter() {
@@ -358,10 +349,10 @@ export default function AlertCenter() {
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       <Row gutter={12}>
         <Col xs={12} md={6}>
-          <StatBlock label="未恢复" value={stats?.open ?? '—'} />
+          <StatTile label="未恢复" value={stats?.open ?? '—'} />
         </Col>
         <Col xs={12} md={6}>
-          <StatBlock
+          <StatTile
             label="未确认"
             value={stats?.unacked ?? '—'}
             hint={
@@ -372,10 +363,10 @@ export default function AlertCenter() {
           />
         </Col>
         <Col xs={12} md={6}>
-          <StatBlock label="静默中" value={stats?.silenced ?? '—'} />
+          <StatTile label="静默中" value={stats?.silenced ?? '—'} />
         </Col>
         <Col xs={12} md={6}>
-          <StatBlock
+          <StatTile
             label="24 小时"
             value={stats?.last_24h ? fmtCount(stats.last_24h.reduce((s, x) => s + (x.total ?? 0), 0)) : '—'}
             hint="含已恢复"
@@ -536,28 +527,28 @@ export default function AlertCenter() {
       >
         <Row gutter={12}>
           <Col xs={12} md={6}>
-            <StatBlock
+            <StatTile
               label="平均确认时延"
               value={metrics ? `${metrics.mtta_minutes} 分钟` : '—'}
               hint="starts_at → ack_at"
             />
           </Col>
           <Col xs={12} md={6}>
-            <StatBlock
+            <StatTile
               label="平均恢复时延"
               value={metrics ? `${metrics.mttr_minutes} 分钟` : '—'}
               hint="starts_at → ends_at"
             />
           </Col>
           <Col xs={12} md={6}>
-            <StatBlock
+            <StatTile
               label="短命告警占比"
               value={metrics ? `${(metrics.short_lived_ratio * 100).toFixed(0)}%` : '—'}
               hint="5 分钟内恢复，偏高＝规则过敏"
             />
           </Col>
           <Col xs={12} md={6}>
-            <StatBlock
+            <StatTile
               label="被抑制占比"
               value={metrics ? `${(metrics.suppressed_ratio * 100).toFixed(0)}%` : '—'}
               hint={metrics ? `平均重复 ${metrics.avg_repeat} 次` : '父告警压住的比例'}

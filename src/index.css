@@ -1,5 +1,6 @@
 @import './styles/zo-tokens.css';
 @import './styles/motion.css';
+@import './styles/dashboard.css';
 
 @import "tailwindcss";
 

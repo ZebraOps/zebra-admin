@@ -15,6 +15,12 @@ import * as auditApi from '@/service/api/publish/audit';
 import * as statsApi from '@/service/api/publish/stats';
 import AlertTrend from './components/AlertTrend';
 import StatusStrip from './components/StatusStrip';
+import Panel from '@/components/dashboard/Panel';
+import StatTile from '@/components/dashboard/StatTile';
+import Donut from '@/components/dashboard/Donut';
+import Gauge from '@/components/dashboard/Gauge';
+import LensBars from '@/components/dashboard/LensBars';
+import { getAlertStats } from '@/service/api/alert';
 
 // 首页只有两种视图，都是「看数据」：
 //   平台状态 —— 「平台整体健康吗、哪里在告警、谁动了什么」（默认，值班第一屏）
@@ -43,15 +49,6 @@ type ClusterHealth = {
   totalWorkloads: number;
 };
 
-const cardStyle: React.CSSProperties = {
-  background: 'var(--zb-surface)',
-  border: '1px solid var(--zb-border)',
-  borderRadius: 'var(--zb-r)',
-  padding: '20px 24px',
-  position: 'relative',
-  overflow: 'hidden',
-};
-
 const statusTag = (s?: string) => {
   if (s === 'SUCCESS') return <Tag color="green">成功</Tag>;
   if (s === 'FAILED') return <Tag color="red">失败</Tag>;
@@ -64,35 +61,6 @@ const statusIcon = (s?: string) => {
   if (s === 'FAILED' || s === 'CANCELLED') return <CloseCircleFilled style={{ color: 'var(--zb-danger)', fontSize: 14 }} />;
   return <SyncOutlined spin style={{ color: 'var(--zb-accent)', fontSize: 14 }} />;
 };
-
-function Kpi({ label, value, hint, tone = 'accent', icon }: {
-  label: string; value: number | string; hint: string; tone?: string; icon: React.ReactNode;
-}) {
-  return (
-    <div style={cardStyle}>
-      <div className="zb-kpi">
-        <div className="zb-kpi__top">
-          <span className="zb-kpi__label">{label}</span>
-          <span className={`zb-kpi__icon is-${tone}`}>{icon}</span>
-        </div>
-        <div className="zb-kpi__value">{value}</div>
-        <div className="zb-kpi__delta is-good"><em>{hint}</em></div>
-      </div>
-    </div>
-  );
-}
-
-function Section({ title, en, children }: { title: string; en: string; children: React.ReactNode }) {
-  return (
-    <div style={{ ...cardStyle, height: '100%' }}>
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--zb-text-1)' }}>{title}</div>
-        <div className="zb-section-label" style={{ marginTop: 4 }}>{en}</div>
-      </div>
-      {children}
-    </div>
-  );
-}
 
 export default function HomePage() {
   const menusAll = useAuthStore((s) => s.userInfo?.menus?.all) ?? false;
@@ -113,6 +81,8 @@ export default function HomePage() {
   const [clusters, setClusters] = useState<ClusterHealth[]>([]);
   const [events, setEvents] = useState<any[]>([]);
   const [audits, setAudits] = useState<any[]>([]);
+  // 未恢复告警的级别分布：环形图用它。拿不到就空着，不编数字。
+  const [severity, setSeverity] = useState<Record<string, number> | null>(null);
   // 服务端按天聚合（前端只有一页数据，历史一多就不准）
   const [serverWeek, setServerWeek] = useState<statsApi.DailyStat[] | null>(null);
   const [myWeekTotal, setMyWeekTotal] = useState<number | null>(null);
@@ -200,6 +170,13 @@ export default function HomePage() {
       }
 
       try {
+        const st = await getAlertStats();
+        if (alive) setSeverity(((st as any)?.open_by_severity ?? null) as Record<string, number> | null);
+      } catch {
+        /* 告警服务没起就空着 */
+      }
+
+      try {
         const au = await auditApi.listAuditLogs({ page: 1, size: 10 });
         if (alive) setAudits(((au as any)?.records ?? []) as any[]);
       } catch {
@@ -231,7 +208,6 @@ export default function HomePage() {
     return { day: d.format('MM-DD'), total: rows.length, failed: rows.filter((t) => t.status === 'FAILED').length };
   });
   }, [tasks, serverWeek]);
-  const maxWeek = Math.max(...week.map((w) => w.total), 1);
 
   // 我发布过的应用：按 project_id 归并我的任务，取最近一次状态
   const myApps = useMemo(() => {
@@ -264,7 +240,21 @@ export default function HomePage() {
 
   const notReadyTotal = clusters.reduce((a, c) => a + c.notReady, 0);
   const badWorkloadTotal = clusters.reduce((a, c) => a + c.badWorkloads, 0);
+  const nodeTotal = clusters.reduce((a, c) => a + c.totalNodes, 0);
   const auditToday = audits.filter((a) => a.created_at && dayjs(a.created_at).isSame(dayjs(), 'day')).length;
+
+  // 告警级别 → 环图。顺序固定 P0→P3，颜色跟状态色走，不按数据量排序：
+  // 同一级别在任何时候都是同一个颜色，扫一眼就能对上。
+  const SEV_LABEL: Record<string, string> = { P0: 'P0 严重', P1: 'P1 警告', P2: 'P2 提示', P3: 'P3 其他' };
+  const sevSlices = ['P0', 'P1', 'P2', 'P3']
+    .filter((k) => (severity?.[k] ?? 0) > 0)
+    .map((k, i) => ({
+      key: k,
+      label: SEV_LABEL[k] ?? k,
+      value: severity?.[k] ?? 0,
+      color: ['var(--zb-danger)', 'var(--zb-warning)', 'var(--zb-accent)', 'var(--zb-info)'][i] ?? 'var(--zb-info)',
+    }));
+  const sevTotal = Object.values(severity ?? {}).reduce((a, b) => a + (Number(b) || 0), 0);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -302,26 +292,31 @@ export default function HomePage() {
       {view === 'dev' ? (
         <>
           <Row gutter={[16, 16]}>
-            <Col xs={24} sm={12} lg={6}>
-              <Kpi label="我的发布" value={loading ? '—' : myTasks.length} hint={`近 100 条内 · ${userName || '-'}`} icon={<ThunderboltOutlined />} />
+            <Col xs={24} sm={12} xl={6}>
+              <StatTile label="我的发布" value={myTasks.length} loading={loading}
+                hint={`近 100 条内 · ${userName || '-'}`} icon={<ThunderboltOutlined />} />
             </Col>
-            <Col xs={24} sm={12} lg={6}>
-              <Kpi label="今日发布" value={loading ? '—' : todayTasks.length} hint="按创建时间统计" icon={<AppstoreOutlined />} />
+            <Col xs={24} sm={12} xl={6}>
+              <StatTile label="今日发布" value={todayTasks.length} loading={loading}
+                hint="按创建时间统计" icon={<AppstoreOutlined />} />
             </Col>
-            <Col xs={24} sm={12} lg={6}>
-              <Kpi label="今日失败" value={loading ? '—' : todayFailed.length} hint={todayFailed.length ? '下方有失败原因' : '今天还没失败过'} tone="danger" icon={<AlertOutlined />} />
+            <Col xs={24} sm={12} xl={6}>
+              <StatTile label="今日失败" value={todayFailed.length} loading={loading}
+                tone={todayFailed.length ? 'danger' : 'ok'}
+                hint={todayFailed.length ? '下方有失败原因' : '今天还没失败过'} icon={<AlertOutlined />} />
             </Col>
-            <Col xs={24} sm={12} lg={6}>
-              <Kpi label="应用数量" value={loading ? '—' : apps} hint="来自应用管理" icon={<ClusterOutlined />} />
+            <Col xs={24} sm={12} xl={6}>
+              <StatTile label="应用数量" value={apps} loading={loading}
+                hint="来自应用管理" icon={<ClusterOutlined />} />
             </Col>
           </Row>
 
           <Row gutter={[16, 16]}>
-            <Col xs={24} lg={14}>
-              <Section title="今日失败与原因" en="FAILED TODAY">
+            <Col xs={24} xl={14}>
+              <Panel title="今日失败与原因" en="FAILED TODAY">
                 {loading ? <Skeleton active paragraph={{ rows: 3 }} /> : todayFailed.length ? (
                   todayFailed.slice(0, 6).map((t) => (
-                    <div key={t.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--zb-border)' }}>
+                    <div key={t.id} className="zb-row-item">
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <CloseCircleFilled style={{ color: 'var(--zb-danger)', fontSize: 14 }} />
                         <span style={{ fontSize: 13, fontWeight: 500 }}>#{t.id}</span>
@@ -338,31 +333,27 @@ export default function HomePage() {
                     </div>
                   ))
                 ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="今天没有失败任务" />}
-              </Section>
+              </Panel>
             </Col>
-            <Col xs={24} lg={10}>
-              <Section title="最近 7 天发布" en="LAST 7 DAYS">
-                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, height: 130 }}>
-                  {week.map((d) => (
-                    <div key={d.day} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontSize: 12, color: 'var(--zb-text-3)', fontFamily: 'var(--zb-font-mono)' }}>{d.total || ''}</span>
-                      <div style={{ width: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', height: 80 }}>
-                        {d.failed > 0 && <div style={{ height: `${(d.failed / maxWeek) * 80}px`, background: 'var(--zb-danger)' }} />}
-                        <div style={{ height: `${((d.total - d.failed) / maxWeek) * 80}px`, background: 'var(--zb-accent)' }} />
-                      </div>
-                      <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>{d.day}</span>
-                    </div>
-                  ))}
-                </div>
-                <div style={{ marginTop: 8, fontSize: 12, color: 'var(--zb-text-3)' }}>青绿成功 / 红色失败</div>
-              </Section>
+            <Col xs={24} xl={10}>
+              <Panel
+                title="最近 7 天发布"
+                en="LAST 7 DAYS"
+                extra={<span style={{ fontSize: 11, color: 'var(--zb-text-3)' }}>红段为失败</span>}
+              >
+                {week.every((w) => w.total === 0) ? (
+                  <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="最近 7 天没有发布" />
+                ) : (
+                  <LensBars data={week.map((w) => ({ label: w.day, total: w.total, failed: w.failed }))} unit=" 次" />
+                )}
+              </Panel>
             </Col>
           </Row>
 
-          <Section title="我发布过的应用" en="MY APPLICATIONS">
+          <Panel title="我发布过的应用" en="MY APPLICATIONS">
             {loading ? <Skeleton active paragraph={{ rows: 2 }} /> : myApps.length ? (
               myApps.slice(0, 8).map((a) => (
-                <div key={a.pid} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--zb-border)' }}>
+                <div key={a.pid} className="zb-row-item" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   {statusIcon(a.lastStatus)}
                   <span style={{ fontSize: 13, fontWeight: 500, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {appNames[a.pid] || `项目 ${a.pid}`}
@@ -377,15 +368,15 @@ export default function HomePage() {
                 </div>
               ))
             ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有你发起过的发布" />}
-            <div style={{ marginTop: 8, fontSize: 12, color: 'var(--zb-text-3)' }}>
+            <div style={{ marginTop: 10, fontSize: 12, color: 'var(--zb-text-3)' }}>
               这里是「最近一次发布状态」，不是线上运行时状态（运行时请看集群工作负载）。
             </div>
-          </Section>
+          </Panel>
 
-          <Section title="我的最近发布" en="MY RECENT DEPLOYS">
+          <Panel title="我的最近发布" en="MY RECENT DEPLOYS">
             {loading ? <Skeleton active paragraph={{ rows: 3 }} /> : myTasks.length ? (
               myTasks.slice(0, 8).map((t) => (
-                <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--zb-border)' }}>
+                <div key={t.id} className="zb-row-item" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   {statusIcon(t.status)}
                   <span style={{ fontSize: 13, fontWeight: 500 }}>#{t.id}</span>
                   {statusTag(t.status)}
@@ -396,46 +387,86 @@ export default function HomePage() {
                 </div>
               ))
             ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={`最近 100 条发布里没有 ${userName || '当前账号'} 的记录`} />}
-          </Section>
+          </Panel>
         </>
       ) : (
         <>
           <Row gutter={[16, 16]}>
-            <Col xs={24} sm={12} lg={6}>
-              <Kpi label="非 Ready 节点" value={loading ? '—' : notReadyTotal} hint={`共 ${clusters.reduce((a, c) => a + c.totalNodes, 0)} 个节点`} tone={notReadyTotal ? 'danger' : 'accent'} icon={<ClusterOutlined />} />
+            <Col xs={24} sm={12} xl={6}>
+              <StatTile label="非 Ready 节点" value={notReadyTotal} loading={loading}
+                tone={notReadyTotal ? 'danger' : 'ok'}
+                hint={`共 ${clusters.reduce((a, c) => a + c.totalNodes, 0)} 个节点`} icon={<ClusterOutlined />} />
             </Col>
-            <Col xs={24} sm={12} lg={6}>
-              <Kpi label="异常工作负载" value={loading ? '—' : badWorkloadTotal} hint={`共 ${clusters.reduce((a, c) => a + c.totalWorkloads, 0)} 个负载`} tone={badWorkloadTotal ? 'danger' : 'accent'} icon={<AlertOutlined />} />
+            <Col xs={24} sm={12} xl={6}>
+              <StatTile label="异常工作负载" value={badWorkloadTotal} loading={loading}
+                tone={badWorkloadTotal ? 'danger' : 'ok'}
+                hint={`共 ${clusters.reduce((a, c) => a + c.totalWorkloads, 0)} 个负载`} icon={<AlertOutlined />} />
             </Col>
-            <Col xs={24} sm={12} lg={6}>
-              <Kpi label="今日失败发布" value={loading ? '—' : todayFailed.length} hint="点发布中心看详情" tone="danger" icon={<ThunderboltOutlined />} />
+            <Col xs={24} sm={12} xl={6}>
+              <StatTile label="今日失败发布" value={todayFailed.length} loading={loading}
+                tone={todayFailed.length ? 'danger' : 'ok'}
+                hint="点发布中心看详情" icon={<ThunderboltOutlined />} />
             </Col>
-            <Col xs={24} sm={12} lg={6}>
-              <Kpi label="今日高危操作" value={loading ? '—' : auditToday} hint="终端 / 批量命令 / 启停" icon={<SafetyOutlined />} />
+            <Col xs={24} sm={12} xl={6}>
+              <StatTile label="今日高危操作" value={auditToday} loading={loading} tone="warn"
+                hint="终端 / 批量命令 / 启停" icon={<SafetyOutlined />} />
             </Col>
           </Row>
 
-          <Section title="近 24 小时告警趋势" en="ALERT TREND">
-            <AlertTrend />
-          </Section>
+          <Row gutter={[16, 16]}>
+            <Col xs={24} xl={16}>
+              <Panel title="近 24 小时告警趋势" en="ALERT TREND">
+                <AlertTrend />
+              </Panel>
+            </Col>
+            <Col xs={24} xl={8}>
+              <Panel title="告警级别分布" en="OPEN BY SEVERITY">
+                {loading ? <Skeleton active paragraph={{ rows: 3 }} /> : sevSlices.length ? (
+                  <Donut
+                    data={sevSlices}
+                    centerValue={sevTotal}
+                    centerLabel="未恢复"
+                    legend="bottom"
+                  />
+                ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="当前没有未恢复告警" />}
+              </Panel>
+            </Col>
+          </Row>
 
           <Row gutter={[16, 16]}>
-            <Col xs={24} lg={12}>
-              <Section title="集群健康" en="CLUSTER HEALTH">
-                {loading ? <Skeleton active paragraph={{ rows: 3 }} /> : clusters.length ? clusters.map((c) => (
-                  <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--zb-border)' }}>
-                    <span style={{ width: 8, height: 8, borderRadius: 999, background: c.notReady || c.badWorkloads ? 'var(--zb-danger)' : 'var(--zb-success)' }} />
-                    <span style={{ fontSize: 13, fontWeight: 500, flex: 1 }}>{c.name}</span>
-                    <span style={{ fontSize: 12, color: 'var(--zb-text-2)' }}>节点 {c.totalNodes - c.notReady}/{c.totalNodes}</span>
-                    <span style={{ fontSize: 12, color: c.badWorkloads ? 'var(--zb-danger)' : 'var(--zb-text-2)' }}>负载异常 {c.badWorkloads}/{c.totalWorkloads}</span>
+            <Col xs={24} xl={12}>
+              <Panel title="集群健康" en="CLUSTER HEALTH">
+                {loading ? <Skeleton active paragraph={{ rows: 3 }} /> : clusters.length ? (
+                  <div style={{ display: 'flex', gap: 24, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <Gauge
+                      value={nodeTotal ? (nodeTotal - notReadyTotal) / nodeTotal : 0}
+                      text={`${nodeTotal ? Math.round(((nodeTotal - notReadyTotal) / nodeTotal) * 100) : 0}%`}
+                      caption={`${nodeTotal - notReadyTotal}/${nodeTotal} 节点就绪`}
+                    />
+                    <div style={{ flex: 1, minWidth: 220 }}>
+                      {clusters.map((c) => (
+                        <div key={c.id} className="zb-row-item" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <span style={{ width: 8, height: 8, borderRadius: 999, background: c.notReady || c.badWorkloads ? 'var(--zb-danger)' : 'var(--zb-success)' }} />
+                          <span style={{ fontSize: 13, fontWeight: 500, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {c.name || `集群 ${c.id}`}
+                          </span>
+                          <span style={{ fontSize: 12, color: 'var(--zb-text-2)', fontVariantNumeric: 'tabular-nums' }}>
+                            节点 {c.totalNodes - c.notReady}/{c.totalNodes}
+                          </span>
+                          <span style={{ fontSize: 12, color: c.badWorkloads ? 'var(--zb-danger)' : 'var(--zb-text-2)', fontVariantNumeric: 'tabular-nums' }}>
+                            负载异常 {c.badWorkloads}/{c.totalWorkloads}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                )) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有接入集群" />}
-              </Section>
+                ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有接入集群" />}
+              </Panel>
             </Col>
-            <Col xs={24} lg={12}>
-              <Section title="最近集群告警事件" en="RECENT WARNINGS">
+            <Col xs={24} xl={12}>
+              <Panel title="最近集群告警事件" en="RECENT WARNINGS">
                 {loading ? <Skeleton active paragraph={{ rows: 3 }} /> : events.length ? events.slice(0, 6).map((e, i) => (
-                  <div key={i} style={{ padding: '8px 0', borderBottom: '1px solid var(--zb-border)' }}>
+                  <div key={i} className="zb-row-item">
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <Tag color="red">{e.type}</Tag>
                       <span style={{ fontSize: 12, fontWeight: 500 }}>{e.reason}</span>
@@ -446,13 +477,13 @@ export default function HomePage() {
                     </div>
                   </div>
                 )) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="最近没有告警事件" />}
-              </Section>
+              </Panel>
             </Col>
           </Row>
 
-          <Section title="最近高危操作" en="RECENT AUDIT">
+          <Panel title="最近高危操作" en="RECENT AUDIT">
             {loading ? <Skeleton active paragraph={{ rows: 3 }} /> : audits.length ? audits.slice(0, 8).map((a) => (
-              <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderBottom: '1px solid var(--zb-border)' }}>
+              <div key={a.id} className="zb-row-item" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <Tag color="orange">{a.action}</Tag>
                 <span style={{ fontSize: 13 }}>{a.user}</span>
                 <span style={{ fontSize: 12, color: 'var(--zb-text-3)', fontFamily: 'var(--zb-font-mono)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -461,7 +492,7 @@ export default function HomePage() {
                 <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>{dayjs(a.created_at).format('MM-DD HH:mm')}</span>
               </div>
             )) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有审计记录" />}
-          </Section>
+          </Panel>
         </>
       )}
     </div>
