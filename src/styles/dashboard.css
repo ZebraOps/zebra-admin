@@ -45,6 +45,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  /* 同一行里必须等高：数字块的值可能是 28px 的数字，也可能是 20px 的字符串
+     （Leader 名 / 5s / 20/20），不给 100% 就会差出 9px。 */
+  height: 100%;
   gap: 6px;
   min-width: 0;
   padding: var(--zb-sp-4, 16px);
@@ -75,7 +78,9 @@
 .zb-tile__value {
   font-size: 28px;
   font-weight: 600;
-  line-height: 1.1;
+  /* 固定行盒：28px 数字与 20px 字符串占同样高度，四块才对得齐 */
+  line-height: 31px;
+  min-height: 31px;
   letter-spacing: -0.02em;
   color: var(--zb-text-1);
   font-variant-numeric: tabular-nums;
@@ -83,6 +88,7 @@
 }
 .zb-tile__value.is-text {
   font-size: 20px;
+  line-height: 31px;
   letter-spacing: 0;
   word-break: break-word;
 }
