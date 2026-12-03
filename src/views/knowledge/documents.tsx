@@ -1,10 +1,13 @@
 import { CommandButton } from '@/components/ui';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Alert, Button, Checkbox, Drawer, Form, Input, List, Modal, Popconfirm, Select, Space, Spin, Table, Tag, Tooltip, Typography, Upload, message,
+  Alert, Button, Checkbox, Drawer, Dropdown, Form, Input, List, Modal, Popconfirm, Select, Space, Spin, Table, Tag, Tooltip, Typography, Upload, message,
 } from 'antd';
 import { HistoryOutlined } from '@ant-design/icons';
-import { EditOutlined, DeleteOutlined, PlusOutlined, ReloadOutlined, CloudUploadOutlined, InboxOutlined, UploadOutlined, ProfileOutlined } from '@ant-design/icons';
+import {
+  EditOutlined, DeleteOutlined, PlusOutlined, ReloadOutlined, CloudUploadOutlined,
+  InboxOutlined, UploadOutlined, ProfileOutlined, MoreOutlined, HistoryOutlined as HistoryIcon,
+} from '@ant-design/icons';
 import * as docsApi from '@/service/api/knowledge/documents';
 import * as collApi from '@/service/api/knowledge/collections';
 import { usePermission } from '@/hooks/usePermission';
@@ -338,36 +341,78 @@ export default function KnowledgeDocuments() {
     },
     { title: '更新时间', dataIndex: 'utime', width: 170, render: (v?: string) => v?.replace('T', ' ').slice(0, 19) || '-' },
     {
-      title: '操作', key: 'actions', width: 320, fixed: 'right' as const,
-      render: (_: unknown, row: docsApi.Document) => (
-        <Space size={0} wrap>
-          {hasComp('knowledge_doc_update') && (
-            <Button type="link" size="small" icon={<EditOutlined />} onClick={() => void openEdit(row)}>编辑</Button>
-          )}
-          {hasComp('knowledge_doc_publish') && row.status !== 'published' && (
-            <Tooltip title="发布后这条内容才会被检索到（需已切片）">
-              <Button type="link" size="small" icon={<CloudUploadOutlined />}
-                onClick={() => void changeStatus(row, 'published', '已发布')}>发布</Button>
-            </Tooltip>
-          )}
-          {hasComp('knowledge_doc_publish') && row.status === 'published' && (
-            <Popconfirm title="归档后不再出现在检索结果里，确认？" onConfirm={() => void changeStatus(row, 'archived', '已归档')}>
-              <Button type="link" size="small" icon={<InboxOutlined />}>归档</Button>
-            </Popconfirm>
-          )}
-          <Button type="link" size="small" icon={<ProfileOutlined />} onClick={() => void openChunks(row)}>切片</Button>
-          <Button type="link" size="small" icon={<HistoryOutlined />} onClick={() => void openVersions(row)}>版本</Button>
-          {hasComp('knowledge_doc_delete') && (
-            <Popconfirm
-              title={`删除「${row.title}」？`}
-              description="文档会立刻消失；向量库里的旧片段要等重建索引才清理"
-              onConfirm={() => void remove(row)}
-            >
-              <Button type="link" size="small" danger icon={<DeleteOutlined />}>删除</Button>
-            </Popconfirm>
-          )}
-        </Space>
-      ),
+      // 五个动作平铺时列宽 320 也不够：编辑/发布/切片/版本/删除各约 69px，
+      // 删除会被挤到第二行（行高从 53 涨到 85，整张表看起来一高一低）。
+      // 现在只留两个高频动作 + 一个「更多」：片段检查（切片）和编辑是日常操作，
+      // 版本、发布/归档、删除属于低频/危险，收进菜单。
+      title: '操作', key: 'actions', width: 190, fixed: 'right' as const,
+      render: (_: unknown, row: docsApi.Document) => {
+        const moreItems = [
+          {
+            key: 'versions',
+            icon: <HistoryIcon />,
+            label: '版本记录',
+            onClick: () => void openVersions(row),
+          },
+          ...(hasComp('knowledge_doc_publish')
+            ? [
+                row.status !== 'published'
+                  ? {
+                      key: 'publish',
+                      icon: <CloudUploadOutlined />,
+                      label: '发布',
+                      title: '发布后这条内容才会被检索到（需已切片）',
+                      onClick: () => void changeStatus(row, 'published', '已发布'),
+                    }
+                  : {
+                      key: 'archive',
+                      icon: <InboxOutlined />,
+                      label: '归档',
+                      title: '归档后不再出现在检索结果里',
+                      onClick: () =>
+                        Modal.confirm({
+                          title: '归档后不再出现在检索结果里，确认？',
+                          okText: '归档',
+                          cancelText: '取消',
+                          onOk: () => void changeStatus(row, 'archived', '已归档'),
+                        }),
+                    },
+              ]
+            : []),
+          ...(hasComp('knowledge_doc_delete')
+            ? [
+                { type: 'divider' as const },
+                {
+                  key: 'delete',
+                  danger: true,
+                  icon: <DeleteOutlined />,
+                  label: '删除',
+                  onClick: () =>
+                    Modal.confirm({
+                      title: `删除「${row.title}」？`,
+                      content: '文档会立刻消失；向量库里的旧片段要等重建索引才清理',
+                      okText: '删除',
+                      okButtonProps: { danger: true },
+                      cancelText: '取消',
+                      onOk: () => void remove(row),
+                    }),
+                },
+              ]
+            : []),
+        ];
+
+        return (
+          <Space size={4} wrap={false}>
+            {hasComp('knowledge_doc_update') && (
+              <Button type="link" size="small" icon={<EditOutlined />} onClick={() => void openEdit(row)}>编辑</Button>
+            )}
+            <Button type="link" size="small" icon={<ProfileOutlined />} onClick={() => void openChunks(row)}>切片</Button>
+            <Dropdown trigger={['click']} menu={{ items: moreItems }} placement="bottomRight">
+              <Button type="text" size="small" icon={<MoreOutlined />} aria-label="更多操作" title="更多操作" />
+            </Dropdown>
+          </Space>
+        );
+      },
     },
   ];
 
