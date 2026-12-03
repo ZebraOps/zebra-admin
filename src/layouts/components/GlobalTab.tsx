@@ -245,14 +245,13 @@ export default function GlobalTab() {
             {isFullscreen ? <FullscreenExitOutlined style={{ fontSize: 13 }} /> : <FullscreenOutlined style={{ fontSize: 13 }} />}
           </div>
         </Tooltip>
+        {/* 悬停配色交给 CSS：小马常驻强调色，内联的灰底 hover 会把它压回普通图标 */}
         <Tooltip title="召唤小马（运维助手）">
           <div
             id="xiaoma-entry"
             className={`zb-xiaoma-entry${xiaomaOpen ? ' is-open' : ''}`}
-            style={btnStyle}
+            style={{ ...btnStyle, color: 'var(--zb-xiaoma)' }}
             onClick={() => useXiaomaStore.getState().setOpen(true)}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--zb-sider-item-hover)'; (e.currentTarget as HTMLElement).style.color = 'var(--zb-text-1)'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--zb-text-2)'; }}
           >
             <span className="zb-xiaoma-pulse" aria-hidden />
             <span className="zb-xiaoma-glyph">

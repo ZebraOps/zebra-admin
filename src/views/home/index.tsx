@@ -285,11 +285,13 @@ export default function HomePage() {
               ? '我发的东西成了没、为什么没成'
               : '平台整体是否健康、哪里在告警、谁动了什么'}
           </span>
+          {/* .ant-btn-text 用 var(--zb-btn-text, #333) !important 定色，内联 color 会被压掉，
+              想在按钮上换色只能就地改这个变量 */}
           <Button
             type="text"
             size="small"
             icon={<RobotOutlined style={{ fontSize: 13 }} />}
-            style={{ fontSize: 12, color: 'var(--zb-text-2)', paddingInline: 8 }}
+            style={{ fontSize: 12, paddingInline: 8, '--zb-btn-text': 'var(--zb-xiaoma)' } as React.CSSProperties}
             onClick={() => useXiaomaStore.getState().setOpen(true)}
           >
             问小马

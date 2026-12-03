@@ -1538,6 +1538,26 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
      .anticon          每 11s 抬一次头（rotate，其余时间静止）
    抽屉打开后（.is-open）全部停：已经"叫出来了"，再动就是噪音。 */
 .zb-xiaoma-entry { position: relative; }
+/* 小马入口常驻高亮色：它是「随时可召唤的助手」，不该和刷新、全屏这些灰色图标长一样。
+   为什么不用 --zb-accent：强调色默认是墨（#111111），墨色描的机器人还是灰的，
+   「高亮」等于没做；跟随主题还会在深色模式下变成近白，跟别的图标没差别。
+   所以固定用产品的强调橙，浅色加深到 #D65F10（白底 3.82:1、压在 12% 橙底上 3.30:1），深色用原值（6.4:1）。 */
+:root { --zb-xiaoma: #D65F10; }
+html.dark { --zb-xiaoma: #F97316; }
+.zb-xiaoma-entry {
+  background: color-mix(in srgb, var(--zb-xiaoma) 12%, transparent);
+  color: var(--zb-xiaoma);
+  border-radius: 4px;
+  transition: background var(--zb-t, 180ms) ease, color var(--zb-t, 180ms) ease;
+}
+.zb-xiaoma-entry:hover {
+  background: color-mix(in srgb, var(--zb-xiaoma) 20%, transparent);
+  color: var(--zb-xiaoma);
+}
+.zb-xiaoma-entry.is-open {
+  background: color-mix(in srgb, var(--zb-xiaoma) 26%, transparent);
+  color: var(--zb-xiaoma);
+}
 .zb-xiaoma-entry .zb-xiaoma-glyph {
   display: inline-flex;
   will-change: transform;
@@ -1550,13 +1570,13 @@ h1, h2, h3, .ant-card-head-title, .ant-modal-title {
 }
 .zb-xiaoma-entry .zb-xiaoma-pulse {
   position: absolute; inset: 0;
-  border-radius: 6px;
-  border: 1px solid var(--zb-accent);
+  border-radius: 4px;
+  border: 1px solid var(--zb-xiaoma);
   pointer-events: none;
   opacity: 0;
   animation: zb-xiaoma-halo 5.5s ease-out infinite;
 }
-.zb-xiaoma-entry:hover .zb-xiaoma-glyph { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--zb-accent) 55%, transparent)); }
+.zb-xiaoma-entry:hover .zb-xiaoma-glyph { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--zb-xiaoma) 55%, transparent)); }
 .zb-xiaoma-entry.is-open .zb-xiaoma-glyph,
 .zb-xiaoma-entry.is-open .zb-xiaoma-glyph > .anticon,
 .zb-xiaoma-entry.is-open .zb-xiaoma-pulse { animation: none; }
