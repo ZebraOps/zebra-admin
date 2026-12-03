@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Row, Col, Segmented, Tag, Empty, Skeleton, Result, Typography } from 'antd';
+import { useEffect, useMemo, useState } from 'react';
+import { Row, Col, Segmented, Tag, Empty, Skeleton, Result, Typography, Button } from 'antd';
 import {
   AppstoreOutlined, ClusterOutlined, ThunderboltOutlined, AlertOutlined,
-  CheckCircleFilled, CloseCircleFilled, SyncOutlined, SafetyOutlined,
+  CheckCircleFilled, CloseCircleFilled, SyncOutlined, SafetyOutlined, RobotOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useXiaomaStore } from '@/store/xiaoma';
@@ -16,12 +16,13 @@ import * as statsApi from '@/service/api/publish/stats';
 import AlertTrend from './components/AlertTrend';
 import StatusStrip from './components/StatusStrip';
 
-// 首页分两个视角：
-//   研发 —— 「我发的东西成了没、为什么没成」
-//   SRE  —— 「平台整体健康吗、哪里在告警、谁动了什么」
+// 首页只有两种视图，都是「看数据」：
+//   平台状态 —— 「平台整体健康吗、哪里在告警、谁动了什么」（默认，值班第一屏）
+//   我的发布 —— 「我发的东西成了没、为什么没成」
+// 小马不是视图，是随时可召唤的助手：顶栏常驻入口 + 本页右上角「问小马」。
 // 数据一律来自真实接口，拿不到就显示「—」或空态，绝不编数字。
 
-type View = 'xiaoma' | 'dev' | 'sre';
+type View = 'dev' | 'sre';
 
 type Task = {
   id: number;
@@ -99,69 +100,13 @@ export default function HomePage() {
   const dynamicMenus = useRouteStore((s) => s.menus);
   const noPermission = !menusAll && (dynamicMenus?.length ?? 0) <= 1;
 
-  // 首页默认进「小马」：老用户存过 'dev' 的，一次性迁到小马（有标记位，之后尊重他自己的选择）
+  // 默认「平台状态」：登录后第一屏先回答「有没有事」。
+  // 老版本把首页默认设成「小马」并把选择存在 zb_home_view，历史值 'xiaoma' 一律归到平台状态。
   const [view, setView] = useState<View>(() => {
-    const migrated = localStorage.getItem('zb_home_view_default_xiaoma');
-    if (!migrated) {
-      localStorage.setItem('zb_home_view_default_xiaoma', '1');
-      return 'xiaoma';
-    }
-    return (localStorage.getItem('zb_home_view') as View) || 'xiaoma';
+    localStorage.removeItem('zb_home_view_default_xiaoma');
+    return localStorage.getItem('zb_home_view') === 'dev' ? 'dev' : 'sre';
   });
 
-  // 小马是全局单实例，「小马」页签只提供一个挂载容器：对话状态在两边共享
-  const xiaomaSlot = useRef<HTMLDivElement>(null);
-  // 对话卡片的高度必须按「实际可用高度」算：写死 calc(100vh - 210px) 会留下几十像素的落差，
-  // 滚轮到对话区底部时滚动链把事件传给外层，整页被推上去——这就是「一上一下在动」。
-  const [cardBox, setCardBox] = useState<{ top: number; below: number } | null>(null);
-  // 可视高度单独存一份：100vh 含滚动条，滚动条有无会让卡片高度跳，
-  // 卡片一变高又挤出/缩回滚动条 → 自激抖动。clientHeight 是真实可用高度。
-  const [viewH, setViewH] = useState<number>(() =>
-    typeof document === 'undefined' ? 0 : document.documentElement.clientHeight
-  );
-  const setInlineEl = useXiaomaStore((s) => s.setInlineEl);
-  useEffect(() => {
-    setInlineEl(view === 'xiaoma' ? xiaomaSlot.current : null);
-    return () => setInlineEl(null);
-  }, [view, setInlineEl]);
-
-  useEffect(() => {
-    if (view !== 'xiaoma') {
-      setCardBox(null);
-      return;
-    }
-    // 只量「卡片上方占了多少」这一件稳定的事；量完就守值不变（避免量高度→高度变→再量的死循环）。
-    // 用 ResizeObserver 盯 body：首屏数据到达后 Segmented 行可能换行、上方会变高。
-    let raf = 0;
-    const measure = () => {
-      const el = xiaomaSlot.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const top = Math.round(rect.top + window.scrollY);
-      // 卡片下方只剩内容区的 padding —— 不能拿 documentElement.scrollHeight 去量：
-      // .zb-shell 有 min-margin 100vh，页面没溢出时 scrollHeight 也是 100vh，
-      // 用它算「下方留白」会得到一个随卡片高度变化的假值，卡片会越算越矮。
-      const shell = el.closest('.zb-shell__content') as HTMLElement | null;
-      const below = shell ? Math.round(parseFloat(getComputedStyle(shell).paddingBottom) || 0) : 0;
-      setCardBox((prev) => (prev && prev.top === top && prev.below === below ? prev : { top, below }));
-    };
-    const onViewport = () => setViewH(document.documentElement.clientHeight);
-    onViewport();
-    window.addEventListener('resize', onViewport);
-    const ro = new ResizeObserver(() => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(measure);
-    });
-    ro.observe(document.body);
-    measure();
-    window.addEventListener('resize', measure);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', measure);
-      window.removeEventListener('resize', onViewport);
-      cancelAnimationFrame(raf);
-    };
-  }, [view]);
   const [loading, setLoading] = useState(true);
   const [apps, setApps] = useState<number | string>('—');
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -322,29 +267,29 @@ export default function HomePage() {
           value={view}
           onChange={(v) => setView(v as View)}
           options={[
-            { label: '小马', value: 'xiaoma' },
-            { label: '研发视角', value: 'dev' },
-            { label: 'SRE 视角', value: 'sre' },
+            { label: '平台状态', value: 'sre' },
+            { label: '我的发布', value: 'dev' },
           ]}
         />
-        <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>
-          {view === 'xiaoma'
-            ? '直接问：读的是真实数据，涉及改动的只会提议、要你批'
-            : view === 'dev'
-            ? '关心「我发的东西成了没、为什么没成」'
-            : '关心「平台整体是否健康、哪里在告警、谁动了什么」'}
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>
+            {view === 'dev'
+              ? '我发的东西成了没、为什么没成'
+              : '平台整体是否健康、哪里在告警、谁动了什么'}
+          </span>
+          <Button
+            type="text"
+            size="small"
+            icon={<RobotOutlined style={{ fontSize: 13 }} />}
+            style={{ fontSize: 12, color: 'var(--zb-text-2)', paddingInline: 8 }}
+            onClick={() => useXiaomaStore.getState().setOpen(true)}
+          >
+            问小马
+          </Button>
+        </div>
       </div>
 
-      {view === 'xiaoma' ? (
-        <div
-          className="zb-home-xiaoma"
-          ref={xiaomaSlot}
-          // -8px：滚动高度里含亚像素与边框取整，量出来总是比真实值小几像素；留 4px 余量
-          // 保证页面不会多出那条「刚好能滚 3 像素」的缝（实测 4px 还差 3px，取 8px）。
-          style={cardBox && viewH ? { height: `${Math.max(420, viewH - cardBox.top - cardBox.below - 8)}px` } : undefined}
-        />
-      ) : view === 'dev' ? (
+      {view === 'dev' ? (
         <>
           <Row gutter={[16, 16]}>
             <Col xs={24} sm={12} lg={6}>
