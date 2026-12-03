@@ -32,3 +32,6 @@ preview/_css.css
 
 # scripts/build.mjs 的运行期锁（pid 时间戳，进程退出后自删）
 .build.lock
+
+# 本地开发配置（不同机器不一样），只留 .env.example
+.env
