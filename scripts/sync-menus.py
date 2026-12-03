@@ -87,8 +87,7 @@ SPEC: list[tuple[str, str, str, str, str | None, int]] = [
     ("governance", "平台治理", "/governance", "mdi:shield-check-outline", "platform", 4),
     ("governance_logs", "请求日志", "/governance/logs", "mdi:format-list-bulleted", "governance", 1),
     ("governance_audit_replay", "审计回放", "/governance/audit-replay", "mdi:history", "governance", 2),
-    ("governance_settings", "治理配置", "/governance/settings", "mdi:cog-outline", "governance", 3),
-    ("system", "平台设置", "/settings", "mdi:cog", "platform", 5),
+    ("settings", "平台设置", "/settings", "mdi:cog", "platform", 5),
 ]
 
 
@@ -106,6 +105,8 @@ READONLY_ALLOW = [
     "/infra", "/infra/k8s", "/infra/linux", "/infra/git", "/infra/registry",
     "/infra/vendor", "/infra/language", "/infra/audit",
     "/governance", "/governance/logs", "/governance/audit-replay",
+    # 平台设置：只读角色可以看配置，但保存需要 settings_update 功能点（接口层会 403）
+    "/settings",
 ]
 OPS_EXCLUDE = ["/permission", "/permission/author", "/permission/roles", "/permission/functions",
                "/permission/menus", "/permission/groups", "/permission/component",

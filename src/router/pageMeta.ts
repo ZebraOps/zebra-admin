@@ -199,7 +199,7 @@ export const pageMeta: Record<string, PageMeta> = {
   // 这一页实际是「平台设置」（PlatformSettings：平台参数 / 服务生效状态 / 模型与向量），
   // 原来这里写的是旧的「治理配置 / 日志保留…」，与实际内容对不上（页面菜单、面包屑、
   // 首张卡片都叫平台设置）。菜单只挂 /settings 一条路径，那条元信息已无人使用，删掉。
-  '/governance/settings': {
+  '/settings': {
     eyebrow: 'SETTINGS',
     title: '平台设置',
     description: '平台级参数与服务地址；改动会影响全站行为。'
