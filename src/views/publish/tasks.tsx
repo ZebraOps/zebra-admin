@@ -23,6 +23,7 @@ import { fetchEnvironments } from '@/service/api/publish/environment';
 import { fetchApplications } from '@/service/api/publish/applications';
 import { fetchRepos } from '@/service/api/publish/repos';
 import usePageSize, { antdPagination } from '../../hooks/usePageSize';
+import { usePermission } from '@/hooks/usePermission';
 import ProTableTitle from '../../components/ProTableTitle';
 
 // 进行中的状态：这些状态下才允许取消
@@ -139,6 +140,14 @@ export default function PublishTasks() {
   const [pageSize] = usePageSize();
   const { t } = useTranslation();
   const actionRef = useRef<ActionType>(null);
+
+  // 只读账号不该看到「发布 / 重新发布 / 回滚 / 取消」——后端会 403，但让人点了才失败是坏体验。
+  const { canDo } = usePermission();
+  const canCreate = canDo('POST', '/cicd/api/deploys');
+  const canRedeploy = canDo('POST', '/cicd/api/deploys/{id}/redeploy');
+  const canRollback = canDo('POST', '/cicd/api/deploys/{id}/rollback');
+  const canCancel = canDo('POST', '/cicd/api/deploys/{id}/cancel');
+  const canBatch = canDo('POST', '/cicd/api/deploys/batch');
 
   const [modalOpen, setModalOpen] = useState(false);
   const [tasks, setTasks] = useState<DeployTask[]>([]);
@@ -625,6 +634,7 @@ export default function PublishTasks() {
         <Button key="detail" type="link" size="small" icon={<ProfileOutlined />} onClick={() => openDetail(row)}>
           详情
         </Button>,
+        canRedeploy ? (
         <Popconfirm
           key="redeploy"
           title="按同样参数重新发布？"
@@ -636,7 +646,8 @@ export default function PublishTasks() {
           <Button type="link" size="small" icon={<RedoOutlined />} loading={redeploying === row.id}>
             重新发布
           </Button>
-        </Popconfirm>,
+        </Popconfirm>
+        ) : null,
         // 待审批：批准/拒绝直接放在行内（审批人不需要再点进详情）
         String(row.status ?? '').toUpperCase() === 'PENDING_APPROVAL' ? (
           <>
@@ -660,7 +671,7 @@ export default function PublishTasks() {
           </>
         ) : null,
         // 进行中的任务才给「取消」：卡住时唯一的出路
-        ACTIVE_STATUSES.has(String(row.status ?? '').toUpperCase()) ? (
+        canCancel && ACTIVE_STATUSES.has(String(row.status ?? '').toUpperCase()) ? (
           <Popconfirm
             key="cancel"
             title="取消这条任务？"
@@ -719,12 +730,16 @@ export default function PublishTasks() {
             <Tooltip title="立即拉一次（不刷新页面）">
               <Button icon={<ReloadOutlined />} loading={loading} onClick={() => reloadTasks()}>刷新</Button>
             </Tooltip>
-            <Button icon={<ApartmentOutlined />} onClick={() => setBatchOpen(true)}>
-              批量发布
-            </Button>
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}>
-              {t('common.add', { defaultValue: '创建发布任务' })}
-            </Button>
+            {canBatch && (
+              <Button icon={<ApartmentOutlined />} onClick={() => setBatchOpen(true)}>
+                批量发布
+              </Button>
+            )}
+            {canCreate && (
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}>
+                {t('common.add', { defaultValue: '创建发布任务' })}
+              </Button>
+            )}
           </Space>
         ]}
         search={false}
@@ -785,7 +800,7 @@ export default function PublishTasks() {
               ) : (
                 <Button icon={<FileTextOutlined />} onClick={() => openLog(detail)}>查看构建日志</Button>
               )}
-              {ACTIVE_STATUSES.has(String(detail.status ?? '').toUpperCase()) ? (
+              {canCancel && ACTIVE_STATUSES.has(String(detail.status ?? '').toUpperCase()) ? (
                 <Popconfirm
                   title="取消这条任务？"
                   description="worker 会在下一个阶段边界停下；已经推上去的镜像不会回退。"
@@ -796,7 +811,7 @@ export default function PublishTasks() {
                   <Button danger icon={<StopOutlined />} loading={canceling}>取消任务</Button>
                 </Popconfirm>
               ) : null}
-              <Popconfirm
+              {canRollback && <Popconfirm
                 title={prevSuccess ? `回滚到版本 ${prevSuccess.image_tag}？` : '没有可回滚的历史版本'}
                 description={prevSuccess
                   ? `会用任务 #${prevSuccess.id} 的镜像重新部署，跳过 Jenkins 构建，并新建一条任务。`
@@ -809,8 +824,8 @@ export default function PublishTasks() {
                 <Button danger icon={<RollbackOutlined />} disabled={!prevSuccess} loading={rollingBack}>
                   回滚到上一版本{prevSuccess ? `（${prevSuccess.image_tag}）` : ''}
                 </Button>
-              </Popconfirm>
-              <Popconfirm
+              </Popconfirm>}
+              {canRedeploy && <Popconfirm
                 title="按同样参数重新发布？"
                 description="会新建一条任务，原任务记录保持不变。"
                 okText="重新发布"
@@ -818,7 +833,7 @@ export default function PublishTasks() {
                 onConfirm={() => handleRedeploy(detail)}
               >
                 <Button icon={<RedoOutlined />} loading={redeploying === detail.id}>重新发布</Button>
-              </Popconfirm>
+              </Popconfirm>}
             </Space>
 
             <Typography.Title level={5} style={{ marginTop: 24 }}>本次参数</Typography.Title>
@@ -874,7 +889,7 @@ export default function PublishTasks() {
                         okText="回滚" cancelText="取消"
                         onConfirm={() => handleRollbackTo(v)}
                       >
-                        <Button type="link" size="small" loading={rollingBack}>回滚到此版本</Button>
+                        canRollback && <Button type="link" size="small" loading={rollingBack}>回滚到此版本</Button>
                       </Popconfirm>
                     ),
                   },
