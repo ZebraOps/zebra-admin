@@ -9,7 +9,7 @@ The single frontend console for the ZebraOps platform. React 19 + TypeScript + V
 ![Ant Design](https://img.shields.io/badge/Ant%20Design-5-0170FE?logo=antdesign)
 
 <!-- zebra-platform-map: identical in all 10 repos; change one, change them all -->
-> **One service of the ZebraOps platform.** Website <https://web.zops.org.cn> · Docs <https://web.zops.org.cn/docs.html> · One-command full demo: [ZebraDemo](https://github.com/ZebraOps/zebraops)
+> **One service of the ZebraOps platform.** Website <https://zops.org.cn> · Docs <https://zops.org.cn/docs> · One-command full demo: [ZebraDemo](https://github.com/ZebraOps/zebraops)
 
 | Service | Responsibility | Port |
 | --- | --- | --- |
