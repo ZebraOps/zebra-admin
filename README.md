@@ -19,10 +19,10 @@ ZebraOps 平台的唯一前端控制台。React 19 + TypeScript + Vite，所有�
 | [ZebraCICD](https://github.com/ZebraOps/zebra-cicd) | 应用、构建、发布、K8s 集群与主机 | 4123 |
 | [ZebraRAG](https://github.com/ZebraOps/zebra-rag) | 知识库、切片、检索、评测 | 4124 |
 | [ZebraAgent](https://github.com/ZebraOps/zebra-agent) | 智能体、MCP 工具面、小马助手 | 4125 |
-| [ZebraAlert](https://github.com/ZebraOps/zebraalert) | 告警接入、归一、降噪、值班、事件 | 4127 |
-| [ZebraJob](https://github.com/ZebraOps/zebrajob) | 调度内核、多步编排、审批、重试 | 4128 |
+| [ZebraAlert](https://github.com/ZebraOps/zebra-alert) | 告警接入、归一、降噪、值班、事件 | 4127 |
+| [ZebraJob](https://github.com/ZebraOps/zebra-job) | 调度内核、多步编排、审批、重试 | 4128 |
 | [**ZebraAdmin**](https://github.com/ZebraOps/zebra-admin) | 控制台（React，唯一前端） | 4120 |
-| [ZebraWeb](https://github.com/ZebraOps/zebraweb) | 官网（静态单页，双语） | 5173 |
+| [ZebraWeb](https://github.com/ZebraOps/zebra-web) | 官网（静态单页，双语） | 5173 |
 | [ZebraDemo](https://github.com/ZebraOps/zebraops) | 演示栈编排 + 项目总览 | 8080 |
 
 
@@ -203,10 +203,10 @@ dev server 代理前缀（`vite.config.ts`）：
 | [ZebraCICD](https://github.com/ZebraOps/zebra-cicd) | 发布中心 / K8s 执行中枢 |
 | [ZebraRAG](https://github.com/ZebraOps/zebra-rag) | 知识库与混合检索 |
 | [ZebraAgent](https://github.com/ZebraOps/zebra-agent) | AI 层：MCP 工具面 + 小马助手 |
-| [ZebraAlert](https://github.com/ZebraOps/zebraalert) | 告警接入与响应 |
-| [ZebraJob](https://github.com/ZebraOps/zebrajob) | 调度与编排 |
+| [ZebraAlert](https://github.com/ZebraOps/zebra-alert) | 告警接入与响应 |
+| [ZebraJob](https://github.com/ZebraOps/zebra-job) | 调度与编排 |
 | [ZebraOps](https://github.com/ZebraOps/zebraops) | 项目门面 + 一键演示栈 |
-| [ZebraWeb](https://github.com/ZebraOps/zebraweb) | 官网 |
+| [ZebraWeb](https://github.com/ZebraOps/zebra-web) | 官网 |
 
 ## 📚 文档
 
