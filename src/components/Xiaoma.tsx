@@ -402,6 +402,8 @@ export default function Xiaoma() {
     setSessionId(null);
     setMsgs([]);
     setTools([]);
+    setInput('');
+    setAttachments([]);
     setShowHistory(false);
   };
 
@@ -472,6 +474,7 @@ ${c?.summary || ''}
     const fileIds = attachments.map((a) => a.id);
     const fileNames = attachments.map((a) => a.name);
     setInput('');
+    window.requestAnimationFrame(() => setInput(''));
     setAttachments([]);
     setBusy(true);
     setTools([]);
@@ -908,7 +911,10 @@ ${c?.summary || ''}
                   <Input.TextArea
                     className="zb-xm-input"
                     value={input}
-                    onChange={(e) => setInput(e.target.value)}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setInput(v === '\n' ? '' : v);
+                    }}
                     placeholder={listening
                       ? "正在听…（说完再点一次麦克风）"
                       : sessionId ? `接着会话 #${sessionId} 说…` : "输入问题，Enter 发送，Shift+Enter 换行"}
@@ -923,8 +929,8 @@ ${c?.summary || ''}
                       if (blurTimer.current) window.clearTimeout(blurTimer.current);
                       blurTimer.current = window.setTimeout(() => setInputFocused(false), 150);
                     }}
-                    onPressEnter={(e) => {
-                      if (!e.shiftKey) {
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                         e.preventDefault();
                         void send();
                       }
@@ -1053,9 +1059,7 @@ ${c?.summary || ''}
               历史
             </Button>
             <Popconfirm title="开一段新对话？当前这轮上下文会清空" okText="新对话" cancelText="取消" onConfirm={newSession}>
-              <Tooltip title="新对话">
-                <Button size="small" type="text" icon={<PlusOutlined />} aria-label="新对话" />
-              </Tooltip>
+              <Button size="small" type="text" icon={<PlusOutlined />} title="新对话" aria-label="新对话" />
             </Popconfirm>
           </div>
         }

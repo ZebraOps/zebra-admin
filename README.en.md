@@ -8,21 +8,22 @@ The single frontend console for the ZebraOps platform. React 19 + TypeScript + V
 ![Vite](https://img.shields.io/badge/Vite-6-646cff?logo=vite)
 ![Ant Design](https://img.shields.io/badge/Ant%20Design-5-0170FE?logo=antdesign)
 
-<!-- zebra-platform-map: identical in all 10 repos; change one, change them all -->
-> **One service of the ZebraOps platform.** Website <https://zops.org.cn> · Docs <https://zops.org.cn/docs> · One-command full demo: [ZebraDemo](https://github.com/ZebraOps/zebraops)
+<!-- zebra-platform-map: identical in all 11 repos; change one, change them all -->
+> **ZebraOps platform map (11 public repos, Apache-2.0).** Website <https://zops.org.cn> · Docs <https://zops.org.cn/docs> · One-command full demo: [zebraops](https://github.com/ZebraOps/zebraops) (source: [ZebraDemo](https://github.com/ZebraOps/zebra-demo))
 
-| Service | Responsibility | Port |
+| Repo / Service | Responsibility | Port |
 | --- | --- | --- |
 | [ZebraGateway](https://github.com/ZebraOps/zebra-gateway) | Single entry: JWT auth, dynamic routes, allowlist, access log | 4121 |
 | [ZebraRBAC](https://github.com/ZebraOps/zebra-rbac) | Users, departments, roles, permission points, menu tree | 4122 |
 | [ZebraCICD](https://github.com/ZebraOps/zebra-cicd) | Applications, builds, releases, K8s clusters and hosts | 4123 |
 | [ZebraRAG](https://github.com/ZebraOps/zebra-rag) | Knowledge base, chunking, retrieval, evaluation | 4124 |
-| [ZebraAgent](https://github.com/ZebraOps/zebra-agent) | Agent, MCP tool surface, XiaoMa assistant | 4125 |
+| [ZebraAgent](https://github.com/ZebraOps/zebra-agent) | Agent control plane, MCP tool surface, XiaoMa assistant | 4125 / 4126 |
 | [ZebraAlert](https://github.com/ZebraOps/zebra-alert) | Alert ingest, normalize, noise control, on-call, incidents | 4127 |
 | [ZebraJob](https://github.com/ZebraOps/zebra-job) | Scheduler kernel, multi-step orchestration, approvals, retries | 4128 |
 | [**ZebraAdmin**](https://github.com/ZebraOps/zebra-admin) | Web console (React, the only frontend) | 4120 |
-| [ZebraWeb](https://github.com/ZebraOps/zebra-web) | Website (static single page, bilingual) | 5173 |
-| [ZebraDemo](https://github.com/ZebraOps/zebraops) | Demo stack orchestration + project overview | 8080 |
+| [ZebraWeb](https://github.com/ZebraOps/zebra-web) | Public website & system docs (static multi-page, bilingual) | — |
+| [ZebraDemo](https://github.com/ZebraOps/zebra-demo) | One-command demo stack source (13 containers, seed, acceptance) | 8080 (demo) |
+| [zebraops](https://github.com/ZebraOps/zebraops) | Project front door, operations & governance docs, synced demo stack | — |
 
 ## 🧱 Tech Stack
 
@@ -42,7 +43,7 @@ The single frontend console for the ZebraOps platform. React 19 + TypeScript + V
 
 ## 🗂️ Feature Modules
 
-Organized around the lifecycle of a single alert — 7 menu groups:
+Organized around the lifecycle of a single alert — **7 top-level menu groups (61 menu items) / 69 frontend routes**:
 
 | Group | Pages |
 |---|---|
@@ -63,17 +64,18 @@ equal a child's, or RBAC tree-building cycles).
 
 ```
 src/
-├── views/              # 16 business modules (home / login / org / permission / publish /
+├── views/              # 17 business modules (home / login / org / permission / publish /
 │                       #   gateway / knowledge / agent / alert / job / playbooks /
-│                       #   mappings / notification / governance / settings / error)
-├── components/         # 18 reusable (ZProTable / LogViewerBox / CodeEditor /
-│                       #   CodeDiff / PreflightCard / XiaomaMascot / PageHead …)
+│                       #   mappings / notification / governance / settings / favorites / error)
+├── components/         # 19 reusable components & groups (ZProTable / LogViewerBox / CodeEditor /
+│                       #   CodeDiff / PreflightCard / Xiaoma / XiaomaMascot / PageHead /
+│                       #   MarkdownEditor / dashboard / ui …)
 ├── service/
 │   ├── request/        # Axios wrapper (envelope parse / token refresh queue / 401·400·403 / downloadFile)
 │   └── api/            # ~40 domain-split API modules (auth / rbac / publish / gateway /
 │                       #   knowledge / agent / alert / job / settings)
-├── router/             # routes / guard / menus / pageMeta / staticComponents / staticFunctions
-├── store/              # 6 Zustand stores (auth / route / tab / app / theme / xiaoma)
+├── router/             # routes (69 frontend routes) / guard / menus / pageMeta / staticComponents / staticFunctions
+├── store/              # 7 Zustand stores (auth / route / tab / app / theme / xiaoma / favorites)
 ├── layouts/            # BaseLayout (sidebar + header + multi-tab) / BlankLayout (login etc.)
 ├── hooks/              # usePermission etc.
 ├── locales/            # zh-CN / en-US
@@ -169,25 +171,25 @@ the registry is `src/router/staticComponents.ts`, and the Permission → Compone
 
 ## 🔑 Credentials & Config
 
-This repo **contains no real credentials**: `.env` / `.env.production` are removed from version control and gitignored; only the `.env.example` template remains. To run locally, `cp .env.example .env` and fill in your own values.
-
-> Earlier commits may still contain legacy plaintext passwords. The repo is private, but rotating Jenkins / GitLab / PG credentials is recommended; keep rotated values only in your local `.env`.
+This repo **contains no real credentials**: local override files (`.env`, `.env.*.local`) are gitignored, while `.env.example` (local dev template) and `.env.production` (public build-time constants only, such as `VITE_APP_TITLE`, status codes and route mode — zero secrets) are tracked. For local runs, `cp .env.example .env` and point `VITE_BASE_URL` at your gateway.
 
 ## 🔗 Related Repositories
 
-The platform is split across repos in a private GitLab group (`zebra-ops`):
+ZebraOps is open-sourced across 11 public repositories under the GitHub [`ZebraOps`](https://github.com/ZebraOps) organization (Apache-2.0):
 
 | Repo | Role |
 |---|---|
-| [ZebraGateway](https://github.com/ZebraOps/zebra-gateway) | API gateway (auth + dynamic routing + reverse proxy) |
-| [ZebraRBAC](https://github.com/ZebraOps/zebra-rbac) | Identity & permissions (JWT issuer) |
-| [ZebraCICD](https://github.com/ZebraOps/zebra-cicd) | Release center / K8s execution hub |
-| [ZebraRAG](https://github.com/ZebraOps/zebra-rag) | Knowledge base & hybrid retrieval |
-| [ZebraAgent](https://github.com/ZebraOps/zebra-agent) | AI layer: MCP tool surface + Xiaoma assistant |
-| [ZebraAlert](https://github.com/ZebraOps/zebra-alert) | Alert intake & response |
-| [ZebraJob](https://github.com/ZebraOps/zebra-job) | Scheduler & orchestration |
-| [ZebraOps](https://github.com/ZebraOps/zebraops) | Project front door + one-command demo stack |
-| [ZebraWeb](https://github.com/ZebraOps/zebra-web) | Marketing site |
+| [zebraops](https://github.com/ZebraOps/zebraops) | Project front door, platform docs & synced demo stack |
+| [zebra-demo](https://github.com/ZebraOps/zebra-demo) | One-command demo stack source (13 containers / seed / 13-section acceptance) |
+| [zebra-admin](https://github.com/ZebraOps/zebra-admin) | Frontend operations console (this repo) |
+| [zebra-gateway](https://github.com/ZebraOps/zebra-gateway) | API gateway (auth + dynamic routing + reverse proxy) |
+| [zebra-rbac](https://github.com/ZebraOps/zebra-rbac) | Identity & permissions (JWT issuer) |
+| [zebra-cicd](https://github.com/ZebraOps/zebra-cicd) | Release center / K8s execution hub |
+| [zebra-rag](https://github.com/ZebraOps/zebra-rag) | Knowledge base & hybrid retrieval |
+| [zebra-agent](https://github.com/ZebraOps/zebra-agent) | AI layer: MCP tool surface + Xiaoma assistant |
+| [zebra-alert](https://github.com/ZebraOps/zebra-alert) | Alert intake & response |
+| [zebra-job](https://github.com/ZebraOps/zebra-job) | Scheduler & orchestration |
+| [zebra-web](https://github.com/ZebraOps/zebra-web) | Public website & system docs |
 
 ## 📚 Documentation
 

@@ -9,21 +9,22 @@ ZebraOps 平台的唯一前端控制台。React 19 + TypeScript + Vite，所有�
 ![Vite](https://img.shields.io/badge/Vite-6-646cff?logo=vite)
 ![Ant Design](https://img.shields.io/badge/Ant%20Design-5-0170FE?logo=antdesign)
 
-<!-- zebra-platform-map: 各仓库同一份，改一处要跟着改其余 9 个 -->
-> **ZebraOps 平台的一个服务。** 官网 <https://zops.org.cn> · 系统文档 <https://zops.org.cn/docs> · 一条命令起全套演示见 [ZebraDemo](https://github.com/ZebraOps/zebraops)
+<!-- zebra-platform-map: 各仓库同一份，改一处要跟着改其余 10 个 -->
+> **ZebraOps 平台仓库导航（11 个公开仓，Apache-2.0）。** 官网 <https://zops.org.cn> · 系统文档 <https://zops.org.cn/docs> · 一条命令起全套演示见 [zebraops](https://github.com/ZebraOps/zebraops)（源仓 [ZebraDemo](https://github.com/ZebraOps/zebra-demo)）
 
-| 服务 | 职责 | 端口 |
+| 仓库 / 服务 | 职责 | 端口 |
 | --- | --- | --- |
 | [ZebraGateway](https://github.com/ZebraOps/zebra-gateway) | 唯一入口：JWT 认证、动态路由、白名单、访问日志 | 4121 |
 | [ZebraRBAC](https://github.com/ZebraOps/zebra-rbac) | 用户 / 部门 / 角色 / 权限点 / 菜单树 | 4122 |
 | [ZebraCICD](https://github.com/ZebraOps/zebra-cicd) | 应用、构建、发布、K8s 集群与主机 | 4123 |
 | [ZebraRAG](https://github.com/ZebraOps/zebra-rag) | 知识库、切片、检索、评测 | 4124 |
-| [ZebraAgent](https://github.com/ZebraOps/zebra-agent) | 智能体、MCP 工具面、小马助手 | 4125 |
+| [ZebraAgent](https://github.com/ZebraOps/zebra-agent) | 智能体控制面、MCP 工具面、小马助手 | 4125 / 4126 |
 | [ZebraAlert](https://github.com/ZebraOps/zebra-alert) | 告警接入、归一、降噪、值班、事件 | 4127 |
 | [ZebraJob](https://github.com/ZebraOps/zebra-job) | 调度内核、多步编排、审批、重试 | 4128 |
-| [**ZebraAdmin**](https://github.com/ZebraOps/zebra-admin) | 控制台（React，唯一前端） | 4120 |
-| [ZebraWeb](https://github.com/ZebraOps/zebra-web) | 官网（静态单页，双语） | 5173 |
-| [ZebraDemo](https://github.com/ZebraOps/zebraops) | 演示栈编排 + 项目总览 | 8080 |
+| [**ZebraAdmin**](https://github.com/ZebraOps/zebra-admin) | 管理控制台（React，唯一前端） | 4120 |
+| [ZebraWeb](https://github.com/ZebraOps/zebra-web) | 对外官网与系统文档（静态多页，双语） | — |
+| [ZebraDemo](https://github.com/ZebraOps/zebra-demo) | 一键演示栈源仓（13 容器编排、种子、验收） | 8080 (demo) |
+| [zebraops](https://github.com/ZebraOps/zebraops) | 项目门面、架构与运维总文档、同步演示栈 | — |
 
 
 ## 🧭 在平台里的位置
@@ -64,7 +65,7 @@ ZebraOps 平台的唯一前端控制台。React 19 + TypeScript + Vite，所有�
 
 ## 🗂️ 功能模块
 
-按「一条告警的生命周期」组织，7 组菜单：
+按「一条告警的生命周期」组织，**7 个一级菜单组（61 个菜单项）/ 69 条前端路由**：
 
 | 组 | 页面 |
 |---|---|
@@ -84,17 +85,18 @@ ZebraOps 平台的唯一前端控制台。React 19 + TypeScript + Vite，所有�
 
 ```
 src/
-├── views/              # 16 个业务模块（home / login / org / permission / publish /
+├── views/              # 17 个业务模块（home / login / org / permission / publish /
 │                       #   gateway / knowledge / agent / alert / job / playbooks /
-│                       #   mappings / notification / governance / settings / error）
-├── components/         # 18 个复用组件（ZProTable / LogViewerBox / CodeEditor /
-│                       #   CodeDiff / PreflightCard / XiaomaMascot / PageHead …）
+│                       #   mappings / notification / governance / settings / favorites / error）
+├── components/         # 19 个复用组件与组件集（ZProTable / LogViewerBox / CodeEditor /
+│                       #   CodeDiff / PreflightCard / Xiaoma / XiaomaMascot / PageHead /
+│                       #   MarkdownEditor / dashboard / ui …）
 ├── service/
 │   ├── request/        # Axios 封装（信封解析 / token 刷新队列 / 401·400·403 / downloadFile）
 │   └── api/            # ~40 个按域拆分的 API 模块（auth / rbac / publish / gateway /
 │                       #   knowledge / agent / alert / job / settings）
-├── router/             # routes / guard / menus / pageMeta / staticComponents / staticFunctions
-├── store/              # 6 个 Zustand store（auth / route / tab / app / theme / xiaoma）
+├── router/             # routes（69 条路由）/ guard / menus / pageMeta / staticComponents / staticFunctions
+├── store/              # 7 个 Zustand store（auth / route / tab / app / theme / xiaoma / favorites）
 ├── layouts/            # BaseLayout（侧边栏 + 顶栏 + 多标签页）/ BlankLayout（登录等）
 ├── hooks/              # usePermission 等
 ├── locales/            # zh-CN / en-US
@@ -188,25 +190,25 @@ dev server 代理前缀（`vite.config.ts`）：
 
 ## 🔑 凭据与配置
 
-本仓库**不含真实凭据**：`.env` / `.env.production` 已从版本库移除并加入 `.gitignore`，只保留 `.env.example` 模板。本地运行 `cp .env.example .env` 后填自己的值。
-
-> 历史提交里可能仍残留早期明文口令。仓库为私有，但建议轮换 Jenkins / GitLab / PG 口令，轮换后的值只放在本地 `.env`。
+本仓库**不含任何真实凭据**：本地私密覆盖文件 `.env` / `.env.*.local` 已加入 `.gitignore` 不入库；仓库内跟踪 `.env.example`（本地开发模板）与 `.env.production`（仅包含 `VITE_APP_TITLE`、业务状态码与路由模式等公开构建期常量，不含任何密钥或口令）。本地运行执行 `cp .env.example .env` 后按需调整网关地址即可。
 
 ## 🔗 相关仓库
 
-平台按仓库拆分，托管在私有 GitLab（`zebra-ops` 组）：
+全平台共 11 个公开仓库，以 Apache-2.0 协议托管在 GitHub [`ZebraOps`](https://github.com/ZebraOps) 组织：
 
 | 仓库 | 角色 |
 |---|---|
-| [ZebraGateway](https://github.com/ZebraOps/zebra-gateway) | API 网关（鉴权 + 动态路由 + 反向代理） |
-| [ZebraRBAC](https://github.com/ZebraOps/zebra-rbac) | 身份与权限中心（JWT 签发） |
-| [ZebraCICD](https://github.com/ZebraOps/zebra-cicd) | 发布中心 / K8s 执行中枢 |
-| [ZebraRAG](https://github.com/ZebraOps/zebra-rag) | 知识库与混合检索 |
-| [ZebraAgent](https://github.com/ZebraOps/zebra-agent) | AI 层：MCP 工具面 + 小马助手 |
-| [ZebraAlert](https://github.com/ZebraOps/zebra-alert) | 告警接入与响应 |
-| [ZebraJob](https://github.com/ZebraOps/zebra-job) | 调度与编排 |
-| [ZebraOps](https://github.com/ZebraOps/zebraops) | 项目门面 + 一键演示栈 |
-| [ZebraWeb](https://github.com/ZebraOps/zebra-web) | 官网 |
+| [zebraops](https://github.com/ZebraOps/zebraops) | 项目门面 + 平台总文档 + 同步演示栈 |
+| [zebra-demo](https://github.com/ZebraOps/zebra-demo) | 一键演示栈源仓（13 容器编排 / 种子 / 13 段验收） |
+| [zebra-admin](https://github.com/ZebraOps/zebra-admin) | 前端管理控制台（本仓库） |
+| [zebra-gateway](https://github.com/ZebraOps/zebra-gateway) | API 网关（鉴权 + 动态路由 + 反向代理） |
+| [zebra-rbac](https://github.com/ZebraOps/zebra-rbac) | 身份与权限中心（JWT 签发） |
+| [zebra-cicd](https://github.com/ZebraOps/zebra-cicd) | 发布中心 / K8s 执行中枢 |
+| [zebra-rag](https://github.com/ZebraOps/zebra-rag) | 知识库与混合检索 |
+| [zebra-agent](https://github.com/ZebraOps/zebra-agent) | AI 层：MCP 工具面 + 小马助手 |
+| [zebra-alert](https://github.com/ZebraOps/zebra-alert) | 告警接入与响应 |
+| [zebra-job](https://github.com/ZebraOps/zebra-job) | 调度与编排 |
+| [zebra-web](https://github.com/ZebraOps/zebra-web) | 对外官网与系统文档 |
 
 ## 📚 文档
 

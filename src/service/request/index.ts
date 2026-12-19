@@ -10,21 +10,25 @@ export interface ServiceResponse<T = unknown> {
 
 /** Track pending refresh */
 let isRefreshing = false;
-let refreshSubscribers: Array<(token: string) => void> = [];
+let refreshSubscribers: Array<{ resolve: (token: string) => void; reject: (err: unknown) => void }> = [];
 
-function subscribeTokenRefresh(cb: (token: string) => void) {
-  refreshSubscribers.push(cb);
+function subscribeTokenRefresh(resolve: (token: string) => void, reject: (err: unknown) => void) {
+  refreshSubscribers.push({ resolve, reject });
 }
 
 function onRefreshed(token: string) {
-  refreshSubscribers.forEach(cb => cb(token));
+  refreshSubscribers.forEach(sub => sub.resolve(token));
   refreshSubscribers = [];
 }
 
-// 浏览器端 baseURL：VITE_API_BASE 优先（留空 = 同源，走 dev server / 反代的 /rbac 等前缀）。
-// 注意别把 VITE_BASE_URL 用在这里——它是给 vite proxy 用的内网地址，
-// 一旦填了 127.0.0.1 就会被打进浏览器包，外网打开时请求打到用户自己的本机 → 登录必报错。
-const rawBaseURL = String(import.meta.env.VITE_API_BASE ?? import.meta.env.VITE_BASE_URL ?? '').trim();
+function onRefreshFailed(err: unknown) {
+  refreshSubscribers.forEach(sub => sub.reject(err));
+  refreshSubscribers = [];
+}
+
+// 浏览器端 baseURL：只读 VITE_API_BASE（留空 = 同源，走 dev server / 反代的 /rbac 等前缀）。
+// 绝不能回退读 VITE_BASE_URL —— 它是给 vite proxy 用的，.env.production 里的占位域名一旦打进包会导致线上全挂。
+const rawBaseURL = String(import.meta.env.VITE_API_BASE ?? '').trim();
 const baseURL = rawBaseURL.replace(/\/$/, '') || '/';
 
 /** Create axios instance */
@@ -73,11 +77,13 @@ instance.interceptors.response.use(
             originalRequest.headers.Authorization = `Bearer ${refreshed}`;
             return instance(originalRequest);
           }
-          // refresh 返回 null（无 refreshToken 或后端拒绝）——必须按失败处理，
-          // 否则掉进下面的排队分支而 onRefreshed 永不触发，请求会无限挂起。
+          // refresh 返回 null（无 refreshToken 或后端拒绝）——必须按失败处理并清空等待队列，
+          // 否则排队的并发请求会永久挂起。
+          onRefreshFailed(response.data);
           forceLogout();
           return Promise.reject(response.data);
-        } catch {
+        } catch (err) {
+          onRefreshFailed(err);
           forceLogout();
           return Promise.reject(response.data);
         } finally {
@@ -86,11 +92,14 @@ instance.interceptors.response.use(
       }
 
       // Queue request until token refresh is done
-      return new Promise<AxiosResponse>(resolve => {
-        subscribeTokenRefresh(token => {
-          response.config.headers.Authorization = `Bearer ${token}`;
-          resolve(instance(response.config));
-        });
+      return new Promise<AxiosResponse>((resolve, reject) => {
+        subscribeTokenRefresh(
+          token => {
+            response.config.headers.Authorization = `Bearer ${token}`;
+            resolve(instance(response.config));
+          },
+          err => reject(err)
+        );
       });
     }
 
@@ -137,8 +146,9 @@ async function refreshToken(): Promise<string | null> {
   if (!refreshTokenValue) return null;
 
   try {
+    const apiPrefix = baseURL === '/' ? '' : baseURL;
     const response = await axios.post<ServiceResponse<{ token: string; refreshToken: string }>>(
-      `${baseURL}/rbac/login/refresh-token`,
+      `${apiPrefix}/rbac/login/refresh-token`,
       { refreshToken: refreshTokenValue }
     );
     const data = response.data;

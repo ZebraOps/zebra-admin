@@ -26,7 +26,16 @@ export function usePermission() {
     if (perms.all) return true;
     const want = normUri(uri);
     const m = method.toUpperCase();
-    return (perms.functions ?? []).some(f => f.method?.toUpperCase() === m && normUri(f.uri) === want);
+    return (perms.functions ?? []).some(f => {
+      const fm = (f.method ?? '').toUpperCase();
+      if (fm !== '*' && fm !== '' && fm !== m) return false;
+      const pattern = normUri(f.uri ?? '');
+      if (pattern === want) return true;
+      if (pattern.endsWith('*') && !pattern.endsWith('/*')) {
+        return want.startsWith(pattern.slice(0, -1));
+      }
+      return false;
+    });
   };
 
   return { hasComp, canDo };

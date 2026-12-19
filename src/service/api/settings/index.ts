@@ -1,4 +1,4 @@
-import http from '@/service/request';
+import http, { httpRaw } from '@/service/request';
 
 /** 单项配置。secret 项没有 value，只有 masked_value + has_value */
 export interface SettingItem {
@@ -65,4 +65,4 @@ export interface ServiceHealth {
   embedding_consistent?: boolean;
 }
 
-export const getRagHealth = () => http.get<ServiceHealth>('/rag/health');
+export const getRagHealth = () => httpRaw.get<ServiceHealth>('/rag/health');
