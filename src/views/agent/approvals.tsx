@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Descriptions, Modal, Popconfirm, Segmented, Space, Table, Tag, message } from 'antd';
+import { ReloadOutlined } from '@ant-design/icons';
+import { PageHeadExtra } from '@/components/PageHead';
+import { agentJsonFetch, buildAuthHeaders, currentActor } from '@/service/api/agent/client';
 import Pager from '../../components/Pager';
 import usePageSize from '../../hooks/usePageSize';
 
@@ -10,26 +13,8 @@ import usePageSize from '../../hooks/usePageSize';
 
 const API = '/agent/api';
 
-function token(): string {
-  try {
-    const raw = localStorage.getItem('zebra_admin_token');
-    return raw ? (JSON.parse(raw) as string) : '';
-  } catch {
-    return '';
-  }
-}
-
 async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API}${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...(token() ? { Authorization: `Bearer ${token()}` } : {}), ...(init?.headers || {}) }
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const d = (body as any)?.detail;
-    throw new Error(typeof d === 'string' ? d : `HTTP ${res.status}`);
-  }
-  return (body?.data ?? body) as T;
+  return agentJsonFetch<T>(`${API}${path}`, init);
 }
 
 type Approval = {
@@ -88,7 +73,7 @@ export default function Approvals() {
     try {
       await api(`/approvals/${row.id}/decide`, {
         method: 'POST',
-        body: JSON.stringify({ approve, by: 'admin' })
+        body: JSON.stringify({ approve, by: currentActor() })
       });
       message.success(approve ? '已批准' : '已驳回');
       if (approve) {
@@ -112,7 +97,7 @@ export default function Approvals() {
     try {
       const res = await fetch('/assistant/resume', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(token() ? { Authorization: `Bearer ${token()}` } : {}) },
+        headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ session_id: row.session_id, approval_id: row.id })
       });
       if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
@@ -167,7 +152,7 @@ export default function Approvals() {
 
   const columns = [
     { title: '#', dataIndex: 'id', width: 60 },
-    { title: '动作', width: 240,
+    { title: '动作', width: 240, ellipsis: true,
       render: (_: unknown, r: Approval) => (
         <div>
           <div className="zb-text-table text-[var(--zb-text-1)]">{r.tool}<span className="text-[var(--zb-text-3)]"> · </span>{r.action}</div>
@@ -215,15 +200,8 @@ export default function Approvals() {
   ];
 
   return (
-    <div className="p-4">
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <div>
-          <div className="zb-page__eyebrow">Approval Queue</div>
-          <h2 className="zb-page__title">审批中心</h2>
-          <p className="zb-page__desc">
-            写操作只能由人批准 —— 小马能提议、能说明影响，但没有批准权。
-          </p>
-        </div>
+    <div className="flex flex-col gap-4">
+      <PageHeadExtra>
         <Segmented
           value={tab}
           onChange={(v) => setTab(String(v))}
@@ -235,13 +213,15 @@ export default function Approvals() {
             { label: '全部', value: 'all' }
           ]}
         />
-      </div>
+        <Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
+      </PageHeadExtra>
       <Card>
         <Alert
           type="info"
           showIcon
-          message="写操作只能由人批准。小马能提议、能说明影响，但没有批准权——它的身份里没有 agent:approval:decide。"
-          description="批准后回到小马那里说「审批单 N 已批准，继续执行」，它才会带着 approval_id 真正调用。执行完自动回查验证；验证通过且是「改」类动作时，可以一键回滚。"
+          style={{ marginBottom: 14 }}
+          message="写操作只能由人批准——小马仅负责提议与说明影响，无批准权限（无 agent:approval:decide）。"
+          description="点击「批准」后系统会自动唤醒关联会话的小马携带 approval_id 执行并回查验证；验证通过的变更类动作支持一键按执行前状态回滚。"
         />
         {pendingWrites.length > 0 && (
           <Alert

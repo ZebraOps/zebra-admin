@@ -6,12 +6,12 @@ import { Outlet, useLocation } from 'react-router';
 import { useAppStore } from '@/store/app';
 import { recordRecent } from '@/utils/recent';
 import { useXiaomaStore } from '@/store/xiaoma';
+import GlobalHeader from './components/GlobalHeader';
+import GlobalSider from './components/GlobalSider';
+import GlobalTab from './components/GlobalTab';
+import GlobalBreadcrumb from './components/GlobalBreadcrumb';
 
 const { Sider, Header, Content } = Layout;
-const GlobalHeader = lazy(() => import('./components/GlobalHeader'));
-const GlobalSider = lazy(() => import('./components/GlobalSider'));
-const GlobalTab = lazy(() => import('./components/GlobalTab'));
-const GlobalBreadcrumb = lazy(() => import('./components/GlobalBreadcrumb'));
 const ThemeDrawer = lazy(() => import('./components/ThemeDrawer'));
 const Xiaoma = lazy(() => import('@/components/Xiaoma'));
 
@@ -69,6 +69,9 @@ export default function BaseLayout() {
       if (mobile !== useAppStore.getState().isMobile) {
         setIsMobile(mobile);
       }
+      if (!mobile && useAppStore.getState().mobileSiderOpen) {
+        setMobileSiderOpen(false);
+      }
     };
 
     const handleViewportChange = (event: MediaQueryListEvent) => syncMobileState(event.matches);
@@ -77,11 +80,7 @@ export default function BaseLayout() {
     mediaQuery.addEventListener('change', handleViewportChange);
 
     return () => mediaQuery.removeEventListener('change', handleViewportChange);
-  }, [setIsMobile]);
-
-  const siderFallback = <div style={{ height: '100%', background: 'var(--zb-sider-bg)' }} />;
-  const headerFallback = <div style={{ height: 56, background: 'transparent' }} />;
-  const tabFallback = <div style={{ height: 34, borderTop: '1px solid var(--zb-border)' }} />;
+  }, [setIsMobile, setMobileSiderOpen]);
 
   return (
     <>
@@ -106,9 +105,7 @@ export default function BaseLayout() {
               boxShadow: 'var(--zb-shadow)',
             }}
           >
-            <Suspense fallback={siderFallback}>
-              <GlobalSider />
-            </Suspense>
+            <GlobalSider />
           </Sider>
         )}
 
@@ -126,9 +123,7 @@ export default function BaseLayout() {
             }}
             closable={false}
           >
-            <Suspense fallback={siderFallback}>
-              <GlobalSider />
-            </Suspense>
+            <GlobalSider />
           </Drawer>
         )}
 
@@ -155,33 +150,26 @@ export default function BaseLayout() {
             }}
           >
             <div className="zb-shell__header-inner">
-              <Suspense fallback={headerFallback}>
-                <GlobalHeader />
-              </Suspense>
-              <Suspense fallback={tabFallback}>
-                <GlobalTab />
-              </Suspense>
+              <GlobalHeader />
+              <GlobalTab />
             </div>
           </Header>
 
           <Content
             className="zb-shell__content"
-            // 这里原来还有 minHeight: calc(100vh - 56px)。它和 .zb-shell__viewport 的
-            // min-height:100vh 重复占了一层：header(56) + (100vh-56) + padding(36) > 100vh，
-            // 于是每个页面都多出约 38px 的可滚高度——首页小马对话里滚到底，滚动链把事件
-            // 传给外层，整页就被推上去又弹回来（「一上一下在动」）。背景由 viewport 的
-            // min-height 撑住，这里不再重复保留高度。
-            // 页面外框：桌面 24 / 窄屏 12。原来是 18，审计与视觉复核都指出"左右贴边"，
-            // 而 18 又不在 4 的网格上 —— 直接归到 24。
             style={{ padding: isMobile ? 12 : 24, background: 'transparent' }}
           >
             <div className="zb-shell__content-inner">
               <div className="zb-shell__panel" ref={panelRef}>
-                <Suspense fallback={null}>
-                  <GlobalBreadcrumb />
-                </Suspense>
-                {/* v3 统一页面头：极窄屏不显示，避免和内容抢空间 */}
-                {!isMobile && meta ? <PageHead {...meta} /> : null}
+                <GlobalBreadcrumb />
+                {/* v3 统一页面头：窄屏隐藏长描述以节省首屏高度，保留页面主标题 */}
+                {meta ? (
+                  <PageHead
+                    eyebrow={meta.eyebrow}
+                    title={meta.title}
+                    description={isMobile ? undefined : meta.description}
+                  />
+                ) : null}
                 {reloadFlag && <Outlet />}
               </div>
             </div>

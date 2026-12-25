@@ -107,8 +107,8 @@ export default function KnowledgeCollections() {
   };
 
   const columns = [
-    { title: '集合名', dataIndex: 'name', width: 220 },
-    { title: '说明', dataIndex: 'description', width: 260, render: (v?: string) => v || '-' },
+    { title: '集合名', dataIndex: 'name', width: 200, ellipsis: true },
+    { title: '说明', dataIndex: 'description', width: 240, ellipsis: true, render: (v?: string) => v || '-' },
     { title: '向量模型', dataIndex: 'embedding_model', width: 240, render: (v?: string) => <Tag color="blue">{v || '-'}</Tag> },
     { title: 'chunk 大小', dataIndex: 'chunk_size', width: 110 },
     { title: '重叠', dataIndex: 'chunk_overlap', width: 90 },
@@ -142,7 +142,7 @@ export default function KnowledgeCollections() {
   ];
 
   return (
-    <div style={{ padding: 16 }}>
+    <div>
       <Space wrap style={{ marginBottom: 12 }}>
         <Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -168,7 +168,7 @@ export default function KnowledgeCollections() {
         width={560}
         open={open}
         onClose={() => setOpen(false)}
-        destroyOnClose
+        destroyOnHidden
         extra={(
           <Space>
             <Button onClick={() => setOpen(false)}>取消</Button>

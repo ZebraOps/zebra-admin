@@ -273,6 +273,7 @@ export default function Notification() {
                     className="zo-table"
                     rowKey="name"
                     dataSource={routes}
+                    scroll={{ x: 'max-content' }}
                     pagination={false}
                     columns={[
                       { title: '优先级', dataIndex: 'priority', width: 80, render: (v: number) => <b>{v}</b> },
@@ -331,6 +332,7 @@ export default function Notification() {
                     className="zo-table"
                     rowKey="name"
                     dataSource={channels}
+                    scroll={{ x: 'max-content' }}
                     pagination={false}
                     columns={[
                       { title: '通道', dataIndex: 'name', width: 180 },
@@ -377,6 +379,7 @@ export default function Notification() {
                       size="small"
                       className="zo-table"
                       rowKey="channel"
+                      scroll={{ x: 'max-content' }}
                       pagination={false}
                       dataSource={health}
                       columns={[
@@ -453,6 +456,7 @@ export default function Notification() {
                     className="zo-table"
                     rowKey="name"
                     dataSource={rotations}
+                    scroll={{ x: 'max-content' }}
                     pagination={false}
                     columns={[
                       { title: '值班表', dataIndex: 'name', width: 160 },
@@ -569,6 +573,7 @@ export default function Notification() {
                     className="zo-table"
                     rowKey="day"
                     dataSource={holidays}
+                    scroll={{ x: 'max-content' }}
                     pagination={false}
                     columns={[
                       { title: '日期', dataIndex: 'day', width: 120 },
@@ -611,6 +616,7 @@ export default function Notification() {
                     className="zo-table"
                     rowKey={r => `${r.name}-${r.channel}`}
                     dataSource={contacts}
+                    scroll={{ x: 'max-content' }}
                     pagination={false}
                     columns={[
                       { title: '值班人', dataIndex: 'name', width: 140 },
@@ -656,6 +662,7 @@ export default function Notification() {
                     className="zo-table"
                     rowKey="id"
                     dataSource={overrides}
+                    scroll={{ x: 'max-content' }}
                     pagination={false}
                     columns={[
                       { title: '值班表', dataIndex: 'rotation_name', width: 140 },
@@ -689,7 +696,7 @@ export default function Notification() {
       </Card>
 
       {/* 通道 */}
-      <Modal open={chOpen} title="通道" onCancel={() => setChOpen(false)} onOk={saveChannel} okText="保存" destroyOnClose>
+      <Modal open={chOpen} title="通道" onCancel={() => setChOpen(false)} onOk={saveChannel} okText="保存" destroyOnHidden>
         <Form form={chForm} layout="vertical">
           <Row gutter={8}>
             <Col span={12}>
@@ -717,7 +724,7 @@ export default function Notification() {
       </Modal>
 
       {/* 路由 */}
-      <Modal open={rtOpen} title="路由" onCancel={() => setRtOpen(false)} onOk={saveRoute} okText="保存" destroyOnClose>
+      <Modal open={rtOpen} title="路由" onCancel={() => setRtOpen(false)} onOk={saveRoute} okText="保存" destroyOnHidden>
         <Form form={rtForm} layout="vertical">
           <Row gutter={8}>
             <Col span={14}>

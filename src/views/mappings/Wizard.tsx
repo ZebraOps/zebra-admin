@@ -326,6 +326,7 @@ export default function OnboardWizard({ open, onClose, onDone }: Props) {
                   size="small"
                   className="zo-table"
                   rowKey="target"
+                  scroll={{ x: 'max-content' }}
                   pagination={false}
                   dataSource={inferred.found}
                   columns={[
@@ -380,6 +381,7 @@ export default function OnboardWizard({ open, onClose, onDone }: Props) {
                 size="small"
                 className="zo-table"
                 rowKey={(r) => `${r.name}-${r.entity_id}-${r.fingerprint}`}
+                scroll={{ x: 'max-content' }}
                 pagination={false}
                 dataSource={preview.normalized}
                 columns={[

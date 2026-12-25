@@ -31,6 +31,7 @@ import { BellOutlined, FieldTimeOutlined, ReloadOutlined, ThunderboltOutlined
 import dayjs from 'dayjs';
 import * as api from '@/service/api/alert';
 import type { AlertRow, AlertStats } from '@/service/api/alert';
+import { currentActor } from '@/service/api/agent/client';
 import { isHandledError } from '@/service/request';
 
 /**
@@ -172,7 +173,7 @@ export default function AlertCenter() {
 
   const doAck = async (row: AlertRow) => {
     try {
-      await api.ackAlert(row.id, 'admin');
+      await api.ackAlert(row.id, currentActor());
       message.success('已确认');
       load();
     } catch (err) {
@@ -182,7 +183,7 @@ export default function AlertCenter() {
 
   const doSilence = async (row: AlertRow) => {
     try {
-      await api.silenceAlert(row.id, 60, '页面静默 1 小时', 'admin');
+      await api.silenceAlert(row.id, 60, '页面静默 1 小时', currentActor());
       message.success('已静默 60 分钟');
       load();
     } catch (err) {
@@ -194,7 +195,7 @@ export default function AlertCenter() {
     if (!selectedIds.length) return;
     setBatchBusy(true);
     try {
-      const r = await api.ackBatch(selectedIds, 'admin');
+      const r = await api.ackBatch(selectedIds, currentActor());
       message.success(`已确认 ${r.updated.length} 条${r.missing.length ? `，${r.missing.length} 条已不存在` : ''}`);
       setSelectedIds([]);
       load();
@@ -209,7 +210,7 @@ export default function AlertCenter() {
     if (!selectedIds.length) return;
     setBatchBusy(true);
     try {
-      const r = await api.silenceBatch(selectedIds, silenceMinutes, silenceReason, 'admin');
+      const r = await api.silenceBatch(selectedIds, silenceMinutes, silenceReason, currentActor());
       message.success(`已静默 ${r.updated.length} 条 ${silenceMinutes} 分钟`);
       setSilenceOpen(false);
       setSelectedIds([]);
@@ -397,6 +398,7 @@ export default function AlertCenter() {
             size="small"
             rowKey={r => `${r.service}-${r.name}-${r.severity}`}
             dataSource={noise.slice(0, 6)}
+            scroll={{ x: 'max-content' }}
             pagination={false}
             columns={[
               {
@@ -456,6 +458,7 @@ export default function AlertCenter() {
             className="zo-table"
             size="small"
             rowKey="id"
+            scroll={{ x: 'max-content' }}
             pagination={false}
             dataSource={incidents}
             columns={[
@@ -652,7 +655,7 @@ export default function AlertCenter() {
         okButtonProps={{ loading: batchBusy }}
         onOk={batchSilence}
         onCancel={() => setSilenceOpen(false)}
-        destroyOnClose
+        destroyOnHidden
       >
         <Space direction="vertical" size={12} style={{ width: '100%' }}>
           <div>
@@ -730,6 +733,7 @@ export default function AlertCenter() {
                   className="zo-table"
                   size="small"
                   rowKey="task_id"
+                  scroll={{ x: 'max-content' }}
                   pagination={false}
                   dataSource={detail.related_changes}
                   columns={[
@@ -799,6 +803,7 @@ export default function AlertCenter() {
                   className="zo-table"
                   size="small"
                   rowKey={(r, i) => `${r.playbook}-${i}`}
+                  scroll={{ x: 'max-content' }}
                   pagination={false}
                   dataSource={detail.playbook_runs}
                   columns={[
@@ -847,6 +852,7 @@ export default function AlertCenter() {
                   className="zo-table"
                   size="small"
                   rowKey={(r, i) => `${r.channel}-${i}`}
+                  scroll={{ x: 'max-content' }}
                   pagination={false}
                   dataSource={detail.notifications}
                   columns={[

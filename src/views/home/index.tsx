@@ -5,6 +5,7 @@ import {
   CheckCircleFilled, CloseCircleFilled, SyncOutlined, SafetyOutlined, RobotOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
+import { useNavigate } from 'react-router';
 import { useXiaomaStore } from '@/store/xiaoma';
 import { useAuthStore } from '@/store/auth';
 import { useRouteStore } from '@/store/route';
@@ -66,6 +67,7 @@ const statusIcon = (s?: string) => {
 };
 
 export default function HomePage() {
+  const navigate = useNavigate();
   const menusAll = useAuthStore((s) => s.userInfo?.menus?.all) ?? false;
   const userName = useAuthStore((s) => s.userInfo?.userName) ?? '';
   const dynamicMenus = useRouteStore((s) => s.menus);
@@ -428,14 +430,14 @@ export default function HomePage() {
         <>
           <Row gutter={[16, 16]}>
             <Col xs={24} sm={12} xl={6}>
-              <StatTile key="sre-nodes" label="非 Ready 节点" value={notReadyTotal} loading={loading}
+              <StatTile key="sre-nodes" label="非 Ready 节点" value={notReadyTotal} loading={loading || clusterLoading}
                 tone={notReadyTotal ? 'danger' : 'ok'}
-                hint={`共 ${clusters.reduce((a, c) => a + c.totalNodes, 0)} 个节点`} icon={<ClusterOutlined />} />
+                hint={`共 ${nodeTotal} 个已探测节点`} icon={<ClusterOutlined />} />
             </Col>
             <Col xs={24} sm={12} xl={6}>
-              <StatTile key="sre-workloads" label="异常工作负载" value={badWorkloadTotal} loading={loading}
+              <StatTile key="sre-workloads" label="异常工作负载" value={badWorkloadTotal} loading={loading || clusterLoading}
                 tone={badWorkloadTotal ? 'danger' : 'ok'}
-                hint={`共 ${clusters.reduce((a, c) => a + c.totalWorkloads, 0)} 个负载`} icon={<AlertOutlined />} />
+                hint={`共 ${clusters.reduce((a, c) => a + c.totalWorkloads, 0)} 个已探测负载`} icon={<AlertOutlined />} />
             </Col>
             <Col xs={24} sm={12} xl={6}>
               <StatTile key="sre-failed" label="今日失败发布" value={todayFailed.length} loading={loading}
@@ -479,13 +481,29 @@ export default function HomePage() {
                     />
                     <div style={{ flex: 1, minWidth: 220 }}>
                       {clusters.map((c) => (
-                        <div key={c.id} className="zb-row-item" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <span style={{ width: 8, height: 8, borderRadius: 999, background: c.notReady || c.badWorkloads ? 'var(--zb-danger)' : 'var(--zb-success)' }} />
+                        <div
+                          key={c.id}
+                          className="zb-row-item"
+                          onClick={() => navigate(`/infra/k8s/${c.id}`)}
+                          style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+                        >
+                          <span
+                            style={{
+                              width: 8,
+                              height: 8,
+                              borderRadius: 999,
+                              background: c.unavailable
+                                ? 'var(--zb-text-3)'
+                                : (c.notReady || c.badWorkloads)
+                                  ? 'var(--zb-danger)'
+                                  : 'var(--zb-success)',
+                            }}
+                          />
                           <span style={{ fontSize: 13, fontWeight: 500, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {c.name || `集群 ${c.id}`}
                           </span>
                           {c.unavailable ? (
-                            <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>{c.note ?? '取数失败'}</span>
+                            <Tag style={{ marginInlineEnd: 0 }}>{c.note ?? '离线 / 超时'}</Tag>
                           ) : (
                             <>
                               <span style={{ fontSize: 12, color: 'var(--zb-text-2)', fontVariantNumeric: 'tabular-nums' }}>

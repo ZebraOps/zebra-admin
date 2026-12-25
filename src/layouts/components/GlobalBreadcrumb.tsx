@@ -8,7 +8,7 @@ import { staticMenus } from '@/router/menus';
 /** Recursively find the chain of MenuNodes matching the given path */
 function findChain(nodes: MenuNode[], path: string): MenuNode[] | null {
   for (const node of nodes) {
-    if (node.path === path) return [node];
+    if (node.path === path && !node.children?.length) return [node];
     if (node.children) {
       const sub = findChain(node.children, path);
       if (sub) return [node, ...sub];
@@ -16,6 +16,22 @@ function findChain(nodes: MenuNode[], path: string): MenuNode[] | null {
   }
   return null;
 }
+
+/** Find first navigable leaf path inside a directory MenuNode */
+function firstLeafPath(node: MenuNode): string | undefined {
+  if (!node.children?.length) return node.path;
+  for (const child of node.children) {
+    const p = firstLeafPath(child);
+    if (p) return p;
+  }
+  return undefined;
+}
+
+const DYNAMIC_TRAILS: Array<{ re: RegExp; parentPath: string; labelKey: string; fallback: string }> = [
+  { re: /^\/infra\/k8s\/([^/]+)$/, parentPath: '/infra/k8s', labelKey: 'route.infra_k8s_detail', fallback: '集群详情' },
+  { re: /^\/infra\/linux\/([^/]+)$/, parentPath: '/infra/linux', labelKey: 'route.infra_linux_detail', fallback: '主机详情' },
+  { re: /^\/publish\/projects\/([^/]+)$/, parentPath: '/publish/projects', labelKey: 'route.publish_project_detail', fallback: '项目详情' },
+];
 
 export default function GlobalBreadcrumb() {
   const { t } = useTranslation();
@@ -26,21 +42,27 @@ export default function GlobalBreadcrumb() {
 
   if (location.pathname === '/home') return null;
 
-  const chain = findChain(menus, location.pathname);
+  const dynHit = DYNAMIC_TRAILS.find((d) => d.re.test(location.pathname));
+  const baseChain = findChain(menus, dynHit ? dynHit.parentPath : location.pathname);
+
+  const chain: MenuNode[] = baseChain
+    ? dynHit
+      ? [...baseChain, { key: dynHit.labelKey, label: dynHit.labelKey }]
+      : baseChain
+    : [];
 
   const items = [
     {
       key: 'home',
-      title: <Link to="/home"><HomeOutlined /></Link>,
+      title: <Link to="/home" aria-label={t('route.home', { defaultValue: '首页' })}><HomeOutlined /></Link>,
     },
-    ...(chain ?? []).map((node, idx, arr) => {
+    ...chain.map((node, idx, arr) => {
       const isLast = idx === arr.length - 1;
-      const label = t(node.label);
+      const label = t(node.label, { defaultValue: dynHit && isLast ? dynHit.fallback : node.label });
+      const targetPath = !isLast ? (node.children?.length ? firstLeafPath(node) : node.path) : undefined;
       return {
         key: node.key,
-        title: (!isLast && node.path)
-          ? <Link to={node.path}>{label}</Link>
-          : label,
+        title: targetPath ? <Link to={targetPath}>{label}</Link> : label,
       };
     }),
   ];
@@ -52,4 +74,3 @@ export default function GlobalBreadcrumb() {
     />
   );
 }
-

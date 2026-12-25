@@ -100,7 +100,9 @@ export default function GlobalHeader() {
   }, []);
 
   const toggleLang = () => {
-    i18n.changeLanguage(i18n.language === 'zh-CN' ? 'en-US' : 'zh-CN');
+    const next = i18n.language === 'zh-CN' ? 'en-US' : 'zh-CN';
+    void i18n.changeLanguage(next);
+    localStg.set('lang', next);
   };
 
   const toggleFullscreen = () => {
@@ -178,6 +180,10 @@ export default function GlobalHeader() {
         {/* Left: collapse toggle */}
         <Button
           type="text"
+          aria-label={isMobile
+            ? (mobileSiderOpen ? t('icon.collapse') : t('icon.expand'))
+            : (siderCollapsed ? t('icon.expand') : t('icon.collapse'))
+          }
           icon={isMobile
             ? (mobileSiderOpen ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />)
             : (siderCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />)
@@ -191,7 +197,7 @@ export default function GlobalHeader() {
           {/* 全局搜索入口：统一组件。窄屏只留图标，宽屏显示药丸 + 快捷键提示 */}
           {isMobile ? (
             <Tooltip title={t('icon.globalSearch')}>
-              <Button type="text" icon={<SearchOutlined />} onClick={() => setSearchVisible(true)} style={btnStyle} />
+              <Button type="text" aria-label={t('icon.globalSearch')} icon={<SearchOutlined />} onClick={() => setSearchVisible(true)} style={btnStyle} />
             </Tooltip>
           ) : (
             <CommandButton
@@ -209,6 +215,7 @@ export default function GlobalHeader() {
             <Tooltip title={isFullscreen ? t('icon.fullscreenExit') : t('icon.fullscreen')}>
               <Button
                 type="text"
+                aria-label={isFullscreen ? t('icon.fullscreenExit') : t('icon.fullscreen')}
                 icon={isFullscreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
                 onClick={toggleFullscreen}
                 style={btnStyle}
@@ -217,12 +224,13 @@ export default function GlobalHeader() {
           )}
 
           <Tooltip title={t('icon.lang')}>
-            <Button type="text" icon={<TranslationOutlined />} onClick={toggleLang} style={btnStyle} />
+            <Button type="text" aria-label={t('icon.lang')} icon={<TranslationOutlined />} onClick={toggleLang} style={btnStyle} />
           </Tooltip>
 
           <Tooltip title={isDark ? t('theme.light') : t('theme.dark')}>
             <Button
               type="text"
+              aria-label={isDark ? t('theme.light') : t('theme.dark')}
               icon={<BulbOutlined />}
               onClick={() => setThemeScheme(isDark ? 'light' : 'dark')}
               style={btnStyle}
@@ -233,6 +241,7 @@ export default function GlobalHeader() {
             <Tooltip title={t('icon.themeConfig')}>
               <Button
                 type="text"
+                aria-label={t('icon.themeConfig')}
                 icon={<SkinOutlined />}
                 onClick={openThemeDrawer}
                 style={btnStyle}
@@ -262,7 +271,7 @@ export default function GlobalHeader() {
         footer={null}
         transitionName=""
         maskTransitionName=""
-        destroyOnClose
+        destroyOnHidden
         width={680}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -323,7 +332,7 @@ export default function GlobalHeader() {
         title="修改登录密码"
         open={pwdOpen}
         onCancel={() => setPwdOpen(false)}
-        destroyOnClose
+        destroyOnHidden
         width={420}
         footer={[
           <Button key="cancel" onClick={() => setPwdOpen(false)}>取消</Button>,

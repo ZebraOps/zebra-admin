@@ -1,10 +1,12 @@
-/** Local storage helper */
+/** Local & session storage helper with "Remember Me" session support */
 const STORAGE_PREFIX = 'zebra_admin_';
 
-type StorageKey =
+export type StorageKey =
   | 'token'
   | 'refreshToken'
   | 'userInfo'
+  | 'rememberMe'
+  | 'rememberedUser'
   | 'lang'
   | 'themeSettings'
   | 'globalTabs'
@@ -15,14 +17,47 @@ type StorageKey =
   | 'iconAccent'
   | 'buttonFx';
 
-function getKey(key: StorageKey): string {
+const SESSION_SCOPED_KEYS = new Set<StorageKey>(['token', 'refreshToken', 'userInfo']);
+
+export function getStorageKey(key: StorageKey): string {
   return `${STORAGE_PREFIX}${key}`;
+}
+
+/** Read active auth token from either sessionStorage or localStorage (used by fetch/axios interceptors) */
+export function readAuthToken(): string {
+  const k = getStorageKey('token');
+  for (const store of [sessionStorage, localStorage]) {
+    try {
+      const raw = store.getItem(k);
+      if (raw !== null) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed === 'string' && parsed) return parsed;
+      }
+    } catch {
+      // ignore malformed storage
+    }
+  }
+  return '';
+}
+
+function isSessionOnly(): boolean {
+  try {
+    const raw = localStorage.getItem(getStorageKey('rememberMe'));
+    return raw !== null && JSON.parse(raw) === false;
+  } catch {
+    return false;
+  }
 }
 
 export const localStg = {
   get<T>(key: StorageKey): T | null {
+    const fullKey = getStorageKey(key);
     try {
-      const str = localStorage.getItem(getKey(key));
+      if (SESSION_SCOPED_KEYS.has(key)) {
+        const sVal = sessionStorage.getItem(fullKey);
+        if (sVal !== null) return JSON.parse(sVal) as T;
+      }
+      const str = localStorage.getItem(fullKey);
       if (str === null) return null;
       return JSON.parse(str) as T;
     } catch {
@@ -31,25 +66,42 @@ export const localStg = {
   },
 
   set<T>(key: StorageKey, value: T): void {
+    const fullKey = getStorageKey(key);
     try {
-      localStorage.setItem(getKey(key), JSON.stringify(value));
+      if (SESSION_SCOPED_KEYS.has(key) && isSessionOnly()) {
+        sessionStorage.setItem(fullKey, JSON.stringify(value));
+        localStorage.removeItem(fullKey);
+        return;
+      }
+      if (SESSION_SCOPED_KEYS.has(key)) {
+        sessionStorage.removeItem(fullKey);
+      }
+      localStorage.setItem(fullKey, JSON.stringify(value));
     } catch {
       // ignore storage errors
     }
   },
 
   remove(key: StorageKey): void {
-    localStorage.removeItem(getKey(key));
+    const fullKey = getStorageKey(key);
+    try {
+      sessionStorage.removeItem(fullKey);
+      localStorage.removeItem(fullKey);
+    } catch {
+      // ignore
+    }
   },
 
   clear(): void {
-    const keysToRemove: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k?.startsWith(STORAGE_PREFIX)) {
-        keysToRemove.push(k);
+    for (const store of [sessionStorage, localStorage]) {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < store.length; i++) {
+        const k = store.key(i);
+        if (k?.startsWith(STORAGE_PREFIX)) {
+          keysToRemove.push(k);
+        }
       }
+      keysToRemove.forEach(k => store.removeItem(k));
     }
-    keysToRemove.forEach(k => localStorage.removeItem(k));
   }
 };

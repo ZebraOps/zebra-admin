@@ -101,7 +101,7 @@ export default function AuditReplay() {
       title: '身份',
       dataIndex: 'agent_identity',
       width: 96,
-      render: (v: string) => (v ? <Tag>{v}</Tag> : <span style={{ color: '#999' }}>未知</span>)
+      render: (v: string) => (v ? <Tag>{v}</Tag> : <span style={{ color: 'var(--zb-text-3)' }}>未知</span>)
     },
     {
       title: '工具调用',
@@ -129,11 +129,11 @@ export default function AuditReplay() {
               <Tag color="gold">未结账 {r.inflight}</Tag>
             </Tooltip>
           )}
-          {r.verify_failed === 0 && r.inflight === 0 && <span style={{ color: '#999' }}>—</span>}
+          {r.verify_failed === 0 && r.inflight === 0 && <span style={{ color: 'var(--zb-text-3)' }}>—</span>}
         </Space>
       )
     },
-    { title: '目标', dataIndex: 'goal', ellipsis: true, render: (v: string) => v || <span style={{ color: '#999' }}>（未记录目标）</span> },
+    { title: '目标', dataIndex: 'goal', ellipsis: true, render: (v: string) => v || <span style={{ color: 'var(--zb-text-3)' }}>（未记录目标）</span> },
     { title: '状态', dataIndex: 'status', width: 90, render: (v: string) => <Tag>{v || '-'}</Tag> },
     {
       title: '',
@@ -164,11 +164,11 @@ export default function AuditReplay() {
                   验证 {c.verify_status || '未验证'}
                 </Tag>
                 <Tag color={EXEC_COLOR[c.exec_state || ''] || 'default'}>{c.exec_state || '-'}</Tag>
-                <span style={{ color: '#999', fontSize: 12 }}>{fmt(c.created_at)} · {c.duration_ms ?? 0}ms</span>
+                <span style={{ color: 'var(--zb-text-3)', fontSize: 12 }}>{fmt(c.created_at)} · {c.duration_ms ?? 0}ms</span>
               </Space>
-              {c.error && <div style={{ color: '#cf1322', fontSize: 12, marginTop: 4 }}>{c.error}</div>}
+              {c.error && <div style={{ color: 'var(--zb-danger)', fontSize: 12, marginTop: 4 }}>{c.error}</div>}
               <details style={{ marginTop: 6 }}>
-                <summary style={{ cursor: 'pointer', fontSize: 12, color: '#666' }}>参数 / 结果</summary>
+                <summary style={{ cursor: 'pointer', fontSize: 12, color: 'var(--zb-text-2)' }}>参数 / 结果</summary>
                 <pre style={preStyle}>{pretty(c.args)}</pre>
                 <pre style={preStyle}>{pretty(c.result)}</pre>
               </details>
@@ -183,11 +183,11 @@ export default function AuditReplay() {
               <Space size={6} wrap>
                 <Tag color="purple">模型</Tag>
                 <b>{l.model || '-'}</b>
-                <span style={{ color: '#999', fontSize: 12 }}>
+                <span style={{ color: 'var(--zb-text-3)', fontSize: 12 }}>
                   {fmt(l.created_at)} · {l.latency_ms ?? 0}ms · in {l.prompt_tokens ?? 0} / out {l.completion_tokens ?? 0} · ¥{l.cost ?? 0}
                 </span>
               </Space>
-              {l.error && <div style={{ color: '#cf1322', fontSize: 12 }}>{l.error}</div>}
+              {l.error && <div style={{ color: 'var(--zb-danger)', fontSize: 12 }}>{l.error}</div>}
             </div>
           )
         })),
@@ -202,7 +202,7 @@ export default function AuditReplay() {
                   {a.tool}.{a.action}
                 </b>
                 <Tag color={a.status === 'approved' ? 'green' : a.status === 'rejected' ? 'red' : 'gold'}>{a.status}</Tag>
-                <span style={{ color: '#999', fontSize: 12 }}>
+                <span style={{ color: 'var(--zb-text-3)', fontSize: 12 }}>
                   申请人 {a.requested_by || '-'} · 决定人 {a.decided_by || '-'} · {fmt(a.decided_at)}
                 </span>
               </Space>
@@ -249,6 +249,7 @@ export default function AuditReplay() {
           loading={loading}
           columns={columns}
           dataSource={rows}
+          scroll={{ x: 'max-content' }}
           pagination={{ pageSize: 20, showSizeChanger: false }}
           locale={{ emptyText: <Empty description="最近 7 天没有调用记录" /> }}
         />
@@ -302,8 +303,8 @@ export default function AuditReplay() {
 }
 
 const preStyle: React.CSSProperties = {
-  background: 'var(--zb-fill-2, #fafafa)',
-  border: '1px solid var(--zb-border, #eee)',
+  background: 'var(--zb-surface2)',
+  border: '1px solid var(--zb-border)',
   borderRadius: 6,
   padding: 8,
   marginTop: 6,

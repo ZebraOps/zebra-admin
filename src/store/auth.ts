@@ -9,7 +9,7 @@ interface AuthState {
   isLogin: boolean;
   loginLoading: boolean;
 
-  login: (username: string, password: string) => Promise<boolean>;
+  login: (username: string, password: string, remember?: boolean) => Promise<boolean>;
   logout: () => void;
   initUserInfo: () => Promise<boolean>;
   resetStore: () => void;
@@ -30,10 +30,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isLogin: Boolean(localStg.get<string>('token')),
   loginLoading: false,
 
-  login: async (username: string, password: string) => {
+  login: async (username: string, password: string, remember = true) => {
     set({ loginLoading: true });
     try {
       const loginToken = await fetchLogin(username, password);
+      localStg.set('rememberMe', remember);
+      if (remember) {
+        localStg.set('rememberedUser', username.trim());
+      } else {
+        localStg.remove('rememberedUser');
+      }
       localStg.set('token', loginToken.token);
       localStg.set('refreshToken', loginToken.refreshToken);
       set({ token: loginToken.token, refreshToken: loginToken.refreshToken });

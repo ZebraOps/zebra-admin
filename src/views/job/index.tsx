@@ -944,6 +944,7 @@ export default function JobCenter() {
         className="zo-table"
         size="small"
         rowKey="index"
+        scroll={{ x: 'max-content' }}
         pagination={false}
         dataSource={steps}
         columns={[
@@ -1234,6 +1235,7 @@ export default function JobCenter() {
               rowKey="id"
               columns={runColumns}
               dataSource={detail.runs}
+              scroll={{ x: 'max-content' }}
               pagination={{ pageSize: 10, showSizeChanger: false }}
               expandable={{
                 rowExpandable: r => (r.detail?.steps?.length ?? 0) > 0,

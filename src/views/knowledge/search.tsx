@@ -485,6 +485,7 @@ export default function KnowledgeSearch() {
             rowKey={(r) => `${r.doc_id}-${r.chunk_index}`}
             size="small"
             dataSource={debug.hits}
+            scroll={{ x: 'max-content' }}
             pagination={false}
             columns={[
               {
@@ -534,7 +535,7 @@ export default function KnowledgeSearch() {
   );
 
   return (
-    <div style={{ padding: 16 }}>
+    <div>
       <Drawer
         title="差评 → 评测候选"
         width={720}
@@ -555,6 +556,7 @@ export default function KnowledgeSearch() {
           <Table
             rowKey="query_id"
             size="small"
+            scroll={{ x: 'max-content' }}
             pagination={{ pageSize: 10 }}
             dataSource={fbCases}
             columns={[

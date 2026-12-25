@@ -56,6 +56,7 @@ function App() {
         </div>
       )}
       theme={{
+        cssVar: true,
         algorithm: darkMode ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
         token: {
           // 强调色只有墨 / 纸两个值，跟随明暗模式：浅底黑字、深底白字。

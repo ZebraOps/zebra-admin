@@ -154,25 +154,23 @@ export default function PublishConfigGitServer() {
     { title: '描述', dataIndex: 'description', search: false, ellipsis: true },
     {
       title: t('common.actions', { defaultValue: '操作' }), key: 'actions', valueType: 'option',
-      // 四个动作平铺：测试连接 / 同步仓库 / 编辑 / 删除。
-      // 平铺就要给足宽度，否则按钮会溢出单元格被滚动容器裁掉（小屏看不到最后一个）。
-      fixed: 'right', width: 360,
+      fixed: 'right', width: 224,
       render: (_, row) => [
         hasComp('infra_git_test') && <Button
           key="test" type="link" size="small" icon={<ApiOutlined />}
+          style={{ paddingInline: 4 }}
           loading={testingId === row.id}
           onClick={() => handleTest(row)}
-        >测试连接</Button>,
+        >测试</Button>,
         hasComp('infra_git_sync') && <Button
           key="sync" type="link" size="small" icon={<SyncOutlined />}
+          style={{ paddingInline: 4 }}
           loading={syncingId === row.id}
           disabled={!SUPPORTED_GIT_PLATFORMS.includes(row.platform)}
           title={SUPPORTED_GIT_PLATFORMS.includes(row.platform)
-            ? '把这个站点下的项目同步到项目列表'
+            ? '把这个站点下的项目同步到项目管理'
             : '该平台暂不支持同步（支持 GitLab / GitHub / Gitee / Gitea）'}
           onClick={() => {
-            // 同步会往「项目管理 → 项目列表」写数据（新建/更新），属于有副作用的操作，
-            // 加一次确认，并说清楚它不会删任何东西
             Modal.confirm({
               title: `从「${row.name}」同步仓库？`,
               content: (
@@ -189,7 +187,7 @@ export default function PublishConfigGitServer() {
               },
             });
           }}
-        >同步仓库</Button>,
+        >同步</Button>,
         hasComp('infra_git_edit') && <Button
           key="edit" type="link" size="small" icon={<EditOutlined />}
           onClick={() => { setDraftResult(null); setEditRecord(row); setModalOpen(true); }}

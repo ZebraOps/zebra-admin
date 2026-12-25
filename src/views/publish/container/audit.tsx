@@ -2,19 +2,30 @@ import { useRef, useState } from 'react';
 import ProTable from '@/components/ZProTable';
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { Tag, Space, Button, Drawer, Typography, message } from 'antd';
-import { ReloadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import * as api from '@/service/api/publish/audit';
 import type { AuditLog } from '@/service/api/publish/audit';
 import { isHandledError } from '@/service/request';
 import usePageSize, { antdPagination } from '@/hooks/usePageSize';
+import ProTableTitle from '@/components/ProTableTitle';
 
 const ACTION_LABEL: Record<string, string> = {
   'pod.terminal': '容器终端',
   'pod.upload': '容器上传',
   'pod.download': '容器下载',
   'pod.exec': '容器执行',
+  'pod.delete': '驱逐/删除容器',
   'workload.restart': '重启工作负载',
+  'workload.scale': '扩缩容负载',
+  'workload.update': '更新工作负载',
+  'workload.delete': '删除工作负载',
+  'hpa.create': '新建弹性伸缩',
+  'hpa.update': '更新弹性伸缩',
+  'hpa.delete': '删除弹性伸缩',
+  'cronjob.trigger': '手动触发定时任务',
+  'cronjob.suspend': '启停定时任务',
+  'configmap.update': '更新配置项',
+  'secret.update': '更新密钥',
   'node.terminal': '节点终端',
   'node.upload': '节点上传',
   'node.download': '节点下载',
@@ -75,16 +86,13 @@ export default function AuditLogs() {
   return (
     <>
       <ProTable<AuditLog>
-        headerTitle="操作审计"
+        headerTitle={<ProTableTitle en="Audit">操作审计</ProTableTitle>}
         rowKey="id"
         actionRef={actionRef}
         columns={columns}
         search={{ labelWidth: 80 }}
         scroll={{ x: 'max-content' }}
         pagination={antdPagination(pageSize)}
-        toolBarRender={() => [
-          <Button key="reload" icon={<ReloadOutlined />} onClick={() => actionRef.current?.reload()}>刷新</Button>,
-        ]}
         request={async (params) => {
           try {
             const res = await api.listAuditLogs({

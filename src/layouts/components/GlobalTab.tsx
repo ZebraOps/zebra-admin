@@ -1,19 +1,26 @@
 import { useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Tooltip, Dropdown, type MenuProps } from 'antd';
-import { ReloadOutlined, FullscreenOutlined, FullscreenExitOutlined, CloseOutlined, RobotOutlined } from '@ant-design/icons';
+import {
+  ReloadOutlined,
+  CloseOutlined,
+  RobotOutlined,
+  LeftOutlined,
+  RightOutlined,
+  MoreOutlined,
+} from '@ant-design/icons';
 import { Icon } from '@iconify/react';
 import { useTabStore } from '@/store/tab';
 import { useAppStore } from '@/store/app';
 import { useXiaomaStore } from '@/store/xiaoma';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouteStore, type MenuNode } from '@/store/route';
 import { staticMenus } from '@/router/menus';
 
 /** Find icon for a path by scanning the menu tree */
 function findIcon(nodes: MenuNode[], path: string): string | undefined {
   for (const node of nodes) {
-    if (node.path === path) return node.icon;
+    if (node.path === path && !node.children?.length) return node.icon;
     if (node.children) {
       const found = findIcon(node.children, path);
       if (found) return found;
@@ -23,46 +30,52 @@ function findIcon(nodes: MenuNode[], path: string): string | undefined {
 }
 
 export default function GlobalTab() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
-  const { tabs, activeTabId, addTab, removeTab, setActiveTabId, clearTabs, clearLeftTabs, clearRightTabs, ensureHomeTab } = useTabStore();
+  const {
+    tabs,
+    activeTabId,
+    addTab,
+    removeTab,
+    setActiveTabId,
+    clearTabs,
+    clearLeftTabs,
+    clearRightTabs,
+    ensureHomeTab,
+  } = useTabStore();
   const reloadPage = useAppStore((s) => s.reloadPage);
   const { menus: dynamicMenus } = useRouteStore();
   const xiaomaOpen = useXiaomaStore((s) => s.open);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
 
   const menus = dynamicMenus.length > 0 ? dynamicMenus : staticMenus;
 
-  // 首页 tab 常驻第一位（含标题的 i18n）
-  useEffect(() => {
-    ensureHomeTab(t('route.home', { defaultValue: '首页' }));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const updateScrollState = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 2);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
   }, []);
 
   useEffect(() => {
-    const handler = () => setIsFullscreen(!!document.fullscreenElement);
-    document.addEventListener('fullscreenchange', handler);
-    return () => document.removeEventListener('fullscreenchange', handler);
-  }, []);
+    ensureHomeTab(t('route.home', { defaultValue: '首页' }));
+  }, [ensureHomeTab, i18n.language, t]);
 
   // Add tab on route change
   useEffect(() => {
     const path = location.pathname;
     if (['/login', '/403', '/404', '/500'].includes(path)) return;
 
-    // 详情页这类带 id 的动态路由，不能拿完整路径当 key：
-    // /infra/k8s/16 → infra_k8s_16，标签会显示成一串 key。统一收敛成静态名。
     const DYNAMIC: Array<{ re: RegExp; key: string; fallback: string; iconPath: string }> = [
       { re: /^\/infra\/k8s\/\d+$/, key: 'infra_k8s_detail', fallback: '集群详情', iconPath: '/infra/k8s' },
-      // 项目详情：/publish/projects/2 直接落路径会变成「publish_projects_2」这种 key
       { re: /^\/publish\/projects\/\d+$/, key: 'publish_project_detail', fallback: '项目详情', iconPath: '/publish/projects' },
-      { re: /^\/infra\/linux\/\d+$/, key: 'infra_linux_detail', fallback: '节点详情', iconPath: '/infra/linux' },
+      { re: /^\/infra\/linux\/\d+$/, key: 'infra_linux_detail', fallback: '主机详情', iconPath: '/infra/linux' },
     ];
     const hit = DYNAMIC.find((d) => d.re.test(path));
-    // 菜单 key 用下划线，路由路径里可能带连字符（/governance/audit-replay → governance_audit_replay）。
-    // 只把 / 换成 _ 时，这里会去找 route.governance_audit-replay —— 查不到就回落成原始
-    // key 字符串，标签页上直接显示 "governance_audit-replay"。
     const routeKey = hit ? hit.key : path.replace(/^\//, '').replace(/[/-]/g, '_');
     const icon = findIcon(menus, hit ? hit.iconPath : path);
 
@@ -72,11 +85,38 @@ export default function GlobalTab() {
       routeKey,
       fullPath: path,
       icon,
-      fixed: path === '/home'
+      fixed: path === '/home',
     });
     setActiveTabId(path);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
+
+  // Auto-scroll active tab into view & refresh overflow indicators
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const activeNode = el.querySelector<HTMLElement>('[data-active-tab="true"]');
+    activeNode?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+    const t0 = window.setTimeout(updateScrollState, 120);
+    updateScrollState();
+    return () => window.clearTimeout(t0);
+  }, [activeTabId, tabs.length, updateScrollState]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(updateScrollState);
+    ro.observe(el);
+    window.addEventListener('resize', updateScrollState);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', updateScrollState);
+    };
+  }, [updateScrollState]);
+
+  const scrollByOffset = (delta: number) => {
+    scrollRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
+  };
 
   const handleTabClick = (id: string, fullPath: string) => {
     setActiveTabId(id);
@@ -85,7 +125,7 @@ export default function GlobalTab() {
 
   const handleTabClose = (e: React.MouseEvent, tabId: string) => {
     e.stopPropagation();
-    const idx = tabs.findIndex(t => t.id === tabId);
+    const idx = tabs.findIndex((t) => t.id === tabId);
     removeTab(tabId);
 
     if (tabId === activeTabId) {
@@ -95,8 +135,8 @@ export default function GlobalTab() {
   };
 
   const buildContextMenu = (tabId: string): MenuProps['items'] => {
-    const tab = tabs.find(t => t.id === tabId);
-    const idx = tabs.findIndex(t => t.id === tabId);
+    const tab = tabs.find((t) => t.id === tabId);
+    const idx = tabs.findIndex((t) => t.id === tabId);
     return [
       {
         key: 'close',
@@ -111,48 +151,96 @@ export default function GlobalTab() {
           }
         },
       },
-      { key: 'closeOther', label: t('dropdown.closeOther'), onClick: () => clearTabs([tabId]) },
-      { key: 'closeLeft', label: t('dropdown.closeLeft'), disabled: idx === 0, onClick: () => clearLeftTabs(tabId) },
+      {
+        key: 'closeOther',
+        label: t('dropdown.closeOther'),
+        onClick: () => {
+          clearTabs([tabId]);
+          if (activeTabId !== tabId && tab) navigate(tab.fullPath);
+        },
+      },
+      { key: 'closeLeft', label: t('dropdown.closeLeft'), disabled: idx <= 1, onClick: () => clearLeftTabs(tabId) },
       { key: 'closeRight', label: t('dropdown.closeRight'), disabled: idx === tabs.length - 1, onClick: () => clearRightTabs(tabId) },
-      { key: 'closeAll', label: t('dropdown.closeAll'), onClick: () => clearTabs([]) },
+      {
+        key: 'closeAll',
+        label: t('dropdown.closeAll'),
+        onClick: () => {
+          clearTabs([]);
+          navigate('/home');
+        },
+      },
     ];
-  };
-
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen();
-    } else {
-      document.exitFullscreen();
-    }
   };
 
   if (tabs.length === 0) return null;
 
   const btnStyle: React.CSSProperties = {
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    width: 28, height: 28, borderRadius: 4,
-    cursor: 'pointer', flexShrink: 0,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 26,
+    height: 26,
+    borderRadius: 4,
+    cursor: 'pointer',
+    flexShrink: 0,
+    border: 'none',
+    background: 'transparent',
     color: 'var(--zb-text-2)',
     transition: 'background var(--zb-t), color var(--zb-t)',
   };
 
+  const hasOverflow = canScrollLeft || canScrollRight;
+
   return (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      height: 34,
-      padding: '0 6px',
-      background: 'var(--zb-sider-bg)',
-      borderBottom: '1px solid var(--zb-border)',
-    }}>
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        height: 34,
+        padding: '0 8px',
+        background: 'var(--zb-sider-bg)',
+        borderBottom: '1px solid var(--zb-border)',
+        gap: 4,
+      }}
+    >
+      {hasOverflow && (
+        <button
+          type="button"
+          aria-label="向左滚动标签"
+          disabled={!canScrollLeft}
+          onClick={() => scrollByOffset(-180)}
+          style={{
+            ...btnStyle,
+            width: 22,
+            height: 24,
+            opacity: canScrollLeft ? 1 : 0.3,
+            cursor: canScrollLeft ? 'pointer' : 'default',
+          }}
+        >
+          <LeftOutlined style={{ fontSize: 10 }} />
+        </button>
+      )}
+
       {/* Scrollable tab list */}
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 2,
-        flex: 1, overflowX: 'auto', overflowY: 'hidden',
-        scrollbarWidth: 'none',
-      }}>
+      <div
+        ref={scrollRef}
+        onScroll={updateScrollState}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 4,
+          flex: 1,
+          minWidth: 0,
+          overflowX: 'auto',
+          overflowY: 'hidden',
+          scrollbarWidth: 'none',
+        }}
+      >
         {tabs.map((tab) => {
           const isActive = tab.id === activeTabId;
+          const displayLabel = tab.routeKey
+            ? t(`route.${tab.routeKey}`, { defaultValue: tab.label })
+            : tab.label;
           return (
             <Dropdown
               key={tab.id}
@@ -160,10 +248,13 @@ export default function GlobalTab() {
               trigger={['contextMenu']}
             >
               <div
+                data-active-tab={isActive ? 'true' : undefined}
                 onClick={() => handleTabClick(tab.id, tab.fullPath)}
                 style={{
-                  display: 'flex', alignItems: 'center', gap: 4,
-                  padding: '0 8px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  padding: '0 9px',
                   height: 24,
                   cursor: 'pointer',
                   userSelect: 'none',
@@ -174,16 +265,16 @@ export default function GlobalTab() {
                   fontWeight: isActive ? 500 : 400,
                   color: isActive ? 'var(--zb-accent)' : 'var(--zb-text-3)',
                   background: isActive ? 'var(--zb-sider-item-active)' : 'transparent',
-                  outline: isActive ? '1px solid color-mix(in srgb, var(--zb-accent) 20%, transparent)' : '1px solid transparent',
-                  transition: 'all var(--zb-t)',
+                  outline: isActive ? '1px solid color-mix(in srgb, var(--zb-accent) 22%, transparent)' : '1px solid transparent',
+                  transition: 'background var(--zb-t), color var(--zb-t)',
                 }}
-                onMouseEnter={e => {
+                onMouseEnter={(e) => {
                   if (!isActive) {
-                    (e.currentTarget as HTMLElement).style.color = 'var(--zb-text-2)';
+                    (e.currentTarget as HTMLElement).style.color = 'var(--zb-text-1)';
                     (e.currentTarget as HTMLElement).style.background = 'var(--zb-surface2)';
                   }
                 }}
-                onMouseLeave={e => {
+                onMouseLeave={(e) => {
                   if (!isActive) {
                     (e.currentTarget as HTMLElement).style.color = 'var(--zb-text-3)';
                     (e.currentTarget as HTMLElement).style.background = 'transparent';
@@ -191,24 +282,31 @@ export default function GlobalTab() {
                 }}
               >
                 {tab.icon && (
-                  <Icon icon={tab.icon} width={12} height={12} style={{ flexShrink: 0, opacity: isActive ? 1 : 0.6 }} />
+                  <Icon icon={tab.icon} width={12} height={12} style={{ flexShrink: 0, opacity: isActive ? 1 : 0.65 }} />
                 )}
                 {!tab.icon && isActive && (
                   <span style={{ width: 4, height: 4, borderRadius: '50%', background: 'var(--zb-accent)', flexShrink: 0 }} />
                 )}
-                <span>{tab.label}</span>
+                <span>{displayLabel}</span>
                 {!tab.fixed && (
                   <span
+                    role="button"
+                    aria-label={`关闭 ${displayLabel}`}
                     onClick={(e) => handleTabClose(e, tab.id)}
                     style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      width: 13, height: 13, borderRadius: 2,
-                      fontSize: 12, flexShrink: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: 14,
+                      height: 14,
+                      borderRadius: 3,
+                      fontSize: 12,
+                      flexShrink: 0,
                       color: isActive ? 'var(--zb-accent)' : 'var(--zb-text-3)',
                       transition: 'background var(--zb-t)',
                     }}
-                    onMouseEnter={e => (e.currentTarget.style.background = 'var(--zb-border)')}
-                    onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--zb-border)')}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                   >
                     <CloseOutlined style={{ fontSize: 8 }} />
                   </span>
@@ -219,45 +317,89 @@ export default function GlobalTab() {
         })}
       </div>
 
+      {hasOverflow && (
+        <button
+          type="button"
+          aria-label="向右滚动标签"
+          disabled={!canScrollRight}
+          onClick={() => scrollByOffset(180)}
+          style={{
+            ...btnStyle,
+            width: 22,
+            height: 24,
+            opacity: canScrollRight ? 1 : 0.3,
+            cursor: canScrollRight ? 'pointer' : 'default',
+          }}
+        >
+          <RightOutlined style={{ fontSize: 10 }} />
+        </button>
+      )}
+
       {/* Right action buttons */}
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 2,
-        borderLeft: '1px solid var(--zb-border)', paddingLeft: 6, marginLeft: 4,
-        flexShrink: 0,
-      }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 2,
+          borderLeft: '1px solid var(--zb-border)',
+          paddingLeft: 6,
+          marginLeft: 2,
+          flexShrink: 0,
+        }}
+      >
         <Tooltip title={t('icon.reload')}>
-          <div
+          <button
+            type="button"
+            aria-label={t('icon.reload')}
             style={btnStyle}
             onClick={reloadPage}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--zb-sider-item-hover)'; (e.currentTarget as HTMLElement).style.color = 'var(--zb-text-1)'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--zb-text-2)'; }}
+            onMouseEnter={(e) => {
+              (e.currentTarget as HTMLElement).style.background = 'var(--zb-sider-item-hover)';
+              (e.currentTarget as HTMLElement).style.color = 'var(--zb-text-1)';
+            }}
+            onMouseLeave={(e) => {
+              (e.currentTarget as HTMLElement).style.background = 'transparent';
+              (e.currentTarget as HTMLElement).style.color = 'var(--zb-text-2)';
+            }}
           >
-            <ReloadOutlined style={{ fontSize: 13 }} />
-          </div>
+            <ReloadOutlined style={{ fontSize: 12 }} />
+          </button>
         </Tooltip>
-        <Tooltip title={isFullscreen ? t('icon.fullscreenExit') : t('icon.fullscreen')}>
-          <div
-            style={btnStyle}
-            onClick={toggleFullscreen}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--zb-sider-item-hover)'; (e.currentTarget as HTMLElement).style.color = 'var(--zb-text-1)'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--zb-text-2)'; }}
-          >
-            {isFullscreen ? <FullscreenExitOutlined style={{ fontSize: 13 }} /> : <FullscreenOutlined style={{ fontSize: 13 }} />}
-          </div>
-        </Tooltip>
-        {/* 悬停配色交给 CSS：小马常驻强调色，内联的灰底 hover 会把它压回普通图标 */}
+
+        <Dropdown menu={{ items: buildContextMenu(activeTabId || '/home') }} trigger={['click']} placement="bottomRight">
+          <Tooltip title={i18n.language === 'en-US' ? 'Tab options' : '标签页管理'}>
+            <button
+              type="button"
+              aria-label="标签页管理"
+              style={btnStyle}
+              onMouseEnter={(e) => {
+                (e.currentTarget as HTMLElement).style.background = 'var(--zb-sider-item-hover)';
+                (e.currentTarget as HTMLElement).style.color = 'var(--zb-text-1)';
+              }}
+              onMouseLeave={(e) => {
+                (e.currentTarget as HTMLElement).style.background = 'transparent';
+                (e.currentTarget as HTMLElement).style.color = 'var(--zb-text-2)';
+              }}
+            >
+              <MoreOutlined style={{ fontSize: 13 }} />
+            </button>
+          </Tooltip>
+        </Dropdown>
+
         <Tooltip title="召唤小马（Ctrl+Shift+Z）">
-          <div
+          <button
+            type="button"
             id="xiaoma-entry"
+            aria-label="召唤小马智能助手"
             className={`zb-xiaoma-entry${xiaomaOpen ? ' is-open' : ''}`}
-            style={{ ...btnStyle, color: 'var(--zb-xiaoma)' }}
+            style={{ ...btnStyle, width: 28, height: 26, color: 'var(--zb-xiaoma)' }}
             onClick={() => useXiaomaStore.getState().setOpen(true)}
           >
             <span className="zb-xiaoma-pulse" aria-hidden />
             <span className="zb-xiaoma-glyph">
               <RobotOutlined style={{ fontSize: 13 }} />
             </span>
-          </div>
+          </button>
         </Tooltip>
       </div>
     </div>

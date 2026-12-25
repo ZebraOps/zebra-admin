@@ -298,6 +298,7 @@ export default function ConfigStorageDrawer({
         <Table
           rowKey="id"
           size="small"
+          scroll={{ x: 'max-content' }}
           pagination={{ pageSize: 10 }}
           dataSource={versions?.rows ?? []}
           locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有历史版本（改动过一次之后才会有）" /> }}

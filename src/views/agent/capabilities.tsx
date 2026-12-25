@@ -7,6 +7,8 @@ import {
 } from 'antd';
 import { DeleteOutlined, PlusOutlined, ReloadOutlined, SyncOutlined, EditOutlined } from '@ant-design/icons';
 import MarkdownEditor from '@/components/MarkdownEditor';
+import { PageHeadExtra } from '@/components/PageHead';
+import { agentJsonFetch, buildAuthHeaders } from '@/service/api/agent/client';
 
 /**
  * 能力管理：MCP 工具 / Skill 的启停与绑定。
@@ -43,23 +45,11 @@ const VERIFY_HINT: Record<string, string> = {
 };
 
 function authHeader(): Record<string, string> {
-  try {
-    const raw = localStorage.getItem('zebra_admin_token');
-    const token = raw ? (JSON.parse(raw) as string) : '';
-    return token ? { Authorization: `Bearer ${token}` } : {};
-  } catch {
-    return {};
-  }
+  return buildAuthHeaders();
 }
 
 async function jsonFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const r = await fetch(`${API}${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', ...authHeader(), ...(init.headers || {}) }
-  });
-  const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error((body as any)?.detail || `HTTP ${r.status}`);
-  return body as T;
+  return agentJsonFetch<T>(`${API}${path}`, init);
 }
 
 export default function Capabilities() {
@@ -443,23 +433,16 @@ export default function Capabilities() {
   ];
 
   return (
-    <div className="flex flex-col gap-4 p-4">
-      <div className="flex items-start justify-between">
-        <div>
-          <div className="zb-page__eyebrow">Agent Capabilities</div>
-          <h2 className="zb-page__title">能力管理</h2>
-          <p className="zb-page__desc">
-            小马能用哪些工具 / 技能，由这里决定。停用立刻生效；RBAC 仍是最后一道闸。
-          </p>
-        </div>
-        <Space>
+    <div className="flex flex-col gap-4">
+      <PageHeadExtra>
+        <Space wrap>
           <Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
           <Button icon={<SyncOutlined />} loading={syncing} onClick={() => void sync()}>重新扫描</Button>
           <Button icon={<PlusOutlined />} onClick={() => openToolEditor(null)}>新增工具</Button>
           <Button icon={<PlusOutlined />} onClick={() => { skillForm.resetFields(); setAddingSkill(true); }}>新增技能</Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>新增绑定</Button>
         </Space>
-      </div>
+      </PageHeadExtra>
 
       <Alert
         type="warning"
@@ -508,6 +491,7 @@ export default function Capabilities() {
                   </div>
                   <Table
                     size="small" rowKey="id" dataSource={bindings} pagination={false}
+                    scroll={{ x: 'max-content' }}
                     columns={[
                       { title: '主体', dataIndex: 'subject', width: 260,
                         render: (v: string) => (

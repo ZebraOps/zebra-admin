@@ -7,6 +7,8 @@ import {
   ApiOutlined, CheckCircleOutlined, DeleteOutlined, EditOutlined, PlusOutlined,
   ReloadOutlined, StarOutlined
 } from '@ant-design/icons';
+import { PageHeadExtra } from '@/components/PageHead';
+import { agentJsonFetch } from '@/service/api/agent/client';
 
 /**
  * 模型配置页：填 provider / base_url / key，点「测试连接」真调一次。
@@ -32,24 +34,8 @@ const PRESETS: Record<string, { base_url: string; hint: string }> = {
   custom: { base_url: '', hint: '任何 OpenAI 兼容端点' }
 };
 
-function authHeader(): Record<string, string> {
-  try {
-    const raw = localStorage.getItem('zebra_admin_token');
-    const token = raw ? (JSON.parse(raw) as string) : '';
-    return token ? { Authorization: `Bearer ${token}` } : {};
-  } catch {
-    return {};
-  }
-}
-
 async function jsonFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const r = await fetch(`${API}${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', ...authHeader(), ...(init.headers || {}) }
-  });
-  const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error((body as any)?.detail || `HTTP ${r.status}`);
-  return body as T;
+  return agentJsonFetch<T>(`${API}${path}`, init);
 }
 
 export default function ModelSettings() {
@@ -158,9 +144,10 @@ export default function ModelSettings() {
       title: '模型', dataIndex: 'model', width: 220,
       render: (v: string, row: Model) => (
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="zb-text-table-strong text-[var(--zb-text-1)]">{v}</span>
             {row.is_default ? <Tag color="green">默认</Tag> : null}
+            {row.provider === 'stub' || /^stub/i.test(v) ? <Tag>测试桩</Tag> : null}
             {!row.enabled ? <Tag>已停用</Tag> : null}
           </div>
           <div className="zb-text-code text-[var(--zb-text-3)]">{row.provider}</div>
@@ -199,8 +186,8 @@ export default function ModelSettings() {
         const r = testResult[row.id];
         if (!r) return <span className="zb-text-caption text-[var(--zb-text-3)]">未测试</span>;
         return r.ok
-          ? <span className="zb-text-caption text-green-600"><CheckCircleOutlined /> {r.latency_ms}ms · {r.prompt_tokens}+{r.completion_tokens}</span>
-          : <Tooltip title={r.error}><span className="zb-text-caption text-red-600">失败（悬停看原因）</span></Tooltip>;
+          ? <span className="zb-text-caption text-[var(--zb-success)]"><CheckCircleOutlined /> {r.latency_ms}ms · {r.prompt_tokens}+{r.completion_tokens}</span>
+          : <Tooltip title={r.error}><span className="zb-text-caption text-[var(--zb-danger)]">失败（悬停看原因）</span></Tooltip>;
       }
     },
     {
@@ -223,20 +210,13 @@ export default function ModelSettings() {
   ], [testing, testResult]);
 
   return (
-    <div className="flex flex-col gap-4 p-4">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <div className="zb-page__eyebrow">Model Registry</div>
-          <h2 className="zb-page__title">模型配置</h2>
-          <p className="zb-page__desc">
-            小马用这里配置的模型；换模型只改配置，不改代码。key 加密入库，页面只显示掩码。
-          </p>
-        </div>
+    <div className="flex flex-col gap-4">
+      <PageHeadExtra>
         <Space>
           <Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={openNew}>新增模型</Button>
         </Space>
-      </div>
+      </PageHeadExtra>
 
       <Alert
         type="info"

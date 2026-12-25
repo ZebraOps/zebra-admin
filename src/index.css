@@ -84,7 +84,7 @@
   --zb-shadow-1: 0 1px 2px rgba(10, 10, 10, 0.04);
   --zb-shadow-2: 0 6px 16px -4px rgba(10, 10, 10, 0.10), 0 2px 6px -2px rgba(10, 10, 10, 0.06);
   --zb-shadow-3: 0 14px 32px -8px rgba(10, 10, 10, 0.16), 0 4px 10px -4px rgba(10, 10, 10, 0.08);
-  --zb-font-sans: 'Outfit', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
+  --zb-font-sans: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
   --zb-font-mono: 'JetBrains Mono', 'Fira Code', 'IBM Plex Mono', monospace;
   --zb-stripe: repeating-linear-gradient(
     135deg,
@@ -511,6 +511,18 @@ textarea.ant-input:disabled {
   row-gap: 2px;
 }
 
+.ant-pro-query-filter-actions,
+.ant-pro-query-filter-collapse-button {
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  flex-shrink: 0;
+}
+
+.ant-pro-query-filter .ant-btn > span {
+  display: inline-block;
+}
+
 .ant-pro-table-list-toolbar-container {
   /* 标题栏与表格之间要留出气口：底部 8 + 表格 wrapper 的 8 = 16 */
   padding: 16px 16px 12px !important;
@@ -592,9 +604,9 @@ textarea.ant-input:disabled {
 }
 .zb-card:hover { border-color: color-mix(in srgb, var(--zb-accent) 25%, transparent); }
 
-/* Page-level hierarchy */
+/* Page-level hierarchy — BaseLayout Content already owns the 24px/12px outer frame */
 .zb-page {
-  padding: var(--zb-sp-5) !important;
+  padding: 0 !important;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1768,16 +1780,60 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-xm-starter { padding: 6px 2px; }
 .zb-xm-starter__t { font-size: 13px; font-weight: 600; color: var(--zb-text-1); }
 .zb-xm-starter__d { margin-top: 6px; font-size: 12px; line-height: 1.6; color: var(--zb-text-3); }
-.zb-xm-starter__list { margin-top: 12px; display: grid; gap: 6px; }
-.zb-xm-modelchip {
-  text-align: left; font-size: 12.5px; color: var(--zb-text-1);
+.zb-xm-starter__list { margin-top: 12px; display: grid; gap: 8px; }
+.zb-xm-chip {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%;
+  text-align: left; font-size: 12.5px; line-height: 1.45; color: var(--zb-text-1);
   background: var(--zb-surface); border: 1px solid var(--zb-border);
-  border-radius: 8px; padding: 8px 10px; cursor: pointer;
-  transition: border-color var(--zb-t), background var(--zb-t), transform var(--zb-t);
+  border-radius: 8px; padding: 9px 12px; cursor: pointer;
+  font-family: inherit;
+  transition: border-color var(--zb-t), background var(--zb-t), transform var(--zb-tfast);
 }
-.zb-xm-modelchip:hover { border-color: color-mix(in srgb, var(--zb-accent) 35%, transparent); background: color-mix(in srgb, var(--zb-accent) 5%, transparent); }
+.zb-xm-chip::after {
+  content: '↗';
+  flex: none;
+  font-size: 11px;
+  color: var(--zb-text-3);
+  transition: color var(--zb-t), transform var(--zb-tfast);
+}
+.zb-xm-chip:hover {
+  border-color: color-mix(in srgb, var(--zb-accent) 42%, var(--zb-border));
+  background: color-mix(in srgb, var(--zb-accent) 5%, var(--zb-surface));
+}
+.zb-xm-chip:hover::after {
+  color: var(--zb-accent);
+  transform: translate(1px, -1px);
+}
 .zb-xm-chip:active { transform: translateY(1px); }
 .zb-xm-chip:focus-visible { outline: 2px solid var(--zb-accent); outline-offset: 2px; }
+
+/* 小马工具执行证据轨（AI Console Trust Stream） */
+.zb-xm-stream {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 8px 10px; border-radius: 8px;
+  background: var(--zb-surface2); border: 1px solid var(--zb-border);
+  font-size: 12px;
+}
+.zb-xm-stream__row {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  color: var(--zb-text-2);
+}
+.zb-xm-stream__dot {
+  width: 6px; height: 6px; border-radius: 50%; flex: none;
+  background: var(--zb-text-3);
+}
+.zb-xm-stream__dot.is-running { background: var(--zb-warning); animation: zb-xm-pulse 1.2s ease-in-out infinite; }
+.zb-xm-stream__dot.is-done { background: var(--zb-success); }
+.zb-xm-stream__dot.is-error { background: var(--zb-danger); }
+.zb-xm-stream__name {
+  font-family: var(--zb-font-mono); font-size: 11.5px; color: var(--zb-text-1);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0;
+}
+.zb-xm-stream__dur {
+  font-family: var(--zb-font-mono); font-size: 11px; color: var(--zb-text-3);
+  font-variant-numeric: tabular-nums; flex: none;
+}
 
 /* 输入区：一张卡包住输入框和发送键，焦点环长在卡片上 */
 .zb-xm-composer { padding: 10px 16px 14px; border-top: 1px solid var(--zb-border); background: var(--zb-surface); }
@@ -1823,15 +1879,16 @@ body.zb-resizing iframe { pointer-events: none; }
 /* 输入区：有字时机器人浮在输入框右上角 */
 .zb-xm-bot-float { position: absolute; top: -6px; right: 10px; z-index: 5; }
 /* 模型胶囊 + effort 徽标 */
-.zb-xm-modelchip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px;
-  border-radius: 9px; border: 1px solid var(--zb-border); background: var(--zb-surface2);
-  color: var(--zb-text-1); font-size: 12px; font-weight: 600; cursor: pointer; }
+.zb-xm-modelchip { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 7px;
+  border-radius: 8px; border: 1px solid var(--zb-border); background: var(--zb-surface2);
+  color: var(--zb-text-1); font-size: 12px; font-weight: 600; cursor: pointer;
+  max-width: 176px; min-width: 0; flex: 0 1 auto; }
 .zb-xm-modelchip:hover { border-color: color-mix(in srgb, var(--zb-accent) 40%, var(--zb-border)); }
 .zb-xm-modelchip__tag { padding: 1px 5px; border-radius: 5px; font-family: var(--zb-font-mono);
-  font-size: var(--zb-fs-micro); font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-  background: color-mix(in srgb, var(--zb-text-1) 9%, transparent); color: var(--zb-text-2); }
-.zb-xm-tool { width: 32px; height: 32px; padding: 0; color: var(--zb-text-3); }
-.zb-xm-tool:hover { color: var(--zb-accent) !important; background: transparent !important; }
+  font-size: var(--zb-fs-micro); font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  background: color-mix(in srgb, var(--zb-text-1) 9%, transparent); color: var(--zb-text-2); flex: none; }
+.zb-xm-tool { width: 30px; height: 30px; min-width: 30px; padding: 0; color: var(--zb-text-3); flex: none; }
+.zb-xm-tool:hover { color: var(--zb-accent) !important; background: var(--zb-surface2) !important; }
 .zb-xm-tool.is-on { color: var(--zb-danger) !important; }
 
 /* 模型切换：标题栏里的一个小胶囊，点开是按 provider 分组的菜单 */
@@ -1864,10 +1921,11 @@ body.zb-resizing iframe { pointer-events: none; }
   background: var(--zb-surface); transition: border-color var(--zb-t), box-shadow var(--zb-t); }
 .zb-xm-card:focus-within { border-color: color-mix(in srgb, var(--zb-accent) 50%, transparent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--zb-accent) 14%, transparent); }
-.zb-xm-card__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--zb-border) 70%, transparent); }
-.zb-xm-card__left { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.zb-xm-card__right { display: flex; align-items: center; gap: 6px; flex: none; }
+.zb-xm-card__bar { display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--zb-border) 70%, transparent);
+  flex-wrap: nowrap; }
+.zb-xm-card__left { display: flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.zb-xm-card__right { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; margin-left: 2px; }
 
 /* 输入框左侧的回形针：和发送键同高，但不抢视线 */
 .zb-xm-attach { width: 30px; height: 34px; padding: 0; flex: none; color: var(--zb-text-3); }
@@ -2174,7 +2232,7 @@ body.zb-resizing iframe { pointer-events: none; }
 .zb-xm-recent__t { font-size: 12px; color: var(--zb-text-1); overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; }
 .zb-xm-recent__m { font-size: var(--zb-fs-micro); color: var(--zb-text-3); }
-.zb-xm-tool--text { width: auto; padding: 0 8px; gap: 4px; font-size: 12px; }
+.zb-xm-tool--text { width: auto; min-width: 0; padding: 0 6px !important; gap: 4px; font-size: 12px; white-space: nowrap; flex: 0 0 auto; }
 
 /* 历史列表顶部的返回条：粘住，滚到多深都能回对话 */
 .zb-xm-hist__bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center;

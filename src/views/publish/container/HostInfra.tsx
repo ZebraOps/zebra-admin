@@ -195,11 +195,12 @@ export function BatchCommandModal({
             <Table
               rowKey="server_id"
               size="small"
+              scroll={{ x: 'max-content' }}
               pagination={false}
               dataSource={preview}
               columns={[
-                { title: '机器', dataIndex: 'server_name', width: 180 },
-                { title: '地址', dataIndex: 'host', width: 180 },
+                { title: '机器', dataIndex: 'server_name', width: 180, ellipsis: true },
+                { title: '地址', dataIndex: 'host', width: 180, ellipsis: true },
                 {
                   title: '状态', render: (_: unknown, r: BatchResult) => (r.error
                     ? <Tag color="red">{r.error}</Tag>

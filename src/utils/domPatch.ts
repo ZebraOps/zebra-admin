@@ -42,7 +42,21 @@ const ICON_LABELS: Record<string, string> = {
   'anticon-history': '历史',
   'anticon-bell': '通知',
   'anticon-question': '帮助',
-  'anticon-info-circle': '说明'
+  'anticon-info-circle': '说明',
+  'anticon-menu-fold': '折叠侧边栏',
+  'anticon-menu-unfold': '展开侧边栏',
+  'anticon-bulb': '切换明暗主题',
+  'anticon-translation': '切换语言',
+  'anticon-skin': '主题配置',
+  'anticon-send': '发送',
+  'anticon-stop': '停止',
+  'anticon-paper-clip': '上传文件',
+  'anticon-audio': '语音输入',
+  'anticon-audio-muted': '停止语音输入',
+  'anticon-robot': '召唤小马',
+  'anticon-api': '测试连接',
+  'anticon-logout': '退出登录',
+  'anticon-user': '个人中心'
 };
 
 function labelOf(btn: Element): string {
@@ -69,8 +83,10 @@ function patch(scope: ParentNode = document) {
     if (btn.getAttribute('aria-label') && btn.getAttribute('title')) return;
     const label = labelOf(btn);
     if (!btn.getAttribute('aria-label')) btn.setAttribute('aria-label', label);
-    // title 只在没有 tooltip 时补，避免和已有的 antd Tooltip 重复弹两层
-    if (!btn.getAttribute('title') && !btn.closest('.ant-tooltip-open')) btn.setAttribute('title', label);
+    // title 只在未挂载 antd Tooltip 且无 title 时补，且不给退回的「操作」硬塞原生 title 抢气泡
+    if (!btn.getAttribute('title') && label !== '操作' && !btn.getAttribute('aria-describedby')) {
+      btn.setAttribute('title', label);
+    }
   });
 
   // 2) 被裁掉的单元格补 title（antd 的 ellipsis 列已经带 title，这里只补漏网的）

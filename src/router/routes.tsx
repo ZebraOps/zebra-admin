@@ -40,7 +40,6 @@ const PlatformSettings = lazy(() => import('@/views/settings'));
 const AuditReplay = lazy(() => import('@/views/governance/audit-replay'));
 
 // Publish module
-const PublishApplications = lazy(() => import('@/views/publish/applications'));
 const PublishProjects = lazy(() => import('@/views/publish/projects'));
 const PublishProjectDetail = lazy(() => import('@/views/publish/ProjectDetail'));
 const PublishTasks = lazy(() => import('@/views/publish/tasks'));
@@ -89,22 +88,25 @@ const routeConfig: RouteObject[] = [
     children: [
       { path: '/home', element: <RouteOutlet><HomePage /></RouteOutlet> },
       // 告警中心（ZebraAlert）
+      { path: '/alerting', element: <Navigate to="/alerts" replace /> },
       { path: '/alerts', element: <RouteOutlet><AlertCenter /></RouteOutlet> },
       // 任务调度（ZebraJob）
       { path: '/jobs', element: <RouteOutlet><JobCenter /></RouteOutlet> },
       // 处置预案（告警 → 编排绑定）
-      { path: '/mappings', element: <Mappings /> },
       { path: '/playbooks', element: <RouteOutlet><Playbooks /></RouteOutlet> },
       { path: '/mappings', element: <RouteOutlet><Mappings /></RouteOutlet> },
       { path: '/notification', element: <RouteOutlet><NotificationCenter /></RouteOutlet> },
       // 收藏夹（本地存储，按用户隔离）
       { path: '/favorites', element: <RouteOutlet><Favorites /></RouteOutlet> },
-      // Org
+      // Platform & Org parent redirects
+      { path: '/platform', element: <Navigate to="/org/users" replace /> },
+      { path: '/org', element: <Navigate to="/org/users" replace /> },
       { path: '/org/dept', element: <RouteOutlet><OrgDept /></RouteOutlet> },
       { path: '/org/job', element: <RouteOutlet><OrgJob /></RouteOutlet> },
       { path: '/org/positions', element: <RouteOutlet><OrgPositions /></RouteOutlet> },
       { path: '/org/users', element: <RouteOutlet><OrgUsers /></RouteOutlet> },
       // Permission
+      { path: '/permission', element: <Navigate to="/permission/author" replace /> },
       { path: '/permission/author', element: <RouteOutlet><PermissionAuthor /></RouteOutlet> },
       { path: '/permission/component', element: <RouteOutlet><PermissionComponent /></RouteOutlet> },
       { path: '/permission/functions', element: <RouteOutlet><PermissionFunctions /></RouteOutlet> },
@@ -119,6 +121,7 @@ const routeConfig: RouteObject[] = [
       { path: '/knowledge/documents', element: <RouteOutlet><KnowledgeDocuments /></RouteOutlet> },
       { path: '/knowledge/collections', element: <RouteOutlet><KnowledgeCollections /></RouteOutlet> },
       // Publish
+      { path: '/publish', element: <Navigate to="/publish/tasks" replace /> },
       // 应用不再有独立页面：统一进「项目详情」管
       { path: '/publish/applications', element: <Navigate to="/publish/projects" replace /> },
       { path: '/publish/projects', element: <RouteOutlet><PublishProjects /></RouteOutlet> },
@@ -135,6 +138,7 @@ const routeConfig: RouteObject[] = [
       // 参数模板：部署模板/构建模板里 {{KEY}} 的取值来源（按 kind 区分）
       { path: '/publish/templates/params/:kind', element: <RouteOutlet><PublishTemplatesParams /></RouteOutlet> },
       { path: '/publish/config/env', element: <RouteOutlet><PublishConfigEnv /></RouteOutlet> },
+      { path: '/infra', element: <Navigate to="/infra/k8s" replace /> },
       { path: '/infra/registry', element: <RouteOutlet><PublishConfigRegistry /></RouteOutlet> },
       { path: '/infra/vendor', element: <RouteOutlet><PublishConfigVendor /></RouteOutlet> },
       { path: '/infra/language', element: <RouteOutlet><PublishConfigLanguage /></RouteOutlet> },
@@ -158,6 +162,7 @@ const routeConfig: RouteObject[] = [
       { path: '/publish/container/k8s', element: <Navigate to="/infra/k8s" replace /> },
       { path: '/publish/container/linux', element: <Navigate to="/infra/linux" replace /> },
       // AI 运维
+      { path: '/agent', element: <Navigate to="/agent/console" replace /> },
       { path: '/agent/console', element: <RouteOutlet><AgentConsole /></RouteOutlet> },
       { path: '/agent/models', element: <RouteOutlet><AgentModels /></RouteOutlet> },
       { path: '/agent/capabilities', element: <RouteOutlet><AgentCapabilities /></RouteOutlet> },
@@ -166,6 +171,7 @@ const routeConfig: RouteObject[] = [
       { path: '/agent/memory', element: <RouteOutlet><AgentMemory /></RouteOutlet> },
       { path: '/agent/topology', element: <RouteOutlet><AgentTopology /></RouteOutlet> },
       // Gateway
+      { path: '/gateway', element: <Navigate to="/gateway/routes" replace /> },
       { path: '/gateway/routes', element: <RouteOutlet><GatewayRoutes /></RouteOutlet> },
       { path: '/gateway/whitelist', element: <RouteOutlet><GatewayWhitelist /></RouteOutlet> }
     ]

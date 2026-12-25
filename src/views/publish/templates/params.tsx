@@ -132,7 +132,7 @@ export default function PublishParamTemplates() {
         const oneLine = items.map((it) => `${it.key}=${it.default || '空'}`).join('  ');
         return (
           <Tooltip
-            overlayStyle={{ maxWidth: 460 }}
+            styles={{ root: { maxWidth: 460 } }}
             title={
               <div style={{ fontFamily: 'var(--zb-font-mono)', fontSize: 12, lineHeight: 1.7 }}>
                 {items.map((it) => <div key={it.key}>{it.key} = {it.default || '空'}</div>)}
@@ -311,6 +311,7 @@ export default function PublishParamTemplates() {
         <Table
           rowKey="id"
           size="small"
+          scroll={{ x: 'max-content' }}
           pagination={{ pageSize: 8 }}
           dataSource={history?.rows ?? []}
           columns={[

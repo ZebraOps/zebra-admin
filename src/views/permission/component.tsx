@@ -4,7 +4,7 @@ import ProTable from '@/components/ZProTable';
 import { Button, Popconfirm, Tag, message } from 'antd';
 import CountdownButton from '@/components/CountdownButton';
 import { isHandledError } from '@/service/request';
-import { EditOutlined, DeleteOutlined, SyncOutlined } from '@ant-design/icons';
+import { EditOutlined, DeleteOutlined, SyncOutlined, PlusOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { usePermission } from '@/hooks/usePermission';
 import * as api from '@/service/api/rbac/component';
@@ -110,7 +110,7 @@ export default function PermissionComponent() {
               if (!isHandledError(e)) message.error('同步失败');
             }
           }}>同步组件</Button>,
-          hasComp('permission_component_add') && <Button key="add" type="primary" icon={<SyncOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>{t('common.add', { defaultValue: '新增' })}</Button>
+          hasComp('permission_component_add') && <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => { setEditRecord(null); setModalOpen(true); }}>{t('common.add', { defaultValue: '新增' })}</Button>
         ]}
         search={{ labelWidth: 80 }} scroll={{ x: 'max-content' }} pagination={antdPagination(pageSize)}
       />

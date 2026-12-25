@@ -142,7 +142,7 @@ export default function KnowledgeQuality() {
           pagination={false}
           scroll={{ x: 900 }}
           columns={[
-            { title: '日期', dataIndex: 'day', width: 110, fixed: 'left' },
+            { title: '日期', dataIndex: 'day', width: 110, fixed: 'left', ellipsis: true },
             { title: '问答', dataIndex: 'queries', width: 80 },
             {
               title: '拒答', dataIndex: 'refused_rate', width: 100,

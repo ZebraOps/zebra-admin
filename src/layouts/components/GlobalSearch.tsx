@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Empty } from 'antd';
+import { App, Modal, Empty } from 'antd';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@iconify/react';
@@ -37,7 +37,10 @@ interface Cmd {
 
 function flattenMenus(nodes: MenuNode[], t: (k: string) => string, out: Array<{ key: string; label: string; path: string; icon?: string }> = []) {
   for (const node of nodes) {
-    if (node.path) out.push({ key: node.key, label: t(node.label), path: node.path, icon: node.icon });
+    // 只把真正的叶子页面收进命令面板，目录分组（含占位 path）不进搜索列表
+    if (node.path && !node.children?.length) {
+      out.push({ key: node.key, label: t(node.label), path: node.path, icon: node.icon });
+    }
     if (node.children) flattenMenus(node.children, t, out);
   }
   return out;
@@ -55,6 +58,7 @@ interface Props {
 
 export default function GlobalSearch({ open, onClose }: Props) {
   const { t } = useTranslation();
+  const { message } = App.useApp();
   const navigate = useNavigate();
   const { menus: dynamicMenus } = useRouteStore();
   const toggleThemeScheme = useThemeStore((s) => s.toggleThemeScheme);
@@ -98,7 +102,10 @@ export default function GlobalSearch({ open, onClose }: Props) {
         tag: '工具',
         icon: 'mdi:robot-outline',
         group: 'action',
-        run: () => useXiaomaStore.getState().setOpen(true),
+        run: () => {
+          useXiaomaStore.getState().setOpen(true);
+          onClose();
+        },
       },
       {
         id: 'a-unacked',
@@ -112,9 +119,18 @@ export default function GlobalSearch({ open, onClose }: Props) {
       {
         id: 'a-approvals',
         label: '看待审批动作',
-        needs: '/jobs',
+        needs: '/agent/approvals',
         tag: '导航',
         icon: 'mdi:clipboard-check-outline',
+        group: 'action',
+        run: () => go('/agent/approvals'),
+      },
+      {
+        id: 'a-jobs',
+        label: '看任务调度',
+        needs: '/jobs',
+        tag: '导航',
+        icon: 'mdi:clock-time-eight-outline',
         group: 'action',
         run: () => go('/jobs'),
       },
@@ -169,11 +185,12 @@ export default function GlobalSearch({ open, onClose }: Props) {
         group: 'action',
         run: () => {
           void navigator.clipboard?.writeText(location.href);
+          message.success('已复制当前页面地址');
           onClose();
         },
       },
       ] as Cmd[]).filter((a) => !a.needs || canSee(a.needs)),
-    [darkMode, siderCollapsed, toggleThemeScheme, setSiderCollapsed, go, onClose, canSee],
+    [darkMode, siderCollapsed, toggleThemeScheme, setSiderCollapsed, go, onClose, canSee, message],
   );
 
   const recents: Cmd[] = useMemo(() => {
@@ -204,7 +221,7 @@ export default function GlobalSearch({ open, onClose }: Props) {
       run: () => go(p.path),
     }));
     const kw = keyword.trim().toLowerCase();
-    if (!kw) return [...recents, ...actions, ...pages.slice(0, 8)];
+    if (!kw) return [...recents, ...actions, ...pages];
     const hitPages = pages.filter((p) => match(p.label, kw) || match(p.hint || '', kw));
     const hitActions = actions.filter((a) => match(a.label, kw) || match(a.tag || '', kw));
     return [...hitActions, ...hitPages];

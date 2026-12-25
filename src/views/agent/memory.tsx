@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { fmtCount } from '@/utils';
 import { Button, Card, Drawer, Empty, Form, Input, Modal, Popconfirm, Select, Space, Table, Tabs, Tag, message } from 'antd';
+import { agentJsonFetch } from '@/service/api/agent/client';
 import Pager from '../../components/Pager';
 import usePageSize from '../../hooks/usePageSize';
 
@@ -11,26 +12,8 @@ import usePageSize from '../../hooks/usePageSize';
 
 const API = '/assistant/memory';
 
-function token(): string {
-  try {
-    const raw = localStorage.getItem('zebra_admin_token');
-    return raw ? (JSON.parse(raw) as string) : '';
-  } catch {
-    return '';
-  }
-}
-
 async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API}${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...(token() ? { Authorization: `Bearer ${token()}` } : {}), ...(init?.headers || {}) }
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const d = (body as any)?.detail;
-    throw new Error(typeof d === 'string' ? d : `HTTP ${res.status}`);
-  }
-  return (body?.data ?? body) as T;
+  return agentJsonFetch<T>(`${API}${path}`, init);
 }
 
 type Memory = { id: number; kind: string; content: string; source: string; hits: number; updated_at: string; deleted_at?: string };
@@ -262,14 +245,7 @@ export default function MemoryPage() {
   };
 
   return (
-    <div className="p-4">
-      <div className="mb-4">
-        <div className="zb-page__eyebrow">Memory</div>
-        <h2 className="zb-page__title">记忆管理</h2>
-        <p className="zb-page__desc">
-          记住的事会在每次对话时注入给小马；归档后不再注入，但可以随时恢复。
-        </p>
-      </div>
+    <div className="flex flex-col gap-4">
       <Card loading={loading}>
         <Tabs
           items={[
@@ -303,7 +279,7 @@ export default function MemoryPage() {
                           const [label, color] = KIND[v] || [v, 'default'];
                           return <Tag color={color}>{label}</Tag>;
                         } },
-                      { title: '内容', dataIndex: 'content' },
+                      { title: '内容', dataIndex: 'content', ellipsis: true },
                       { title: '来源', dataIndex: 'source', width: 80,
                         render: (v: string) => <Tag>{v === 'page' ? '手动' : '模型'}</Tag> },
                       { title: '命中', dataIndex: 'hits', width: 70 },

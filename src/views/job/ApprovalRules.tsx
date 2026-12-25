@@ -122,13 +122,15 @@ export default function ApprovalRules({ open, onClose }: { open: boolean; onClos
         rowKey="name"
         loading={loading}
         dataSource={rows}
+        scroll={{ x: 'max-content' }}
         pagination={false}
         columns={[
-          { title: '规则', dataIndex: 'name', width: 150 },
+          { title: '规则', dataIndex: 'name', width: 150, ellipsis: true },
           { title: '优先级', dataIndex: 'priority', width: 80 },
           {
             title: '匹配',
             width: 250,
+            ellipsis: true,
             render: (_, r) => (
               <span className="zo-text-caption">
                 {[

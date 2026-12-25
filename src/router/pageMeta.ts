@@ -270,8 +270,37 @@ export const pageMeta: Record<string, PageMeta> = {
   // —— 系统 ——
 };
 
+const dynamicMeta: Array<{ re: RegExp; meta: PageMeta }> = [
+  {
+    re: /^\/infra\/k8s\/[^/]+$/,
+    meta: {
+      eyebrow: 'KUBERNETES CLUSTER',
+      title: '集群详情',
+      description: '节点状态、工作负载、配置与存储、弹性伸缩及容器 Web 终端。'
+    }
+  },
+  {
+    re: /^\/infra\/linux\/[^/]+$/,
+    meta: {
+      eyebrow: 'LINUX HOST',
+      title: '主机详情',
+      description: '主机实时指标、容器与进程巡检及 Web SSH 终端。'
+    }
+  },
+  {
+    re: /^\/publish\/projects\/[^/]+$/,
+    meta: {
+      eyebrow: 'PROJECT DETAIL',
+      title: '项目详情',
+      description: '代码仓库基础配置、关联应用清单与多环境部署策略。'
+    }
+  }
+];
+
 export function metaFor(pathname: string): PageMeta | null {
   if (pageMeta[pathname]) return pageMeta[pathname];
+  const hit = dynamicMeta.find((d) => d.re.test(pathname));
+  if (hit) return hit.meta;
   // 子路径兜底：/publish/templates/params/build → 逐级回退
   const parts = pathname.split('/').filter(Boolean);
   while (parts.length > 1) {

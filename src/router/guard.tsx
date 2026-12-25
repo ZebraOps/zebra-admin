@@ -76,8 +76,10 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 }
 
 export function RouteOutlet({ children }: { children: React.ReactNode }) {
+  const location = useLocation();
   return (
     <Suspense
+      key={location.pathname}
       fallback={
         <div className="flex h-full items-center justify-center py-16">
           <Spin size="default" />

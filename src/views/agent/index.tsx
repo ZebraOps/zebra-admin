@@ -1,10 +1,13 @@
 import Pager from '../../components/Pager';
+import StatTile from '@/components/dashboard/StatTile';
+import { PageHeadExtra } from '@/components/PageHead';
+import { agentJsonFetch, currentActor } from '@/service/api/agent/client';
 import { fmtCount } from '@/utils';
 import usePageSize from '../../hooks/usePageSize';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Card, DatePicker, Empty, Input, InputNumber, Popover, Segmented, Select, Spin, Table, Tag, Tooltip, message } from 'antd';
 import { CommandButton } from '@/components/ui';
-import { ReloadOutlined, CheckOutlined, CloseOutlined, ThunderboltOutlined, FilterOutlined, PartitionOutlined, SearchOutlined } from '@ant-design/icons';
+import { ReloadOutlined, CheckOutlined, CloseOutlined, ThunderboltOutlined, FilterOutlined, PartitionOutlined, SearchOutlined, AlertOutlined, AuditOutlined, ApiOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router';
 
 /**
@@ -46,21 +49,8 @@ type ToolCall = {
   verify_status: string | null; approval_id: number | null; rollback_of: number | null;
 };
 
-// 控制面 API 复用 RBAC 的 JWT：从本地存储取 token 带上 Authorization
-function authHeader(): Record<string, string> {
-  try {
-    const raw = localStorage.getItem('zebra_admin_token');
-    const token = raw ? (JSON.parse(raw) as string) : '';
-    return token ? { Authorization: `Bearer ${token}` } : {};
-  } catch {
-    return {};
-  }
-}
-
 async function get<T>(path: string): Promise<T> {
-  const r = await fetch(`${API}${path}`, { headers: authHeader() });
-  if (!r.ok) throw new Error(`${path} → ${r.status}`);
-  return r.json() as Promise<T>;
+  return agentJsonFetch<T>(`${API}${path}`);
 }
 
 const SEVERITY: Record<string, { color: string; text: string }> = {
@@ -113,16 +103,6 @@ const FIELD_EXAMPLE: Record<string, string> = {
   plan: 'reload 网关配置\n回查 /admin/routes 确认 200',
   verify_result: '{"before":"5xx 12%","after":"5xx 0%"}'
 };
-
-function Kpi({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
-  return (
-    <div className="rounded-lg border border-[var(--zb-border)] bg-[var(--zb-surface)] px-4 py-3">
-      <div className="text-xs text-[var(--zb-text-3)]">{label}</div>
-      <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--zb-text-1)]">{value}</div>
-      {hint ? <div className="mt-0.5 text-xs text-[var(--zb-text-3)]">{hint}</div> : null}
-    </div>
-  );
-}
 
 export default function AgentConsole() {
   const navigate = useNavigate();
@@ -218,13 +198,10 @@ export default function AgentConsole() {
   const decide = async (id: number, approve: boolean) => {
     setBusy(id);
     try {
-      const r = await fetch(`${API}/approvals/${id}/decide`, {
+      await agentJsonFetch(`${API}/approvals/${id}/decide`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json; charset=utf-8', ...authHeader() },
-        body: JSON.stringify({ approve, by: 'page' })
+        body: JSON.stringify({ approve, by: currentActor() })
       });
-      const body = await r.json();
-      if (!r.ok) throw new Error(body.detail || r.status);
       message.success(`审批 #${id} 已${approve ? '批准' : '驳回'}`);
       await load();
     } catch (e: any) {
@@ -238,7 +215,7 @@ export default function AgentConsole() {
     if (!activeId || !target) return;
     setBusy(-1);
     try {
-      const body: Record<string, any> = { to_state: target, actor: 'page', note: form.note || '' };
+      const body: Record<string, any> = { to_state: target, actor: currentActor(), note: form.note || '' };
       if (form.symptom) body.symptom = form.symptom;
       if (form.hypothesis) body.hypothesis = form.hypothesis;
       if (form.plan) body.plan = { steps: form.plan.split(String.fromCharCode(10)).map((x) => x.trim()).filter(Boolean) };
@@ -248,13 +225,10 @@ export default function AgentConsole() {
         try { body.verify_result = JSON.parse(form.verify_result); }
         catch { throw new Error('验证结果必须是 JSON'); }
       }
-      const r = await fetch(`${API}/incidents/${activeId}/advance`, {
+      await agentJsonFetch(`${API}/incidents/${activeId}/advance`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json; charset=utf-8', ...authHeader() },
         body: JSON.stringify(body)
       });
-      const res = await r.json();
-      if (!r.ok) throw new Error(res.detail || r.status);
       message.success(`事件 #${activeId} → ${target}`);
       setTarget('');
       setForm({});
@@ -278,23 +252,39 @@ export default function AgentConsole() {
   }
 
   return (
-    <div className="flex flex-col gap-4 p-4">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <div className="zb-page__eyebrow">AI Ops Console</div>
-          <h2 className="zb-page__title">事件中心</h2>
-          <p className="zb-page__desc">
-            事件为状态机对象（observe → … → closed）；写操作必须经审批，执行后自动 Verify。
-          </p>
-        </div>
+    <div className="flex flex-col gap-4">
+      <PageHeadExtra>
         <Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
-      </div>
+      </PageHeadExtra>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Kpi label="待审批写操作" value={stats?.pending_approvals ?? 0} hint="需人工批准才能执行" />
-        <Kpi label="未关闭事件" value={stats?.open_incidents ?? 0} hint="observe → closed 之间" />
-        <Kpi label="未验证写操作" value={stats?.unverified_writes ?? 0} hint="v_unverified_writes，应为 0" />
-        <Kpi label="工具调用总数" value={stats?.tool_calls ?? 0} hint="agent_tool_call 累计" />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile
+          label="待审批写操作"
+          value={stats?.pending_approvals ?? 0}
+          tone={(stats?.pending_approvals ?? 0) > 0 ? 'warn' : 'neutral'}
+          hint="需人工批准才能执行"
+          icon={<AuditOutlined />}
+        />
+        <StatTile
+          label="未关闭事件"
+          value={stats?.open_incidents ?? 0}
+          tone={(stats?.open_incidents ?? 0) > 0 ? 'warn' : 'ok'}
+          hint="观测至已关闭之间"
+          icon={<AlertOutlined />}
+        />
+        <StatTile
+          label="未验证写操作"
+          value={stats?.unverified_writes ?? 0}
+          tone={(stats?.unverified_writes ?? 0) > 0 ? 'danger' : 'ok'}
+          hint="期望为 0，异常需人工核对"
+          icon={<ThunderboltOutlined />}
+        />
+        <StatTile
+          label="工具调用总数"
+          value={stats?.tool_calls ?? 0}
+          hint="控制面累计审计记录"
+          icon={<ApiOutlined />}
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
@@ -618,7 +608,7 @@ export default function AgentConsole() {
                     dataSource={detail.tool_calls}
                     columns={[
                       { title: 'ID', dataIndex: 'id', width: 60 },
-                      { title: '工具', dataIndex: 'tool' },
+                      { title: '工具', dataIndex: 'tool', ellipsis: true },
                       { title: '风险', dataIndex: 'risk', width: 90, render: (v: string) => <Tag color={RISK_COLOR[v]}>{v}</Tag> },
                       { title: '审批人', dataIndex: 'approved_by', width: 100, render: (v: string) => v || '—' },
                       { title: '验证', dataIndex: 'verify_status', width: 100, render: (v: string) => (v === 'verified' ? <Badge status="success" text="已验" /> : v === 'n/a' ? <span className="text-[var(--zb-text-3)]">只读</span> : <Badge status="warning" text="未验" />) }
@@ -640,7 +630,7 @@ export default function AgentConsole() {
           ) : (
             <div className="flex flex-col gap-2">
               {approvals.map((a) => (
-                <div key={a.id} className="rounded-md border border-amber-200 bg-amber-50/60 px-3 py-2">
+                <div key={a.id} className="rounded-md border border-[var(--zb-border)] bg-[var(--zb-surface2)] px-3 py-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-sm text-[var(--zb-text-1)]">
                       <span className="font-mono text-xs text-[var(--zb-text-3)]">#{a.id}</span>{' '}
@@ -681,7 +671,7 @@ export default function AgentConsole() {
             dataSource={calls}
             columns={[
               { title: 'ID', dataIndex: 'id', width: 56 },
-              { title: '工具', dataIndex: 'tool' },
+              { title: '工具', dataIndex: 'tool', ellipsis: true },
               { title: '风险', dataIndex: 'risk', width: 92, render: (v: string) => <Tag color={RISK_COLOR[v]}>{v}</Tag> },
               { title: '审批人', dataIndex: 'approved_by', width: 92, render: (v: string) => v || '—' },
               {

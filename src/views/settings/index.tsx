@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Alert, Button, Card, Empty, Form, Input, InputNumber, Popconfirm, Space, Spin, Switch, Table, Tag, Typography, message,
+  Alert, Button, Card, Empty, Input, InputNumber, Popconfirm, Space, Spin, Switch, Table, Tag, Tooltip, Typography, message,
 } from 'antd';
 import { HistoryOutlined, ReloadOutlined, SaveOutlined, SendOutlined, SettingOutlined } from '@ant-design/icons';
+import { usePermission } from '@/hooks/usePermission';
+import { PageHeadExtra } from '@/components/PageHead';
 import {
   getRagHealth, getSettingAudit, getSettings, resetSetting, saveSettings,
   type ServiceHealth, type SettingAudit, type SettingItem, type SettingsPayload,
@@ -19,6 +21,8 @@ import { testNotify } from '@/service/api/publish/deploy-task';
  *    不写清楚用户会以为没保存上。
  */
 export default function PlatformSettings() {
+  const { hasComp } = usePermission();
+  const canUpdate = hasComp('settings_update');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
   const [testingNotify, setTestingNotify] = useState(false);
@@ -166,34 +170,29 @@ export default function PlatformSettings() {
 
   if (loading) {
     return (
-      <div style={{ padding: 24 }}>
-        <Card><Spin tip="读取平台配置..."><div style={{ height: 120 }} /></Spin></Card>
-      </div>
+      <Card><Spin tip="读取平台配置..."><div style={{ height: 120 }} /></Spin></Card>
     );
   }
 
   if (!data) {
     return (
-      <div style={{ padding: 24 }}>
-        <Card><Empty description="读不到平台配置，检查 4125 控制面与数据库" /></Card>
-      </div>
+      <Card><Empty description="读不到平台配置，检查 4125 控制面与数据库" /></Card>
     );
   }
 
   return (
-    <div style={{ padding: 16 }}>
-      <Card
-        title={<Space><SettingOutlined /><span>平台设置</span></Space>}
-        extra={
-          <Space>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              当前版本 {data.version} · 改动约 30 秒内热生效，无需重启
-            </Typography.Text>
-            <Button icon={<HistoryOutlined />} onClick={() => void openAudit()}>变更记录</Button>
-            <Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
-          </Space>
-        }
-      >
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <PageHeadExtra>
+        <Space wrap>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            当前版本 <b className="zo-num">{data.version}</b> · 改动约 30 秒内热生效
+          </Typography.Text>
+          <Button icon={<HistoryOutlined />} onClick={() => void openAudit()}>变更记录</Button>
+          <Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
+        </Space>
+      </PageHeadExtra>
+
+      <Card size="small" title={<Space><SettingOutlined /><span>配置说明</span></Space>}>
         <Alert
           type="info"
           showIcon
@@ -206,7 +205,7 @@ export default function PlatformSettings() {
             type="warning"
             showIcon
             message={`有 ${dirty} 项改动还没保存`}
-            description="保存按分组进行：改完一组点该组右下角的保存按钮。"
+            description="保存按分组进行：改完一组点该组右上角的保存按钮。"
           />
         ) : null}
       </Card>
@@ -215,8 +214,6 @@ export default function PlatformSettings() {
         <Card
           size="small"
           title="服务生效状态（RAG）"
-          /* 上面那张 Card 没有下边距，两张会贴在一起；这里补 16px 上间距，与页面其它卡片节奏一致 */
-          style={{ marginTop: 16, marginBottom: 16 }}
           extra={<Button size="small" icon={<ReloadOutlined />} onClick={() => void loadHealth()}>刷新</Button>}
         >
           {healthErr ? (
@@ -251,11 +248,10 @@ export default function PlatformSettings() {
         <Card
           key={g.name}
           title={g.name}
-          style={{ marginTop: 16 }}
           extra={
             <Space>
               <Button size="small" onClick={() => void openAudit(g.items[0]?.key)}>本组变更</Button>
-              {g.name === '通知' ? (
+              {g.name === '通知' && canUpdate ? (
                 <Button
                   size="small"
                   icon={<SendOutlined />}
@@ -265,16 +261,18 @@ export default function PlatformSettings() {
                   发送测试消息
                 </Button>
               ) : null}
-              <Button
-                type="primary"
-                size="small"
-                icon={<SaveOutlined />}
-                loading={saving === g.name}
-                disabled={!g.items.some((it) => it.key in draft)}
-                onClick={() => void saveGroup(g.items)}
-              >
-                保存本组
-              </Button>
+              <Tooltip title={!canUpdate ? '当前账号无 settings_update 修改权限' : undefined}>
+                <Button
+                  type="primary"
+                  size="small"
+                  icon={<SaveOutlined />}
+                  loading={saving === g.name}
+                  disabled={!canUpdate || !g.items.some((it) => it.key in draft)}
+                  onClick={() => void saveGroup(g.items)}
+                >
+                  保存本组
+                </Button>
+              </Tooltip>
             </Space>
           }
         >
@@ -282,8 +280,8 @@ export default function PlatformSettings() {
             <div
               key={it.key}
               style={{
-                display: 'flex', gap: 16, alignItems: 'flex-start',
-                padding: '12px 0', borderBottom: '1px solid #f0f0f0',
+                display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap',
+                padding: '12px 0', borderBottom: '1px solid var(--zb-border)',
               }}
             >
               <div style={{ width: 260, flex: 'none' }}>
@@ -310,9 +308,11 @@ export default function PlatformSettings() {
                       默认 {it.default_value ?? '（空）'}
                     </Typography.Text>
                   ) : null}
-                  <Popconfirm title={`恢复 ${it.label} 为默认值？`} onConfirm={() => void doReset(it)}>
-                    <Button size="small" type="link">恢复默认</Button>
-                  </Popconfirm>
+                  {canUpdate ? (
+                    <Popconfirm title={`恢复 ${it.label} 为默认值？`} onConfirm={() => void doReset(it)}>
+                      <Button size="small" type="link">恢复默认</Button>
+                    </Popconfirm>
+                  ) : null}
                 </Space>
                 <div style={{ marginTop: 4 }}>
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>{it.description}</Typography.Text>
@@ -333,7 +333,6 @@ export default function PlatformSettings() {
       {auditOpen ? (
         <Card
           title="变更记录"
-          style={{ marginTop: 16 }}
           extra={<Button size="small" onClick={() => setAuditOpen(false)}>收起</Button>}
         >
           {audit === null ? (
@@ -345,12 +344,13 @@ export default function PlatformSettings() {
               rowKey="id"
               size="small"
               pagination={false}
+              scroll={{ x: 'max-content' }}
               dataSource={audit}
               columns={[
                 { title: '时间', dataIndex: 'created_at', width: 180, render: (v: string) => v.replace('T', ' ').slice(0, 19) },
-                { title: '配置项', dataIndex: 'key', width: 240 },
+                { title: '配置项', dataIndex: 'key', width: 240, ellipsis: true },
                 {
-                  title: '变更', key: 'diff', render: (_: unknown, r: SettingAudit) => (
+                  title: '变更', key: 'diff', ellipsis: true, render: (_: unknown, r: SettingAudit) => (
                     r.masked
                       ? <Tag>敏感值已修改（不记录内容）</Tag>
                       : <span>{r.old_value ?? '（默认）'} → {r.new_value ?? '（默认）'}</span>

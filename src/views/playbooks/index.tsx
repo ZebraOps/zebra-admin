@@ -119,6 +119,7 @@ export default function Playbooks() {
     {
       title: '预案',
       dataIndex: 'name',
+      ellipsis: true,
       render: (_, r) => (
         <Space direction="vertical" size={0}>
           <Typography.Text strong>{r.name}</Typography.Text>
@@ -212,6 +213,7 @@ export default function Playbooks() {
           loading={loading}
           columns={columns}
           dataSource={rows}
+          scroll={{ x: 'max-content' }}
           pagination={false}
           locale={{
             emptyText: (
@@ -232,7 +234,7 @@ export default function Playbooks() {
         onOk={submit}
         onCancel={() => setOpen(false)}
         width={640}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" size="small" style={{ marginTop: 12 }}>
           <Form.Item name="name" label="预案名" rules={[{ required: true, message: '必填' }]}>

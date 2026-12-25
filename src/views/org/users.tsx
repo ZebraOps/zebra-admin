@@ -1,8 +1,8 @@
 import { useRef, useState, useEffect } from 'react';
 import { ProForm, ProFormText, ProFormSelect, ProFormTreeSelect, type ActionType, type ProColumns, ProFormDependency, type ProFormInstance } from '@ant-design/pro-components';
 import ProTable from '@/components/ZProTable';
-import multiavatar from '@multiavatar/multiavatar';
-import { Button, Popconfirm, Tag, Space, Row, Col, message, Modal, Input } from 'antd';
+import ZbAvatar from '@/components/ZbAvatar';
+import { Button, Popconfirm, Tag, Space, Row, Col, message, Modal } from 'antd';
 import PreflightCard from '@/components/PreflightCard';
 import CountdownButton from '@/components/CountdownButton';
 import UserGrantDrawer from '@/components/UserGrantDrawer';
@@ -63,13 +63,10 @@ export default function OrgUsers() {
       title: '用户', key: 'user', width: 200, search: false,
       render: (_, row) => (
         <Space>
-          <span
-            style={{ width: 32, height: 32, borderRadius: '50%', overflow: 'hidden', display: 'inline-flex', flexShrink: 0 }}
-            dangerouslySetInnerHTML={{ __html: multiavatar(row.username + (row.avatar || '')) }}
-          />
+          <ZbAvatar name={row.username} seed={row.avatar} />
           <div>
             <div style={{ fontWeight: 600, fontSize: 13 }}>{row.username}</div>
-            <div style={{ fontSize: 12, opacity: 0.6 }}>{row.nickname || '—'}</div>
+            <div style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>{row.nickname || '—'}</div>
           </div>
         </Space>
       )
@@ -183,11 +180,8 @@ export default function OrgUsers() {
           <ProFormDependency name={['username', 'avatar']}>
             {({ username, avatar }) => (
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-                <span
-                  style={{ width: 56, height: 56, borderRadius: '50%', overflow: 'hidden', display: 'inline-flex', flexShrink: 0 }}
-                  dangerouslySetInnerHTML={{ __html: multiavatar((username || 'default') + (avatar || '')) }}
-                />
-                <span style={{ fontSize: 12, color: '#999' }}>头像预览（修改种子可更换头像）</span>
+                <ZbAvatar size="lg" name={username || 'default'} seed={avatar} />
+                <span style={{ fontSize: 12, color: 'var(--zb-text-3)' }}>头像预览（修改种子可更换头像）</span>
               </div>
             )}
           </ProFormDependency>

@@ -11,6 +11,7 @@ import {
 import XiaomaMascot from './XiaomaMascot';
 import ZbAvatar from './ZbAvatar';
 import { useAuthStore } from '@/store/auth';
+import { readAuthToken } from '@/utils/storage';
 
 import { useXiaomaStore } from '@/store/xiaoma';
 import { fetchDiagnosisContext } from '@/service/api/publish/k8s-cluster';
@@ -64,12 +65,7 @@ type SpeechRec = {
 };
 
 function token(): string {
-  try {
-    const raw = localStorage.getItem('zebra_admin_token');
-    return raw ? (JSON.parse(raw) as string) : '';
-  } catch {
-    return '';
-  }
+  return readAuthToken();
 }
 
 export default function Xiaoma() {
@@ -114,11 +110,12 @@ export default function Xiaoma() {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const isStubModel = (m: ModelRow) => m.provider === 'stub' || /^stub/i.test(m.model);
   const currentModel = models.find((m) => m.id === modelId);
-  const defaultModel = models.find((m) => m.is_default);
-  // 没手选时显示「默认模型叫什么」，而不是干巴巴四个字——用户要知道当前到底谁在答
+  const defaultModel = models.find((m) => m.is_default && !isStubModel(m)) ?? models.find((m) => m.is_default);
+  // 胶囊内保持紧凑不截断：默认态用圆点表达，不再加「（默认）」长尾巴把工具条顶挤
   const modelLabel = currentModel ? currentModel.model
-    : defaultModel ? `${defaultModel.model}（默认）` : '默认模型';
+    : defaultModel ? defaultModel.model : '默认模型';
 
   useEffect(() => {
     // inline（首页内嵌）没有 open 这个状态，别用 open 当加载条件，否则模型列表永远不拉
@@ -141,24 +138,45 @@ export default function Xiaoma() {
   }, [open, inlineEl]);
 
   const modelMenu: MenuProps['items'] = (() => {
-    const byProvider = new Map<string, ModelRow[]>();
+    const prodByProvider = new Map<string, ModelRow[]>();
+    const stubRows: ModelRow[] = [];
     for (const m of models) {
-      const arr = byProvider.get(m.provider) || [];
+      if (isStubModel(m)) {
+        stubRows.push(m);
+        continue;
+      }
+      const arr = prodByProvider.get(m.provider) || [];
       arr.push(m);
-      byProvider.set(m.provider, arr);
+      prodByProvider.set(m.provider, arr);
     }
     const items: NonNullable<MenuProps['items']> = [];
-    byProvider.forEach((rows, provider) => {
+    prodByProvider.forEach((rows, provider) => {
       items.push({ key: `p-${provider}`, type: 'group', label: provider, children: rows.map((m) => ({
         key: String(m.id),
         label: (
           <span className="flex items-center justify-between gap-6">
-            <span>{m.model}</span>
-            {m.id === modelId ? <span className="zb-text-micro zb-text-accent">当前</span> : null}
+            <span>{m.model}{m.is_default ? ' · 默认' : ''}</span>
+            {(m.id === modelId || (!modelId && m.is_default)) ? <span className="zb-text-micro zb-text-accent">当前</span> : null}
           </span>
         ),
       })) });
     });
+    if (stubRows.length > 0) {
+      items.push({
+        key: 'p-stub',
+        type: 'group',
+        label: '本地测试桩（仅联调用）',
+        children: stubRows.map((m) => ({
+          key: String(m.id),
+          label: (
+            <span className="flex items-center justify-between gap-6" style={{ opacity: 0.72 }}>
+              <span>{m.model}</span>
+              {m.id === modelId ? <span className="zb-text-micro zb-text-accent">当前</span> : null}
+            </span>
+          ),
+        })),
+      });
+    }
     items.push({ type: 'divider' });
     items.push({
       key: 'effort-group',
@@ -310,38 +328,50 @@ export default function Xiaoma() {
     setListening(true);
   };
 
-  // ── 抽屉宽度：拖左边缘调整，下限 360px，上限 45% 视口宽 ─────────────
-  const MIN_W = 360;
-  const MAX_RATIO = 0.45;
-  const capW = () => Math.round(window.innerWidth * MAX_RATIO);
-  const [width, setWidth] = useState<number>(() => {
+  // ── 抽屉宽度：桌面下限 380px / 上限 48% 视口宽；窄屏（<768px）自动铺满视口宽且不覆盖桌面偏好 ──
+  const MIN_W = 380;
+  const MAX_RATIO = 0.48;
+  const [viewportW, setViewportW] = useState<number>(() => window.innerWidth);
+  const [preferredW, setPreferredW] = useState<number>(() => {
     const saved = Number(localStorage.getItem('zb-xiaoma-width'));
-    return Math.min(Math.max(Number.isFinite(saved) && saved >= MIN_W ? saved : 460, MIN_W), capW());
+    // 兼容清理：旧版窄屏曾误把 162px 写进 localStorage，小于 MIN_W 一律回退 460
+    if (!Number.isFinite(saved) || saved < MIN_W) {
+      localStorage.removeItem('zb-xiaoma-width');
+      return 460;
+    }
+    return saved;
   });
 
+  const isNarrowViewport = viewportW < 768;
+  const capW = useCallback(
+    (vw = window.innerWidth) => Math.max(MIN_W, Math.round(vw * MAX_RATIO)),
+    []
+  );
+  const width = isNarrowViewport
+    ? viewportW
+    : Math.min(Math.max(preferredW, MIN_W), capW(viewportW));
+
   useEffect(() => {
-    const onWinResize = () => setWidth((w) => Math.min(w, capW()));
+    const onWinResize = () => setViewportW(window.innerWidth);
     window.addEventListener('resize', onWinResize);
     return () => window.removeEventListener('resize', onWinResize);
   }, []);
 
   const onResizeStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isNarrowViewport) return;
     e.preventDefault();
     const startX = e.clientX;
     const startW = width;
-    // 用 window 监听而不是 pointer capture：#root 有 isolation:isolate，
-    // 把手要 portal 到 body 才能压住 antd 的 Drawer，跨 portal 的 capture 不可靠。
+    let latestW = startW;
     const onMove = (ev: PointerEvent) => {
-      setWidth(Math.min(Math.max(startW + (startX - ev.clientX), MIN_W), capW()));
+      latestW = Math.min(Math.max(startW + (startX - ev.clientX), MIN_W), capW());
+      setPreferredW(latestW);
     };
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       document.body.classList.remove('zb-resizing');
-      setWidth((w) => {
-        localStorage.setItem('zb-xiaoma-width', String(w));
-        return w;
-      });
+      localStorage.setItem('zb-xiaoma-width', String(latestW));
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
@@ -578,7 +608,7 @@ ${c?.summary || ''}
         const r = await fetch(`/agent/api/approvals/${id}/decide`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
-          body: JSON.stringify({ approve, by: 'xiaoma-panel' })
+          body: JSON.stringify({ approve, by: userInfo?.userName || 'xiaoma-panel' })
         });
         if (!r.ok) throw new Error(`审批单 ${id}：HTTP ${r.status}`);
       }
@@ -670,22 +700,24 @@ ${c?.summary || ''}
               ) : (
                 <div className="flex flex-col gap-2">
                   <div className="zb-xm-hist__title">历史会话</div>
-                  <div className="zb-text-caption text-slate-500">
+                  <div className="zb-text-caption text-[var(--zb-text-3)]">
                     点一条就接着聊：小马会带上那段对话的上下文（当前会话 #{sessionId ?? '—'}）
                   </div>
                   {sessions.map((s) => (
                     <div
                       key={s.id}
                       onClick={() => void openSession(s.id)}
-                      className={`cursor-pointer rounded-lg border px-3 py-2 hover:zb-acc-border-soft hover:zb-acc-bg-softer ${
-                        s.id === sessionId ? 'zb-acc-border-soft zb-acc-bg-softer' : 'border-slate-200'
+                      className={`cursor-pointer rounded-lg border px-3 py-2 transition-colors ${
+                        s.id === sessionId
+                          ? 'border-[var(--zb-accent)] bg-[var(--zb-surface2)]'
+                          : 'border-[var(--zb-border)] bg-[var(--zb-surface)] hover:bg-[var(--zb-surface2)]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate zb-text-ui text-slate-800">{s.title || '（未命名）'}</span>
+                        <span className="truncate zb-text-ui text-[var(--zb-text-1)]">{s.title || '（未命名）'}</span>
                         <Tag className="!m-0 zb-text-micro">{s.message_count} 条</Tag>
                       </div>
-                      <div className="mt-0.5 zb-text-micro text-slate-400">
+                      <div className="mt-0.5 zb-text-micro text-[var(--zb-text-3)]">
                         #{s.id} · {String(s.created_at).slice(0, 19).replace('T', ' ')}
                       </div>
                     </div>
@@ -780,10 +812,27 @@ ${c?.summary || ''}
                     )}
                   </div>
                 ))}
-                {busy && (
+                {tools.some((t) => !t.approvalId) && (
+                  <div className="zb-xm-stream" aria-live="polite">
+                    {tools.filter((t) => !t.approvalId).slice(-6).map((t) => {
+                      const ms = (t.t1 ?? Date.now()) - t.t0;
+                      const dur = ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.max(1, ms)}ms`;
+                      return (
+                        <div key={t.id} className="zb-xm-stream__row">
+                          <span className={`zb-xm-stream__dot is-${t.status}`} />
+                          <span className="zb-xm-stream__name">{t.tool}</span>
+                          <span className="zb-xm-stream__dur">
+                            {t.status === 'running' ? '执行中…' : dur}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                {busy && !tools.some((t) => !t.approvalId && t.status === 'running') && (
                   <div className="zb-xm-working" aria-live="polite">
                     <i /><i /><i />
-                    <span>正在处理</span>
+                    <span>小马正在思考并汇总现场证据…</span>
                   </div>
                 )}
                 {(() => {
@@ -838,12 +887,6 @@ ${c?.summary || ''}
                     </div>
                   );
                 })()}
-                {busy ? (
-                  <div className="zb-xm-thinking">
-                    <span className="zb-xm-dot is-run" />
-                    小马在想，读到哪说到哪
-                  </div>
-                ) : null}
               </div>
             )}
           </div>
@@ -943,21 +986,22 @@ ${c?.summary || ''}
                         trigger={["click"]}
                         placement="topLeft"
                       >
-                        <button type="button" className="zb-xm-modelchip" aria-label="切换模型与回答长度">
-                          <RobotOutlined style={{ fontSize: 13, color: "var(--zb-accent)" }} />
-                          <span className="truncate" style={{ maxWidth: 130 }}>{modelLabel}</span>
+                        <button type="button" className="zb-xm-modelchip" aria-label="切换模型与回答长度" title={`模型：${modelLabel}（回答长度：${EFFORT_LABEL[effort]}）`}>
+                          <RobotOutlined style={{ fontSize: 12, color: "var(--zb-accent)", flexShrink: 0 }} />
+                          <span className="truncate" style={{ maxWidth: width < 400 ? 74 : width < 440 ? 92 : 116 }}>{modelLabel}</span>
                           <span className="zb-xm-modelchip__tag">{EFFORT_LABEL[effort]}</span>
-                          <DownOutlined style={{ fontSize: 12 }} />
+                          <DownOutlined style={{ fontSize: 10, flexShrink: 0 }} />
                         </button>
                       </Dropdown>
                       <Tooltip title="最近 10 条对话（默认收起）">
                         <Button
-                          className={`zb-xm-tool zb-xm-tool--text${recentOpen ? ' is-on' : ''}`}
+                          type="text"
+                          className={`zb-xm-tool${width >= 430 ? ' zb-xm-tool--text' : ''}${recentOpen ? ' is-on' : ''}`}
                           icon={<HistoryOutlined />}
                           onClick={() => setRecentOpen((v) => !v)}
                           aria-label="最近对话"
                         >
-                          最近对话
+                          {width >= 430 ? '最近' : null}
                         </Button>
                       </Tooltip>
                       <Tooltip title="上传文件（日志 / YAML / JSON / 代码等文本，≤5MB；PDF、Word、图片暂不支持）">
@@ -1054,9 +1098,10 @@ ${c?.summary || ''}
               size="small"
               type={showHistory ? 'primary' : 'text'}
               icon={<HistoryOutlined />}
+              aria-label="历史对话"
               onClick={() => setShowHistory((v) => !v)}
             >
-              历史
+              {width >= 390 ? '历史' : null}
             </Button>
             <Popconfirm title="开一段新对话？当前这轮上下文会清空" okText="新对话" cancelText="取消" onConfirm={newSession}>
               <Button size="small" type="text" icon={<PlusOutlined />} title="新对话" aria-label="新对话" />
@@ -1068,7 +1113,7 @@ ${c?.summary || ''}
       </Drawer>
       )}
       {!open && inlineEl && createPortal(<div className="zb-xm-inline">{content}</div>, inlineEl)}
-      {open && createPortal(
+      {open && !isNarrowViewport && createPortal(
         <div
           className="zb-xiaoma-resizer"
           style={{ right: width - 6 }}
@@ -1079,7 +1124,7 @@ ${c?.summary || ''}
           onPointerDown={onResizeStart}
           onDoubleClick={() => {
             const w = Math.min(460, capW());
-            setWidth(w);
+            setPreferredW(w);
             localStorage.setItem('zb-xiaoma-width', String(w));
           }}
         />,

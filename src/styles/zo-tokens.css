@@ -17,8 +17,11 @@
   /* 审计实测：#777/#888 在 #F5F5F5 底上只有 4.11:1，AA 不达标。
      #6E6E6E 在白底 5.0:1、浅灰底 4.6:1，两头都过线。 */
   --zo-text-3: #6E6E6E;
+  --zo-text-faint: #9A9A9A;
   --zo-inverse: #111111;
   --zo-focus: #666666;
+  --zb-muted: var(--zo-text-3);
+  --ant-color-error: var(--zo-danger);
 
   /* ---- Semantic（只用于状态，不做装饰） ---- */
   --zo-success: #067647;
@@ -71,8 +74,11 @@
   /* 规范给的是 #777777；在 #111111 卡片上只有 4.5:1，实测截图偏弱（小字尤其），
      这里提到 #8a8a8a（≈5.6:1）。这是对 v3 的一处有意偏离，理由是无障碍要求优先。 */
   --zo-text-3: #8a8a8a;
+  --zo-text-faint: #666666;
   --zo-inverse: #f5f5f5;
   --zo-focus: #bdbdbd;
+  --zb-muted: var(--zo-text-3);
+  --ant-color-error: var(--zo-danger);
 
   /* 深色下语义色提亮，保持低饱和 */
   --zo-success: #47cd89;

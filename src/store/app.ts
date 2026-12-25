@@ -5,6 +5,7 @@ import i18n from '@/locales';
 interface AppState {
   locale: App.I18n.LangType;
   siderCollapsed: boolean;
+  desktopSiderCollapsed: boolean;
   isMobile: boolean;
   mobileSiderOpen: boolean;
   reloadFlag: boolean;
@@ -24,6 +25,7 @@ interface AppState {
 export const useAppStore = create<AppState>((set, get) => ({
   locale: localStg.get<App.I18n.LangType>('lang') || 'zh-CN',
   siderCollapsed: false,
+  desktopSiderCollapsed: false,
   isMobile: window.innerWidth < 768,
   mobileSiderOpen: false,
   reloadFlag: true,
@@ -36,11 +38,20 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   toggleSiderCollapse: () => {
-    set(state => ({ siderCollapsed: !state.siderCollapsed }));
+    set(state => {
+      const next = !state.siderCollapsed;
+      return {
+        siderCollapsed: next,
+        desktopSiderCollapsed: state.isMobile ? state.desktopSiderCollapsed : next,
+      };
+    });
   },
 
   setSiderCollapsed: (val) => {
-    set({ siderCollapsed: val });
+    set(state => ({
+      siderCollapsed: val,
+      desktopSiderCollapsed: state.isMobile ? state.desktopSiderCollapsed : val,
+    }));
   },
 
   setIsMobile: (val) => {
@@ -52,11 +63,17 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
 
     if (val) {
+      nextState.desktopSiderCollapsed = state.siderCollapsed;
       if (!state.siderCollapsed) {
         nextState.siderCollapsed = true;
       }
-    } else if (state.mobileSiderOpen) {
-      nextState.mobileSiderOpen = false;
+    } else {
+      if (state.mobileSiderOpen) {
+        nextState.mobileSiderOpen = false;
+      }
+      if (state.siderCollapsed !== state.desktopSiderCollapsed) {
+        nextState.siderCollapsed = state.desktopSiderCollapsed;
+      }
     }
 
     if (Object.keys(nextState).length > 0) {

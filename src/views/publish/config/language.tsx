@@ -6,6 +6,7 @@ import CountdownButton from '@/components/CountdownButton';
 import { isHandledError } from '@/service/request';
 import { usePermission } from '@/hooks/usePermission';
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { Icon } from '@iconify/react';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/service/api/publish/language';
 import type { Language } from '@/service/api/publish/language';
@@ -13,6 +14,33 @@ import usePageSize, { antdPagination } from '../../../hooks/usePageSize';
 import ProTableTitle from '../../../components/ProTableTitle';
 
 const STATUS_COLORS: Record<string, string> = { active: 'success', inactive: 'default' };
+
+/** 修正种子数据里常见的 Iconify 前缀拼写或语言错配（例如 Node 误填 mid:language-go） */
+function resolveLangIcon(rawVal: unknown, langName?: string): string {
+  const s = String(rawVal || '').trim().replace(/^mid:/i, 'mdi:');
+  if (/^node/i.test(langName || '') && (!s || s === 'mdi:language-go')) {
+    return 'mdi:language-nodejs';
+  }
+  return s;
+}
+
+/** 离线/内网环境下 Iconify CDN 不可达时仍能稳定展示语言徽章，不留空白框 */
+function langMonogram(langName?: string): string {
+  const n = (langName || '').trim().toLowerCase();
+  if (n.startsWith('go')) return 'Go';
+  if (n.startsWith('node') || n.includes('javascript')) return 'JS';
+  if (n.startsWith('typescript')) return 'TS';
+  if (n.startsWith('python')) return 'Py';
+  if (n.startsWith('java')) return 'Jv';
+  if (n.startsWith('rust')) return 'Rs';
+  if (n.startsWith('php')) return 'PHP';
+  if (n.startsWith('ruby')) return 'Rb';
+  if (n.includes('c#') || n.includes('dotnet') || n.includes('.net')) return 'C#';
+  if (n.includes('c++') || n === 'cpp') return 'C+';
+  if (n === 'c') return 'C';
+  if (n.startsWith('shell') || n.startsWith('bash')) return 'Sh';
+  return (langName || '?').slice(0, 2).toUpperCase();
+}
 
 export default function PublishConfigLanguage() {
   const { hasComp } = usePermission();
@@ -26,8 +54,49 @@ export default function PublishConfigLanguage() {
   const columns: ProColumns<Language>[] = [
     { title: '语言名称', dataIndex: 'name' },
     { title: '显示名称', dataIndex: 'display_name', search: false },
-    { title: '图标', dataIndex: 'icon', width: 100, search: false,
-      render: (val) => val ? <Tag color="blue">{String(val)}</Tag> : '-'
+    { title: '图标', dataIndex: 'icon', width: 190, search: false,
+      render: (val, row) => {
+        const iconName = resolveLangIcon(val, row.name);
+        if (!iconName && !row.name) return '-';
+        return (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <span
+              style={{
+                position: 'relative',
+                width: 24,
+                height: 24,
+                borderRadius: 6,
+                border: '1px solid var(--zb-border)',
+                background: 'var(--zb-surface2)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                fontFamily: 'var(--zb-font-mono)',
+                fontSize: 10.5,
+                fontWeight: 700,
+                color: 'var(--zb-text-1)',
+              }}
+            >
+              <span>{langMonogram(row.name)}</span>
+              {iconName ? (
+                <Icon
+                  icon={iconName}
+                  width={15}
+                  height={15}
+                  style={{
+                    position: 'absolute',
+                    inset: 'auto',
+                    background: 'var(--zb-surface2)',
+                    color: 'var(--zb-text-1)',
+                  }}
+                />
+              ) : null}
+            </span>
+            <span className="zo-text-code" style={{ color: 'var(--zb-text-3)' }}>{iconName || '—'}</span>
+          </span>
+        );
+      }
     },
     { title: '排序', dataIndex: 'sort_order', width: 70, search: false },
     {

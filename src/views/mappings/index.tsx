@@ -155,6 +155,7 @@ export default function Mappings() {
           rowKey="name"
           loading={loading}
           dataSource={rows}
+          scroll={{ x: 'max-content' }}
           pagination={false}
           columns={[
             { title: '模板名', dataIndex: 'name', width: 220 },
@@ -247,6 +248,7 @@ export default function Mappings() {
                 className="zo-table"
                 rowKey={(r: api.MappingTestRow) => `${r.name}-${r.entity_id}`}
                 dataSource={testResult.normalized}
+                scroll={{ x: 'max-content' }}
                 pagination={false}
                 columns={[
                   { title: '名称', dataIndex: 'name' },
