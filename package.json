@@ -10,7 +10,7 @@
     "build:test": "vite build --mode test",
     "preview": "vite preview --port 9725",
     "lint": "eslint . --fix",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -b",
     "check:comp": "python scripts/check-components.py",
     "check:comp:strict": "python scripts/check-components.py --strict",
     "build:inner": "python scripts/check-components.py && tsc -b && node scripts/asset-cache.mjs save && vite build && node scripts/asset-cache.mjs restore",

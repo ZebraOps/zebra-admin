@@ -2,7 +2,7 @@
 
 [中文](./README.md) | English
 
-The single frontend console for the ZebraOps platform. React 19 + TypeScript + Vite; every request flows through the gateway. Menus are RBAC-driven, the design system is black/white/gray, and a built-in AI assistant ("Xiaoma") is available on every page.
+The single frontend console for the ZebraOps platform. React 19 + TypeScript + Vite; in production and the demo stack every request flows through `ZebraGateway` (`4121`), while in local Vite dev `/agent/api` proxies directly to `127.0.0.1:4125` and `/assistant` to `127.0.0.1:4126` (all other API prefixes proxy to `127.0.0.1:4121`). Menus are RBAC-driven, the design system is black/white/gray, and a built-in AI assistant ("Xiaoma") is available on every page.
 
 ![React](https://img.shields.io/badge/React-19-61dafb?logo=react)
 ![Vite](https://img.shields.io/badge/Vite-6-646cff?logo=vite)
@@ -25,6 +25,26 @@ The single frontend console for the ZebraOps platform. React 19 + TypeScript + V
 | [ZebraDemo](https://github.com/ZebraOps/zebra-demo) | One-command demo stack source (13 containers, seed, acceptance) | 8080 (demo) |
 | [zebraops](https://github.com/ZebraOps/zebraops) | Project front door, operations & governance docs, synced demo stack | — |
 
+## 🧭 Position in the Platform
+
+```text
+Browser
+  └─ ZebraAdmin (4120, React SPA)
+        └─ ZebraGateway (4121, single entry: JWT / dynamic routes / allowlist / access log)
+              ├─ ZebraRBAC   4122   Users, roles, permission points, menu tree
+              ├─ ZebraCICD   4123   Applications, builds, releases, K8s clusters
+              ├─ ZebraRAG    4124   Knowledge base, chunking, retrieval, evaluation
+              ├─ ZebraAgent  4125   Control plane, MCP tool surface, Xiaoma (4126)
+              ├─ ZebraAlert  4127   Alerts, incidents, on-call
+              └─ ZebraJob    4128   Scheduling, orchestration, approvals
+```
+
+**Boundary**: UI and interaction only.
+
+- Permission checks live in ZebraRBAC (the frontend uses `/rbac/authorization` only to show/hide buttons; real enforcement happens at the gateway and backend services);
+- Release execution runs in ZebraCICD, alerting in ZebraAlert, and scheduling in ZebraJob — the console calls them and performs no domain execution itself;
+- Never connects directly to databases: in production and the demo stack, nginx proxies every API prefix to `ZebraGateway` (`4121`); in local Vite dev (`vite.config.ts`), `/agent/api` proxies to `127.0.0.1:4125` and `/assistant` to `127.0.0.1:4126`, while all other API prefixes proxy to `127.0.0.1:4121`.
+
 ## 🧱 Tech Stack
 
 | Category | Technology |
@@ -43,17 +63,17 @@ The single frontend console for the ZebraOps platform. React 19 + TypeScript + V
 
 ## 🗂️ Feature Modules
 
-Organized around the lifecycle of a single alert — **7 top-level menu groups (61 menu items) / 69 frontend routes**:
+Organized around the lifecycle of a single alert — **7 top-level menu groups (46 page menu items, 58 menu nodes total) / 76 frontend routes (52 page routes + 24 redirects)**:
 
 | Group | Pages |
 |---|---|
-| Overview | Home (on-call view, 24h alert trend) |
+| Overview | Home (on-call view, 24h alert trend) · Favorites |
 | **Alert Handling** | Alert Center · Playbooks · Job Scheduling · Ingest Mappings · Notification Routing |
 | AI Ops | Incidents · Approvals · Topology · Capabilities · Model Config · Memory · MCP |
 | Knowledge Base | Search · Documents · Collections |
 | Release Center | Release Tasks · Projects · Environments · Templates (build / deploy / param) |
 | Infrastructure | Clusters · Hosts · Git Repos · Image Registries · Cloud Providers · Runtimes · Audit |
-| Platform | Organization · Menu Permissions · Gateway · Governance · Settings |
+| Platform Admin | Organization · Menus & Permissions · Gateway Config · Governance (Request Logs / Audit Replay / Platform Settings) |
 
 The menu tree has two sources that must stay in sync: `src/router/menus.ts` (superadmin fallback)
 and the `zebra_rbac.menus` table (what regular users actually see). Sync script:
@@ -64,6 +84,7 @@ equal a child's, or RBAC tree-building cycles).
 
 ```
 src/
+├── assets/             # Static images and SVG icons
 ├── views/              # 17 business modules (home / login / org / permission / publish /
 │                       #   gateway / knowledge / agent / alert / job / playbooks /
 │                       #   mappings / notification / governance / settings / favorites / error)
@@ -74,12 +95,15 @@ src/
 │   ├── request/        # Axios wrapper (envelope parse / token refresh queue / 401·400·403 / downloadFile)
 │   └── api/            # ~40 domain-split API modules (auth / rbac / publish / gateway /
 │                       #   knowledge / agent / alert / job / settings)
-├── router/             # routes (69 frontend routes) / guard / menus / pageMeta / staticComponents / staticFunctions
+├── router/             # routes (76 frontend routes: 52 page routes + 24 redirects) / guard / menus / pageMeta / staticComponents / staticFunctions
 ├── store/              # 7 Zustand stores (auth / route / tab / app / theme / xiaoma / favorites)
 ├── layouts/            # BaseLayout (sidebar + header + multi-tab) / BlankLayout (login etc.)
-├── hooks/              # usePermission etc.
+├── hooks/              # usePermission / usePageSize etc.
+├── lib/                # Tailwind class-merge helper (cn) and base utilities
 ├── locales/            # zh-CN / en-US
 ├── styles/             # zo-tokens.css (design tokens) + global styles
+├── typings/            # Global and react-router type declarations (.d.ts)
+├── utils/              # Shared utilities (logAppend / storage / time / recent / domPatch)
 └── test/               # vitest setup
 ```
 
@@ -119,10 +143,10 @@ Dev-server proxy prefixes (`vite.config.ts`):
 ## ⚠️ Development Notes
 
 1. **The dev server (4120) serves HMR source** — saving a file takes effect immediately; **do not use `pnpm build` to verify changes**. `dist/` does not affect the page running on 4120. Verify against the actual rendered page; to tell "didn't edit" from "edited but not effective", `curl http://127.0.0.1:4120/src/views/xxx.tsx` and inspect the module.
-2. **`tsc -b` is the source of truth.** `tsc --noEmit` does not check all projects in project-reference mode and misses errors (it once let two through and broke the daily self-check). CI gate: `tsc -b` must be 0 errors.
+2. **`tsc -b` is the source of truth.** `tsc --noEmit` does not check all projects in project-reference mode and misses errors (it once let two through and broke the daily self-check). Local pre-push and the cross-repo `check-all.py` gate run `tsc -b` (`pnpm typecheck`), which must report 0 errors.
 3. **The dev port must be in the gateway CORS whitelist** (4120 / 18080 / `zebra.zops.org.cn` …). Run on another port (e.g. 4132) and non-GET writes return **403 with an empty body** — GETs work, saves fail, which looks like a permission problem. Switch back to 4120 or add the port to the whitelist; don't go hunting in RBAC.
 4. **Raw-JSON services use `httpRaw`**: `import { httpRaw as http }`, and `http.get(url, params)`'s second argument **is the query itself** — wrapping it again as `{ params }` produces `params[hours]=24` → 422. Use `Promise.allSettled` for parallel requests so a failing secondary block doesn't sink the page.
-5. **Verification scripts hit 4120**: `scripts/check-antd-spacing.py`, `audit-table-actions.py` launch headless Chrome against the dev server, which must be running.
+5. **Verification scripts hit 4120**: `scripts/check-antd-spacing.py`, `scripts/audit-table-actions.py` launch headless Chrome against the dev server, which must be running.
 
 ## 🔐 Permission System
 
@@ -142,14 +166,14 @@ the registry is `src/router/staticComponents.ts`, and the Permission → Compone
 
 ## 🎨 Theme & i18n
 
-- **v3 black/white/gray design system**: background `#080808` / card `#131313` / nested `#1B1B1B` / border `#2E2E2E`, layered by lightness; safety orange `#f97316` as the accent. Semantic colors: danger `#B42318` / warning `#B45309` / success `#067647` / info `#475467`.
+- **v3 black/white/gray design system** (`src/styles/zo-tokens.css`): dark surfaces `#060606` (bg) / `#191919` (surface) / `#232323` (surface-2) / `#3E3E3E` (border), light surfaces `#F5F5F5 / #FFFFFF / #F0F0F0 / #E5E5E5`, layered by lightness; primary interactive emphasis is monochrome contrast (`#111111` light / `#F5F5F5` dark), with safety orange `#F97316` reserved for AI/Xiaoma and dark-mode accent highlights. Semantic colors (danger / warning / success / info): `#B42318 / #B45309 / #067647 / #475467` (light) and `#F97066 / #FDB022 / #47CD89 / #98A2B3` (dark).
 - **Light / Dark** theme toggle (antd `ConfigProvider` + CSS design tokens).
 - **Chinese / English** language switch (`react-i18next`, packs in `src/locales/`).
-- Design spec & tokens: [`docs/DESIGN-v3.md`](./docs/DESIGN-v3.md) and [`DESIGN.md`](./DESIGN.md).
+- Design spec & tokens: [`docs/DESIGN-v3.md`](./docs/DESIGN-v3.md) (active v3 spec) and [`DESIGN.md`](./DESIGN.md) (legacy v2 archive; current spec is `docs/DESIGN-v3.md`).
 
 ## 📐 Development Conventions
 
-- **All log views go through `components/LogViewerBox.tsx`** (wraps `@patternfly/react-log-viewer`: line numbers / search / ANSI color / virtual scroll / auto-tail) — don't write `<pre>`. Incremental fetches deduplicate via `utils/logAppend.ts`'s `appendLogDedup()` (K8s `SinceSeconds` is second-granular and re-emits boundary lines). **Do not import `@patternfly/react-core`'s base.css** — it overrides antd's look.
+- **All log views go through `src/components/LogViewerBox.tsx`** (wraps `@patternfly/react-log-viewer`: line numbers / search / ANSI color / virtual scroll / auto-tail) — don't write `<pre>`. Incremental fetches deduplicate via `src/utils/logAppend.ts`'s `appendLogDedup()` (K8s `SinceSeconds` is second-granular and re-emits boundary lines). **Do not import `@patternfly/react-core`'s base.css** — it overrides antd's look.
 - **Expandable rows + refresh**: where a table row expands and the expanded area fetches its own data (workload→Pods, node→containers…), the parent's refresh button must bump a `refreshToken` so the child's `useEffect` re-fetches — otherwise users see stale data and assume refresh is broken. Clear expanded state on namespace switch / row deletion / drawer close.
 
 ## 🧪 Testing
@@ -193,8 +217,8 @@ ZebraOps is open-sourced across 11 public repositories under the GitHub [`ZebraO
 
 ## 📚 Documentation
 
-- Design system & frontend spec: [`docs/DESIGN-v3.md`](./docs/DESIGN-v3.md), [`DESIGN.md`](./DESIGN.md)
-- Platform architecture & operations manual: `ZebraAgent/docs/` (ARCHITECTURE / OPERATIONS / ROADMAP)
+- Design system & frontend spec: [`docs/DESIGN-v3.md`](./docs/DESIGN-v3.md) (active v3 spec), [`DESIGN.md`](./DESIGN.md) (legacy v2 archive; current spec is `docs/DESIGN-v3.md`)
+- Platform architecture & operations manual: [`zebra-agent/docs/`](https://github.com/ZebraOps/zebra-agent/tree/main/docs) (ARCHITECTURE / OPERATIONS / ROADMAP) and [`zebraops/docs/`](https://github.com/ZebraOps/zebraops/tree/main/docs)
 
 ## 📄 License
 

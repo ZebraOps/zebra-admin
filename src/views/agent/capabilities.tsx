@@ -512,8 +512,7 @@ export default function Capabilities() {
                         </Popconfirm>
                       ) }
                     ] as any}
-                  
-                    scroll={{ x: 'max-content' }}/>
+                  />
                 </>
               )
             }

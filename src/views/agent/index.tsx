@@ -261,7 +261,7 @@ export default function AgentConsole() {
         <StatTile
           label="待审批写操作"
           value={stats?.pending_approvals ?? 0}
-          tone={(stats?.pending_approvals ?? 0) > 0 ? 'warn' : 'neutral'}
+          tone={(stats?.pending_approvals ?? 0) > 0 ? 'warn' : undefined}
           hint="需人工批准才能执行"
           icon={<AuditOutlined />}
         />

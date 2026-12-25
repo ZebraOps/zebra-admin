@@ -2,7 +2,7 @@
 
 [English](./README.en.md) | 中文
 
-ZebraOps 平台的唯一前端控制台。React 19 + TypeScript + Vite，所有请求经网关拿数据。
+ZebraOps 平台的唯一前端控制台。React 19 + TypeScript + Vite，生产与演示栈中所有请求经 `ZebraGateway`（`4121`）统一入口转发（本地 Vite 开发期除 `/agent/api` 直连 `4125`、`/assistant` 直连 `4126` 外，其余 API 前缀均代理至 `4121`）。
 菜单由 RBAC 驱动，黑白灰设计体系，内置小马 AI 助手。
 
 ![React](https://img.shields.io/badge/React-19-61dafb?logo=react)
@@ -45,7 +45,7 @@ ZebraOps 平台的唯一前端控制台。React 19 + TypeScript + Vite，所有�
 
 - 权限判定在 ZebraRBAC（前端拿 `/rbac/authorization` 的结果做按钮显隐，真正的拦截在网关和服务端）；
 - 发布执行在 ZebraCICD，告警在 ZebraAlert，调度在 ZebraJob——控制台只调用它们，不自己算；
-- 不直连数据库、不直连后端服务端口：开发期由 Vite 代理转到网关，生产期由 nginx 反代到网关。
+- 不直连数据库：生产期与演示栈由 nginx 统一反代到 `ZebraGateway`（`4121`）；本地开发期由 Vite（`vite.config.ts`）将 `/agent/api` 代理至 `127.0.0.1:4125`、`/assistant` 代理至 `127.0.0.1:4126`，其余所有 API 前缀代理到 `127.0.0.1:4121`。
 
 ## 🧱 技术栈
 
@@ -65,17 +65,17 @@ ZebraOps 平台的唯一前端控制台。React 19 + TypeScript + Vite，所有�
 
 ## 🗂️ 功能模块
 
-按「一条告警的生命周期」组织，**7 个一级菜单组（61 个菜单项）/ 69 条前端路由**：
+按「一条告警的生命周期」组织，**7 个一级菜单组（46 个页面菜单项，共 58 个菜单节点）/ 76 条前端路由（52 个实际页面 + 24 条重定向）**：
 
 | 组 | 页面 |
 |---|---|
-| 总览 | 首页（值班视角，近 24h 告警趋势） |
+| 总览 | 首页（值班视角，近 24h 告警趋势） · 收藏夹 |
 | **告警处置** | 告警中心 · 处置预案 · 任务调度 · 接入映射 · 通知路由 |
 | 智能运维 | 事件中心 · 审批中心 · 系统架构 · 能力管理 · 模型配置 · 记忆管理 · MCP |
 | 知识库 | 知识检索 · 文档管理 · 集合管理 |
 | 发布中心 | 发布任务 · 项目管理 · 环境配置 · 发布模板（构建 / 部署 / 参数） |
 | 基础设施 | 容器集群 · 主机管理 · 代码仓库 · 镜像仓库 · 云厂商 · 语言环境 · 操作审计 |
-| 平台管理 | 组织 · 菜单权限 · 网关配置 · 平台治理 · 平台设置 |
+| 平台管理 | 组织管理 · 菜单权限 · 网关配置 · 平台治理（请求日志 / 审计回放 / 平台设置） |
 
 菜单结构有两处来源，必须同时改：前端 `src/router/menus.ts`（超管兜底）与数据库
 `zebra_rbac.menus`（普通用户实际看到的树）。同步脚本 `python scripts/sync-menus.py`（幂等，
@@ -85,6 +85,7 @@ ZebraOps 平台的唯一前端控制台。React 19 + TypeScript + Vite，所有�
 
 ```
 src/
+├── assets/             # 静态图片与 SVG 图标资源
 ├── views/              # 17 个业务模块（home / login / org / permission / publish /
 │                       #   gateway / knowledge / agent / alert / job / playbooks /
 │                       #   mappings / notification / governance / settings / favorites / error）
@@ -95,12 +96,15 @@ src/
 │   ├── request/        # Axios 封装（信封解析 / token 刷新队列 / 401·400·403 / downloadFile）
 │   └── api/            # ~40 个按域拆分的 API 模块（auth / rbac / publish / gateway /
 │                       #   knowledge / agent / alert / job / settings）
-├── router/             # routes（69 条路由）/ guard / menus / pageMeta / staticComponents / staticFunctions
+├── router/             # routes（76 条前端路由：52 个实际页面 + 24 条重定向）/ guard / menus / pageMeta / staticComponents / staticFunctions
 ├── store/              # 7 个 Zustand store（auth / route / tab / app / theme / xiaoma / favorites）
 ├── layouts/            # BaseLayout（侧边栏 + 顶栏 + 多标签页）/ BlankLayout（登录等）
-├── hooks/              # usePermission 等
+├── hooks/              # usePermission / usePageSize 等
+├── lib/                # Tailwind class 合并（cn）等基础辅助函数
 ├── locales/            # zh-CN / en-US
 ├── styles/             # zo-tokens.css（设计 token）+ 全局样式
+├── typings/            # 全局与 react-router 类型声明（.d.ts）
+├── utils/              # 通用工具（logAppend / storage / time / recent / domPatch）
 └── test/               # vitest setup
 ```
 
@@ -140,10 +144,10 @@ dev server 代理前缀（`vite.config.ts`）：
 ## ⚠️ 开发注意
 
 1. **dev server（4120）是 HMR 源码**，改完保存即生效，**不要靠 `pnpm build` 验证改动**——`dist/` 不影响 4120 上跑着的页面。验证以打开页面的实际渲染为准；要区分「没改到」与「改到没生效」可 `curl http://127.0.0.1:4120/src/views/xxx.tsx` 看模块返回。
-2. **`tsc -b` 是准绳**，`tsc --noEmit` 在项目引用模式下不检查全部工程、会漏错（曾漏过两处让每日自检变红）。CI 前置：`tsc -b` 须 0 错误。
+2. **`tsc -b` 是准绳**，`tsc --noEmit` 在项目引用模式下不检查全部工程、会漏错（曾漏过两处让每日自检变红）。本地推送前门禁与跨仓 `check-all.py` 验收均执行 `tsc -b`（`pnpm typecheck`），须 0 错误。
 3. **dev 端口必须在网关 CORS 白名单**（4120 / 18080 / `zebra.zops.org.cn` 等）。换端口（如 4132）验收时，非 GET 写操作会 403 且响应体为空——GET 正常、一保存就失败，极具误导性。换回 4120 或把端口加进白名单，别去查 RBAC 权限点。
 4. **裸 JSON 服务用 `httpRaw`**：`import { httpRaw as http }`，`http.get(url, params)` 的第二个参数**就是 query 本身**，再包一层 `{ params }` 会变 `params[hours]=24` → 后端 422。多请求并列用 `Promise.allSettled`，别让次要区块拖垮整页。
-5. **验证脚本连 4120**：`scripts/check-antd-spacing.py`、`audit-table-actions.py` 起 headless Chrome 连 dev server，前提是 dev server 在跑。
+5. **验证脚本连 4120**：`scripts/check-antd-spacing.py`、`scripts/audit-table-actions.py` 起 headless Chrome 连 dev server，前提是 dev server 在跑。
 
 ## 🔐 权限体系
 
@@ -161,14 +165,14 @@ dev server 代理前缀（`vite.config.ts`）：
 
 ## 🎨 主题与国际化
 
-- **v3 黑白灰设计系统**：底 `#080808` / 卡片 `#131313` / 嵌套 `#1B1B1B` / 边框 `#2E2E2E`，靠明度阶梯分块；强调色用安全橙 `#f97316`。语义色：危险 `#B42318` / 警告 `#B45309` / 成功 `#067647` / 信息 `#475467`。
+- **v3 黑白灰设计系统**（Token 定义见 `src/styles/zo-tokens.css`）：暗色底 `#060606` / 卡片 `#191919` / 嵌套 `#232323` / 边框 `#3E3E3E`，亮色 `#F5F5F5 / #FFFFFF / #F0F0F0 / #E5E5E5`，靠明度阶梯分块；主交互强调为黑白对比（亮色 `#111111` / 暗色 `#F5F5F5`），安全橙 `#F97316` 专用于 AI / 小马与暗色高亮强调。语义色（危险 / 警告 / 成功 / 信息）：亮色 `#B42318 / #B45309 / #067647 / #475467`，暗色 `#F97066 / #FDB022 / #47CD89 / #98A2B3`。
 - **亮 / 暗主题**一键切换（antd `ConfigProvider` + CSS 设计变量）。
 - **中 / 英**切换（react-i18next，语言包 `src/locales/`）。
-- 设计规范与 token 见 [`docs/DESIGN-v3.md`](./docs/DESIGN-v3.md) 与 [`DESIGN.md`](./DESIGN.md)。
+- 设计规范与 token 见 [`docs/DESIGN-v3.md`](./docs/DESIGN-v3.md)（现行规范）与 [`DESIGN.md`](./DESIGN.md)（v2 历史归档，现行规范以 `docs/DESIGN-v3.md` 为准）。
 
 ## 📐 开发约定
 
-- **日志视图统一走 `components/LogViewerBox.tsx`**（基于 `@patternfly/react-log-viewer`：行号 / 搜索 / ANSI 着色 / 虚拟滚动 / 自动滚底），不要再写 `<pre>`。增量拉取用 `utils/logAppend.ts` 的 `appendLogDedup()` 去重（K8s `SinceSeconds` 秒级精度会重行）。**不要 import `@patternfly/react-core` 的 base.css**——会覆盖 antd 观感。
+- **日志视图统一走 `src/components/LogViewerBox.tsx`**（基于 `@patternfly/react-log-viewer`：行号 / 搜索 / ANSI 着色 / 虚拟滚动 / 自动滚底），不要再写 `<pre>`。增量拉取用 `src/utils/logAppend.ts` 的 `appendLogDedup()` 去重（K8s `SinceSeconds` 秒级精度会重行）。**不要 import `@patternfly/react-core` 的 base.css**——会覆盖 antd 观感。
 - **展开行 + 刷新**：表格行可展开、展开区自己发请求时（工作负载→Pod、节点→容器等），父级刷新按钮必须 bump 一个 `refreshToken` 让子级 `useEffect` 重拉，否则用户看到旧数据会以为刷新坏了。切换命名空间 / 行删除 / 抽屉关闭时清空展开态。
 
 ## 🧪 测试
@@ -212,8 +216,8 @@ dev server 代理前缀（`vite.config.ts`）：
 
 ## 📚 文档
 
-- 设计系统与前端规范：[`docs/DESIGN-v3.md`](./docs/DESIGN-v3.md)、[`DESIGN.md`](./DESIGN.md)
-- 平台整体架构与运维手册：`ZebraAgent/docs/`（ARCHITECTURE / OPERATIONS / ROADMAP）
+- 设计系统与前端规范：[`docs/DESIGN-v3.md`](./docs/DESIGN-v3.md)（现行 v3 规范）、[`DESIGN.md`](./DESIGN.md)（v2 历史归档，现行规范以 `docs/DESIGN-v3.md` 为准）
+- 平台整体架构与运维手册：[`zebra-agent/docs/`](https://github.com/ZebraOps/zebra-agent/tree/main/docs)（ARCHITECTURE / OPERATIONS / ROADMAP）与 [`zebraops/docs/`](https://github.com/ZebraOps/zebraops/tree/main/docs)
 
 ## 📄 License
 

@@ -61,7 +61,7 @@ const [value, setValue] = useState('');
 
 1. **不引第三方编辑器库**。预览用项目已有的 `react-markdown` + `remark-gfm`，
    样式与「小马」回答一致。引 Monaco / TipTap 会让首屏多 300KB+。
-2. **颜色一律走 `--zb-*` 变量**。曾经预览区写死 `bg-white` + `slate` 色，
+2. **颜色一律走设计变量（`--zo-*` / 兼容别名 `--zb-*`），禁止写死亮色 hex**。曾经预览区写死 `bg-white` + `slate` 色，
    暗色主题下变成一块白板，正文浅色压上去完全看不见。
 3. **高度只有一处来源**：`rows`。不要再用 CSS 给编辑区/预览区钉 `height`，
    否则分栏时两边滚动条会错位。
