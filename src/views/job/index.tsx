@@ -860,13 +860,20 @@ export default function JobCenter() {
     {
       title: '任务',
       dataIndex: 'name',
+      width: 280,
       render: (_, r) => (
-        <Space direction="vertical" size={0}>
-          <Typography.Text strong>{r.name}</Typography.Text>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+        <div style={{ minWidth: 0, maxWidth: 256, overflow: 'hidden' }}>
+          <Typography.Text strong style={{ display: 'block' }} ellipsis={{ tooltip: r.name }}>
+            {r.name}
+          </Typography.Text>
+          <Typography.Text
+            type="secondary"
+            style={{ fontSize: 12, display: 'block' }}
+            ellipsis={{ tooltip: r.target_type === 'internal' ? `内建：${r.target}` : `${r.method} ${r.target}` }}
+          >
             {r.target_type === 'internal' ? `内建：${r.target}` : `${r.method} ${r.target}`}
           </Typography.Text>
-        </Space>
+        </div>
       )
     },
     { title: '频率', width: 150, render: (_, r) => <span style={{ fontVariantNumeric: 'tabular-nums' }}>{freqText(r)}</span> },
@@ -991,13 +998,18 @@ export default function JobCenter() {
   const runColumns: ColumnsType<JobRun> = [
     { title: '时间', dataIndex: 'started_at', width: 150, render: v => dayjs(v).format('MM-DD HH:mm:ss') },
     { title: '结果', dataIndex: 'status', width: 90, render: v => <Tag color={STATUS_COLOR[v] ?? 'default'}>{v}</Tag> },
-    { title: '尝试', dataIndex: 'attempt', width: 60, align: 'right' },
+    { title: '尝试', dataIndex: 'attempt', width: 72, align: 'right' },
     { title: '耗时', dataIndex: 'duration_ms', width: 80, align: 'right', render: v => (v == null ? '—' : `${v}ms`) },
     { title: '实例', dataIndex: 'instance_id', width: 130 },
     {
       title: '输出 / 错误',
+      width: 300,
       render: (_, r) => (
-        <Typography.Text type={r.error ? 'danger' : 'secondary'} style={{ fontSize: 12 }} ellipsis>
+        <Typography.Text
+          type={r.error ? 'danger' : 'secondary'}
+          style={{ fontSize: 12, display: 'block', maxWidth: 276 }}
+          ellipsis={{ tooltip: r.error || r.output || undefined }}
+        >
           {r.error || r.output || '—'}
         </Typography.Text>
       )
@@ -1044,7 +1056,7 @@ export default function JobCenter() {
             pagination={false}
             // 这张表列多（8 列），没有滚动容器时会把整页撑宽 136px ——
             // 同页另外两张表都有 scroll，只有这张漏了（审计 P0）
-            scroll={{ x: 1140 }}
+            scroll={{ x: 'max-content' }}
             dataSource={approvals}
             columns={[
               { title: '任务', dataIndex: 'job_name', width: 180, ellipsis: true },
@@ -1057,7 +1069,7 @@ export default function JobCenter() {
                     ? r.approver_group.map(x => <Tag key={x} style={{ marginInlineEnd: 4 }}>{x}</Tag>)
                     : <Tag>不限</Tag>
               },
-              { title: '需要确认的事', dataIndex: 'prompt', ellipsis: true },
+              { title: '需要确认的事', dataIndex: 'prompt', width: 260, ellipsis: true },
               {
                 title: '等待时长',
                 dataIndex: 'requested_at',
@@ -1166,7 +1178,7 @@ export default function JobCenter() {
           loading={loading}
           columns={columns}
           dataSource={jobs}
-          scroll={{ x: 1000 }}
+          scroll={{ x: 'max-content' }}
           pagination={false}
           locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有任务" /> }}
         />
@@ -1183,7 +1195,7 @@ export default function JobCenter() {
           ]}
           dataSource={recent}
           pagination={false}
-          scroll={{ x: 900 }}
+          scroll={{ x: 'max-content' }}
         />
       </Card>
 

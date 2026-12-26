@@ -25,6 +25,19 @@ export interface AlertRow {
   silenced_until: string | null;
   escalated_at: string | null;
   notified_at: string | null;
+  suppressed_by?: number | null;
+  suppressed_by_name?: string | null;
+  suppressed_children?: number;
+  related_topology?: {
+    node?: string;
+    node_title?: string;
+    state?: string;
+    checked_at?: string;
+    impact_count?: number;
+    affected_direct?: string[];
+    affected?: string[];
+    depends_on?: string[];
+  } | null;
   related_changes: RelatedChange[];
   events?: { kind: string; actor: string; at: string }[];
   notifications?: { channel: string; status: string; error: string; at: string }[];

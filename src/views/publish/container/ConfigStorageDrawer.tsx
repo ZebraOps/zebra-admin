@@ -259,7 +259,7 @@ export default function ConfigStorageDrawer({
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         columns={columns[tab] as any}
         pagination={{ pageSize: 20, showSizeChanger: true, showTotal: (t) => `共 ${t} 条` }}
-        scroll={{ x: 1100 }}
+        scroll={{ x: 'max-content' }}
         locale={{ emptyText: <Empty description={tab === 'pvcs' ? '没有存储卷' : '没有数据'} /> }}
       />
       <ConfigMapEditor

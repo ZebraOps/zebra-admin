@@ -202,7 +202,7 @@
   padding-bottom: 10px;
 }
 .zo-table .ant-table-tbody > tr:hover > td {
-  background: color-mix(in srgb, var(--zo-text-1) 4%, transparent) !important;
+  background: color-mix(in srgb, var(--zo-text-1) 4%, var(--zo-surface)) !important;
 }
 /* 表格内状态色只给状态本身，不给整行染色 */
 .zo-table .ant-tag {
@@ -292,7 +292,7 @@
   border-bottom-color: var(--zo-border) !important;
 }
 .ant-table-tbody > tr:hover > td {
-  background: color-mix(in srgb, var(--zo-text-1) 4%, transparent) !important;
+  background: color-mix(in srgb, var(--zo-text-1) 4%, var(--zo-surface)) !important;
 }
 /* 数字、时间、ID：等宽数字，列宽不跳 */
 .ant-table-tbody td .ant-typography,
@@ -404,11 +404,15 @@
 /* 圆点只挂在「带语义色」的标签上；普通标签（如「向量」）不画——
    没有底色时圆点是唯一的状态线索，有底色时底色本身已经说明了状态。 */
 .ant-table-tbody .ant-tag-red::before,
+.ant-table-tbody .ant-tag-error::before,
 .ant-table-tbody .ant-tag-volcano::before,
 .ant-table-tbody .ant-tag-orange::before,
+.ant-table-tbody .ant-tag-warning::before,
 .ant-table-tbody .ant-tag-gold::before,
 .ant-table-tbody .ant-tag-green::before,
+.ant-table-tbody .ant-tag-success::before,
 .ant-table-tbody .ant-tag-blue::before,
+.ant-table-tbody .ant-tag-processing::before,
 .ant-table-tbody .ant-tag-cyan::before,
 .ant-table-tbody .ant-tag-purple::before,
 .ant-table-tbody .ant-tag-geekblue::before,
@@ -422,17 +426,25 @@
   background: var(--zo-text-faint);
 }
 .ant-table-tbody .ant-tag-red::before,
+.ant-table-tbody .ant-tag-error::before,
 .ant-table-tbody .ant-tag-volcano::before { background: var(--zo-danger); }
 .ant-table-tbody .ant-tag-orange::before,
+.ant-table-tbody .ant-tag-warning::before,
 .ant-table-tbody .ant-tag-gold::before { background: var(--zo-warning); }
-.ant-table-tbody .ant-tag-green::before { background: var(--zo-success); }
+.ant-table-tbody .ant-tag-green::before,
+.ant-table-tbody .ant-tag-success::before { background: var(--zo-success); }
 .ant-table-tbody .ant-tag-blue::before,
+.ant-table-tbody .ant-tag-processing::before,
 .ant-table-tbody .ant-tag-cyan::before,
 .ant-table-tbody .ant-tag-purple::before,
 .ant-table-tbody .ant-tag-geekblue::before,
 .ant-table-tbody .ant-tag-magenta::before { background: var(--zo-info); }
+.ant-table-tbody .ant-tag:last-child {
+  margin-inline-end: 0 !important;
+}
 /* 唯一的例外：最危险的那一行保留极淡底色，扫视时能立刻停住 */
-.ant-table-tbody .ant-tag-red {
+.ant-table-tbody .ant-tag-red,
+.ant-table-tbody .ant-tag-error {
   background: color-mix(in srgb, var(--zo-danger) 6%, transparent) !important;
   padding-inline: 4px !important;
 }
