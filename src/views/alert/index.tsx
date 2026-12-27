@@ -33,13 +33,16 @@ import {
   BellOutlined,
   FieldTimeOutlined,
   ReloadOutlined,
+  RobotOutlined,
   ThunderboltOutlined
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import * as api from '@/service/api/alert';
 import type { AlertRow, AlertStats } from '@/service/api/alert';
-import { currentActor } from '@/service/api/agent/client';
+import { agentJsonFetch, currentActor } from '@/service/api/agent/client';
 import { isHandledError } from '@/service/request';
+import { useXiaomaStore } from '@/store/xiaoma';
+import { useNavigate } from 'react-router';
 
 /**
  * 告警中心。
@@ -256,6 +259,57 @@ export default function AlertCenter() {
     govRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const navigate = useNavigate();
+
+  const promoteToAgentIncident = useCallback(
+    async (payload: { alert_incident_id?: number; alert_id?: number }) => {
+      try {
+        const res = await agentJsonFetch<{ id: number; state: string; reused?: boolean }>(
+          '/agent/api/incidents/from-alert',
+          {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          }
+        );
+        message.success(res.reused ? `已跳转关联排障事件 #${res.id}` : `已创建协同排障事件 #${res.id}`);
+        navigate(`/agent/console?incident=${res.id}`);
+      } catch (err) {
+        message.error(err instanceof Error ? err.message : '升级排障事件失败');
+      }
+    },
+    [navigate]
+  );
+
+  const diagnoseWithXiaoma = useCallback(async (row: AlertRow) => {
+    let full = row;
+    try {
+      full = await api.getAlert(row.id);
+    } catch {
+      // 单条拉取失败时退回行内已有字段
+    }
+    const changes = (full.related_changes ?? [])
+      .map(c => `#${c.task_id} ${c.deployment || ''} ${c.version || ''} [${c.status}]`)
+      .join('；');
+    const topo = full.related_topology;
+    const evidenceLines = [
+      `- 告警 ID / 名称：#${full.id} ${full.name}（级别 ${full.severity}，状态 ${full.status}，重复 ${full.repeat_count} 次）`,
+      `- 服务 / 环境：${full.service || '—'} / ${full.environment || '—'}（种类：${KIND_LABEL[full.signal_kind as string] ?? full.signal_kind ?? '—'}）`,
+      full.entity_kind || full.entity_id ? `- 关联实体：${[full.entity_kind, full.entity_id].filter(Boolean).join(':')}` : '',
+      full.summary ? `- 摘要：${full.summary}` : '',
+      full.description ? `- 描述：${full.description.slice(0, 300)}` : '',
+      changes ? `- 窗口内关联发布变更：${changes}` : '- 窗口内关联发布变更：无',
+      topo?.impact_count ? `- 拓扑直接波及服务：${(topo.affected_direct || []).join('、') || topo.impact_count}` : ''
+    ].filter(Boolean);
+
+    useXiaomaStore.getState().setPendingDiagnosis({
+      source: 'alert',
+      alert_id: full.id,
+      service: full.service || undefined,
+      question: `请结合平台知识库 SOP 与告警/发布/调度工具排查告警「${full.name}」（#${full.id}），分析根因并给出可验证的处置步骤。`,
+      evidence: evidenceLines.join('\n')
+    });
+  }, []);
+
   const columns: ColumnsType<AlertRow> = [
     {
       title: '级别',
@@ -356,7 +410,7 @@ export default function AlertCenter() {
     {
       title: '服务 / 实体',
       dataIndex: 'service',
-      width: 168,
+      width: 156,
       render: (_, r) => {
         const hasSvc = Boolean(r.service && r.service !== '-');
         const hasEnv = Boolean(r.environment && r.environment !== '-');
@@ -457,7 +511,7 @@ export default function AlertCenter() {
     {
       title: '最近发生',
       dataIndex: 'last_seen_at',
-      width: 134,
+      width: 128,
       sorter: (a, b) => dayjs(a.last_seen_at).valueOf() - dayjs(b.last_seen_at).valueOf(),
       render: v => (
         <span
@@ -475,12 +529,20 @@ export default function AlertCenter() {
     },
     {
       title: '操作',
-      width: 138,
+      width: 164,
       fixed: 'right',
       render: (_, r) => (
         <Space size={2} style={{ whiteSpace: 'nowrap' }}>
           <Button type="link" size="small" style={{ paddingInline: 4 }} onClick={() => openDetail(r)}>
             详情
+          </Button>
+          <Button
+            type="link"
+            size="small"
+            style={{ paddingInline: 4, color: 'var(--zb-xiaoma)' }}
+            onClick={() => void diagnoseWithXiaoma(r)}
+          >
+            排障
           </Button>
           {r.status === 'firing' && !r.ack_at ? (
             <Button type="link" size="small" style={{ paddingInline: 4 }} onClick={() => doAck(r)}>
@@ -974,18 +1036,28 @@ export default function AlertCenter() {
                         },
                         {
                           title: '操作',
-                          width: 88,
+                          width: 176,
                           fixed: 'right',
                           render: (_, r) => (
-                            <Popconfirm
-                              title="关闭这个事件？"
-                              description="成员告警不受影响，只是不再计入事件"
-                              onConfirm={() => doCloseIncident(r.id)}
-                            >
-                              <Button size="small" type="link" style={{ paddingInline: 4 }}>
-                                关闭
+                            <Space size={4} style={{ whiteSpace: 'nowrap' }}>
+                              <Button
+                                size="small"
+                                type="link"
+                                style={{ paddingInline: 4 }}
+                                onClick={() => void promoteToAgentIncident({ alert_incident_id: r.id })}
+                              >
+                                升级排障
                               </Button>
-                            </Popconfirm>
+                              <Popconfirm
+                                title="关闭这个事件？"
+                                description="成员告警不受影响，只是不再计入事件"
+                                onConfirm={() => doCloseIncident(r.id)}
+                              >
+                                <Button size="small" type="link" style={{ paddingInline: 4 }}>
+                                  关闭
+                                </Button>
+                              </Popconfirm>
+                            </Space>
                           )
                         }
                       ]}
@@ -1082,6 +1154,25 @@ export default function AlertCenter() {
         open={!!detail}
         onClose={() => setDetail(null)}
         width={720}
+        extra={
+          detail ? (
+            <Space size={8}>
+              <Button
+                size="small"
+                onClick={() => void promoteToAgentIncident({ alert_id: detail.id })}
+              >
+                升级为排障事件
+              </Button>
+              <Button
+                size="small"
+                icon={<RobotOutlined />}
+                onClick={() => void diagnoseWithXiaoma(detail)}
+              >
+                小马协同排障
+              </Button>
+            </Space>
+          ) : null
+        }
         title={
           detail ? (
             <Space>
@@ -1170,7 +1261,21 @@ export default function AlertCenter() {
               {(detail as any).related_topology ? (
                 <>
                   <Space size={8} wrap style={{ marginBottom: 8 }}>
-                    <Tag>{(detail as any).related_topology.node_title || (detail as any).related_topology.node}</Tag>
+                    <Tooltip title="点击跳转到业务服务拓扑并聚焦此节点">
+                      <Tag
+                        color="blue"
+                        style={{ cursor: 'pointer' }}
+                        onClick={() =>
+                          navigate(
+                            `/agent/topology?view=business&focus=${encodeURIComponent(
+                              String((detail as any).related_topology.node || '')
+                            )}`
+                          )
+                        }
+                      >
+                        {(detail as any).related_topology.node_title || (detail as any).related_topology.node} ↗
+                      </Tag>
+                    </Tooltip>
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                       节点状态：{(detail as any).related_topology.state || '未知'} · 计算于{' '}
                       {(detail as any).related_topology.checked_at}

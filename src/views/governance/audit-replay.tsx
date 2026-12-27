@@ -3,9 +3,13 @@ import { fmtCount } from '@/utils';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Card, Descriptions, Drawer, Empty, Input, Space, Table, Tag, Timeline, Tooltip, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { ReloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
+import { BookOutlined, FileDoneOutlined, ReloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
+import { useNavigate } from 'react-router';
 import * as api from '@/service/api/agent/audit';
+import { agentJsonFetch } from '@/service/api/agent/client';
+import EvidenceReceiptModal from '@/components/EvidenceReceiptModal';
+import type { EvidenceReceiptInput, EvidenceStep } from '@/utils/evidenceReceipt';
 
 /**
  * 审计回放（平台治理 → 审计回放）
@@ -49,11 +53,116 @@ function pretty(v: unknown) {
 }
 
 export default function AuditReplay() {
+  const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [rows, setRows] = useState<api.TraceRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [detail, setDetail] = useState<api.TraceDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [sopBusy, setSopBusy] = useState(false);
+  const [receipt, setReceipt] = useState<EvidenceReceiptInput | null>(null);
+
+  const exportTraceToRagDraft = useCallback(
+    async (traceId: string) => {
+      setSopBusy(true);
+      try {
+        const res = await agentJsonFetch<{ doc_id?: number; data?: { doc_id: number; title: string } }>(
+          `/agent/api/audit/traces/${encodeURIComponent(traceId)}/postmortem`,
+          { method: 'POST', body: JSON.stringify({}) }
+        );
+        const docId = res?.doc_id ?? res?.data?.doc_id;
+        message.success(`已在知识库生成 draft SOP 草稿${docId ? ` #${docId}` : ''}，审阅发布后生效`);
+        navigate(`/knowledge/documents?q=${encodeURIComponent(traceId)}`);
+      } catch (e) {
+        message.error(e instanceof Error ? e.message : '生成 SOP 草稿失败');
+      } finally {
+        setSopBusy(false);
+      }
+    },
+    [navigate]
+  );
+
+  const buildTraceReceipt = useCallback((d: api.TraceDetail): EvidenceReceiptInput => {
+    const traceId = String(d.trace?.trace_id ?? 'TRACE');
+    const writeCalls = d.calls.filter(c => c.risk !== 'read' && !c.dry_run);
+    const allVerified = writeCalls.length > 0 && writeCalls.every(c => c.verify_status === 'verified');
+    const anyVerifyFailed = writeCalls.some(c => c.verify_status === 'failed');
+
+    const steps: EvidenceStep[] = [
+      ...d.llm_calls.map(l => ({
+        time: l.created_at,
+        actor: l.model || 'llm',
+        stage: '模型推理',
+        status: l.error ? 'error' : l.status || 'ok',
+        detail: l.error || `in ${l.prompt_tokens ?? 0} / out ${l.completion_tokens ?? 0} tokens (${l.latency_ms ?? 0}ms)`
+      })),
+      ...d.approvals.map(a => ({
+        time: a.decided_at || a.created_at,
+        actor: a.decided_by || a.requested_by || 'human',
+        stage: '人工审批',
+        status: a.status,
+        detail: `${a.tool}.${a.action} (${a.perm}) · 申请 ${a.requested_by || '-'} → 裁决 ${a.decided_by || '-'}`
+      })),
+      ...d.calls.map(c => ({
+        time: c.created_at,
+        actor: String(d.trace?.agent_identity ?? 'agent'),
+        stage: c.dry_run ? '工具预演 (dry-run)' : `工具执行 (${c.risk})`,
+        status: c.verify_status || c.exec_state || 'done',
+        detail: `${c.tool}.${((c.args as Record<string, unknown>)?.action as string) || '-'} · ${c.error || `耗时 ${c.duration_ms ?? 0}ms`}`
+      }))
+    ].sort((a, b) => String(a.time).localeCompare(String(b.time)));
+
+    const approvalText = d.approvals.length
+      ? d.approvals
+          .map(a => `#${a.id} ${a.tool}.${a.action}：${a.status}（审批人 ${a.decided_by || '待定'}，时间 ${fmt(a.decided_at)}）`)
+          .join('；')
+      : writeCalls.length
+        ? '无独立审批单记录'
+        : '纯只读诊断链路（无需写操作审批）';
+
+    return {
+      kind: 'ai_trace',
+      receiptId: traceId,
+      title: String(d.trace?.goal || `AI 调用链 ${traceId}`),
+      initiator: String(d.trace?.agent_identity || '—'),
+      startedAt: (d.trace?.started_at as string) || null,
+      finishedAt: (d.trace?.ended_at as string) || null,
+      finalStatus: String(d.trace?.status || 'completed'),
+      verifyStatus: anyVerifyFailed ? 'failed' : allVerified ? 'verified' : writeCalls.length ? 'partial' : 'read-only',
+      rollbackStatus: d.approvals.some(a => a.rolled_back_at)
+        ? '已执行回滚'
+        : writeCalls.length
+          ? '关联审批单保留 pre_state，支持按单回滚'
+          : '只读操作无需回滚',
+      targetSummary: `共 ${d.calls.length} 次工具调用（写操作 ${writeCalls.length} 次）、${d.llm_calls.length} 次模型推理、${d.approvals.length} 张审批单`,
+      preStateOrDiff: writeCalls.length
+        ? JSON.stringify(
+            writeCalls.map(w => ({ tool: w.tool, args: w.args, verify_status: w.verify_status })),
+            null,
+            2
+          )
+        : undefined,
+      approvalSummary: approvalText,
+      verificationSummary: anyVerifyFailed
+        ? '存在写操作回查未通过（failed），请核查对应步骤输出'
+        : allVerified
+          ? `全部 ${writeCalls.length} 项写操作均通过执行后回查验证（verified）`
+          : '只读链路或无强验证失败项',
+      steps
+    };
+  }, []);
+
+  const exportTraceDirectly = useCallback(
+    async (traceId: string) => {
+      try {
+        const d = await api.getTraceDetail(traceId);
+        setReceipt(buildTraceReceipt(d));
+      } catch (e) {
+        message.error(e instanceof Error ? e.message : '生成证据单失败');
+      }
+    },
+    [buildTraceReceipt]
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -136,12 +245,18 @@ export default function AuditReplay() {
     { title: '目标', dataIndex: 'goal', ellipsis: true, render: (v: string) => v || <span style={{ color: 'var(--zb-text-3)' }}>（未记录目标）</span> },
     { title: '状态', dataIndex: 'status', width: 90, render: (v: string) => <Tag>{v || '-'}</Tag> },
     {
-      title: '',
-      width: 70,
+      title: '操作',
+      width: 136,
+      fixed: 'right',
       render: (_: unknown, r) => (
-        <Button size="small" type="link" onClick={() => void openTrace(r.trace_id)}>
-          回放
-        </Button>
+        <Space size={4} style={{ whiteSpace: 'nowrap' }}>
+          <Button size="small" type="link" style={{ paddingInline: 4 }} onClick={() => void openTrace(r.trace_id)}>
+            回放
+          </Button>
+          <Button size="small" type="link" style={{ paddingInline: 4 }} onClick={() => void exportTraceDirectly(r.trace_id)}>
+            证据单
+          </Button>
+        </Space>
       )
     }
   ];
@@ -259,6 +374,29 @@ export default function AuditReplay() {
         width={880}
         open={Boolean(detail) || detailLoading}
         onClose={() => setDetail(null)}
+        extra={
+          detail ? (
+            <Space size={8}>
+              <Tooltip title="将该排障链路的真实工具序列与验证记录沉淀为知识库 draft 草稿（审阅发布后进入线上检索）">
+                <Button
+                  size="small"
+                  icon={<BookOutlined />}
+                  loading={sopBusy}
+                  onClick={() => void exportTraceToRagDraft(String(detail.trace?.trace_id ?? ''))}
+                >
+                  沉淀 SOP 草稿
+                </Button>
+              </Tooltip>
+              <Button
+                size="small"
+                icon={<FileDoneOutlined />}
+                onClick={() => setReceipt(buildTraceReceipt(detail))}
+              >
+                导出证据单
+              </Button>
+            </Space>
+          ) : null
+        }
         title={
           detail ? (
             <Space size={8}>
@@ -298,6 +436,8 @@ export default function AuditReplay() {
           </Space>
         )}
       </Drawer>
+
+      <EvidenceReceiptModal receipt={receipt} onClose={() => setReceipt(null)} />
     </Space>
   );
 }

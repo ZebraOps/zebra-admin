@@ -9,6 +9,8 @@ import { DeleteOutlined, PlusOutlined, ReloadOutlined, SyncOutlined, EditOutline
 import MarkdownEditor from '@/components/MarkdownEditor';
 import { PageHeadExtra } from '@/components/PageHead';
 import { agentJsonFetch, buildAuthHeaders } from '@/service/api/agent/client';
+import { useSearchParams } from 'react-router';
+import BlastRadiusTab from './BlastRadiusTab';
 
 /**
  * 能力管理：MCP 工具 / Skill 的启停与绑定。
@@ -53,6 +55,8 @@ async function jsonFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export default function Capabilities() {
+  const [sp, setSp] = useSearchParams();
+  const activeTab = sp.get('tab') || 'tools';
   const [pageSize, setPageSize] = usePageSize();
   const [page, setPage] = useState(1);
   const [tools, setTools] = useState<Tool[]>([]);
@@ -453,6 +457,8 @@ export default function Capabilities() {
 
       <Card>
         <Tabs
+          activeKey={activeTab}
+          onChange={(k) => setSp(k === 'tools' ? {} : { tab: k })}
           items={[
             {
               key: 'tools', label: `工具（${tools.length}）`,
@@ -515,6 +521,11 @@ export default function Capabilities() {
                   />
                 </>
               )
+            },
+            {
+              key: 'blast',
+              label: '权限与爆炸半径透视',
+              children: <BlastRadiusTab users={users} roles={roles} />
             }
           ]}
         />

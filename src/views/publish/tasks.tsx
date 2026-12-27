@@ -9,13 +9,18 @@ import { isHandledError } from '@/service/request';
 import type { ProFormInstance } from '@ant-design/pro-components';
 import {
   RollbackOutlined, StopOutlined, PlusOutlined, ApartmentOutlined, SwapOutlined, ReloadOutlined, InfoCircleOutlined, ProfileOutlined,
-  RedoOutlined, FileTextOutlined, CheckOutlined, CloseOutlined,
+  RedoOutlined, FileTextOutlined, CheckOutlined, CloseOutlined, RobotOutlined, SafetyCertificateOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 import dayjs from 'dayjs';
+import { agentJsonFetch } from '@/service/api/agent/client';
 import PreflightCard from '@/components/PreflightCard';
 import CodeDiff from '@/components/CodeDiff';
 import CountdownButton from '@/components/CountdownButton';
+import EvidenceReceiptModal from '@/components/EvidenceReceiptModal';
+import type { EvidenceReceiptInput } from '@/utils/evidenceReceipt';
+import { useXiaomaStore } from '@/store/xiaoma';
 import * as api from '@/service/api/publish/deploy-task';
 import type { DeployTask, DeployTaskEvent, CreateDeployTaskRequest } from '@/service/api/publish/deploy-task';
 import { fetchK8sClusters } from '@/service/api/publish/k8s-cluster';
@@ -139,7 +144,17 @@ function ParamTable({ rows, hint }: { rows: { k: string; v: string }[]; hint: st
 export default function PublishTasks() {
   const [pageSize] = usePageSize();
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const actionRef = useRef<ActionType>(null);
+  const [watchMap, setWatchMap] = useState<Record<number, {
+    task_id: number;
+    state: 'observing' | 'passed' | 'alert_triggered';
+    watch_until?: string;
+    trigger_alert_id?: number | null;
+    trigger_alert_name?: string | null;
+    trigger_summary?: string | null;
+    rollback_approval_id?: number | null;
+  }>>({});
 
   // 只读账号不该看到「发布 / 重新发布 / 回滚 / 取消」——后端会 403，但让人点了才失败是坏体验。
   const { canDo } = usePermission();
@@ -183,6 +198,7 @@ export default function PublishTasks() {
   const [logError, setLogError] = useState('');
   const [redeploying, setRedeploying] = useState<number | null>(null);
   const [approving, setApproving] = useState<number | null>(null);
+  const [deployReceipt, setDeployReceipt] = useState<EvidenceReceiptInput | null>(null);
 
   // 「应用 × 环境」解析出来的发布参数（Jenkins 任务/模板/镜像都由它来，不再手填）
   const [preflight, setPreflight] = useState<api.DeployPreflight | null>(null);
@@ -292,9 +308,20 @@ export default function PublishTasks() {
         page,
         size: pageSize,
       });
-      setTasks(res?.records ?? []);
+      const list = res?.records ?? [];
+      setTasks(list);
       setTotal(Number(res?.total ?? 0));
       setLastUpdated(new Date());
+      const okIds = list.filter((x) => x.status === 'SUCCESS').map((x) => x.id);
+      if (okIds.length) {
+        agentJsonFetch<{ items: any[] }>(`/agent/api/deploy-watches?task_ids=${okIds.join(',')}`)
+          .then((wRes) => {
+            const next: Record<number, any> = {};
+            (wRes.items || []).forEach((w) => { next[Number(w.task_id)] = w; });
+            setWatchMap(next);
+          })
+          .catch(() => { /* 观察窗查询失败不影响发布列表主流程 */ });
+      }
     } catch (e: any) {
       // 轮询失败不打扰用户：网络抖一下弹一串红字比数据旧几秒更烦
       if (!silent && !isHandledError(e)) message.error(e?.message || '加载发布任务失败');
@@ -559,7 +586,38 @@ export default function PublishTasks() {
 
   const columns: ProColumns<DeployTask>[] = [
     { title: '任务ID', dataIndex: 'id', width: 80 },
-    { title: '状态', dataIndex: 'status', width: 100, render: (_, row) => <StatusTag status={row.status} /> },
+    {
+      title: '状态',
+      dataIndex: 'status',
+      width: 148,
+      render: (_, row) => {
+        const w = watchMap[row.id];
+        return (
+          <Space size={4} wrap>
+            <StatusTag status={row.status} />
+            {w?.state === 'observing' ? (
+              <Tooltip title={`观察窗盯防告警中，截止 ${fmtTime(w.watch_until)}`}>
+                <Tag color="processing">观察中</Tag>
+              </Tooltip>
+            ) : w?.state === 'passed' ? (
+              <Tooltip title="发布后观察窗内零未静默 P0/P1 告警">
+                <Tag color="cyan">观察通过</Tag>
+              </Tooltip>
+            ) : w?.state === 'alert_triggered' ? (
+              <Tooltip title={`${w.trigger_alert_name || '观察期告警'} · ${w.rollback_approval_id ? `已生成回滚审批 #${w.rollback_approval_id}` : ''}`}>
+                <Tag
+                  color="red"
+                  style={{ cursor: w.rollback_approval_id ? 'pointer' : undefined }}
+                  onClick={() => w.rollback_approval_id && navigate('/agent/approvals')}
+                >
+                  观察期告警
+                </Tag>
+              </Tooltip>
+            ) : null}
+          </Space>
+        );
+      }
+    },
     {
       title: '版本', dataIndex: 'image_tag', width: 260, search: false,
       render: (_, row) => (
@@ -758,9 +816,132 @@ export default function PublishTasks() {
         onClose={() => setDetail(null)}
         width={820}
         destroyOnHidden
+        extra={
+          detail ? (
+            <Space size={8}>
+              <Button
+                size="small"
+                icon={<SafetyCertificateOutlined />}
+                onClick={async () => {
+                  const [evRes, diffRes, apRes] = await Promise.allSettled([
+                    api.fetchDeployTaskEvents(detail.id),
+                    api.fetchReleaseDiff(detail.id),
+                    api.fetchTaskApproval(detail.id)
+                  ]);
+                  const evs = evRes.status === 'fulfilled' ? evRes.value || [] : [];
+                  const diffs = diffRes.status === 'fulfilled' ? diffRes.value?.changes || [] : [];
+                  const ap = apRes.status === 'fulfilled' ? apRes.value : null;
+                  setDeployReceipt({
+                    kind: 'deploy_task',
+                    receiptId: `DEPLOY-${detail.id}`,
+                    title: `应用发布 #${detail.id} · ${findLabel(appOptions, detail.project_id)} (${findLabel(envOptions, detail.env_id)})`,
+                    initiator: detail.operator || '—',
+                    startedAt: detail.started_at || detail.created_at,
+                    finishedAt: detail.finished_at || detail.updated_at,
+                    finalStatus: detail.status || 'UNKNOWN',
+                    verifyStatus: detail.status === 'SUCCESS' ? 'verified' : detail.status === 'FAILED' ? 'failed' : 'n/a',
+                    rollbackStatus: prevSuccess
+                      ? `可一键回滚至上一成功版本 ${prevSuccess.image_tag}（任务 #${prevSuccess.id}）`
+                      : detail.rollback_from
+                        ? `本次即为回滚任务（源任务 #${detail.rollback_from}）`
+                        : '尚无历史成功版本快照',
+                    targetSummary: `集群 ${findLabel(clusterOptions, detail.k8s_cluster_id)} / 命名空间 ${detail.k8s_namespace || 'default'} / Deployment ${detail.deployment_name || '—'} / 镜像 ${detail.image_tag || '—'}`,
+                    preStateOrDiff: diffs.length ? JSON.stringify(diffs, null, 2) : undefined,
+                    approvalSummary: ap
+                      ? `生产发布审批 #${ap.id}：${ap.decision}（申请人 ${ap.requested_by}，审批人 ${ap.decided_by || '—'}）`
+                      : '非生产审批环境或无需额外审批单',
+                    verificationSummary: detail.message || undefined,
+                    steps: evs.map(e => ({
+                      time: e.created_at,
+                      actor: detail.operator || 'cicd-worker',
+                      stage: `${e.from || 'INIT'} → ${e.to}`,
+                      status: e.to,
+                      detail: e.message || '状态流转'
+                    }))
+                  });
+                }}
+              >
+                导出证据单
+              </Button>
+              <Button
+                size="small"
+                icon={<RobotOutlined />}
+                onClick={async () => {
+                  let logTail = '';
+                  if (!detail.skip_build) {
+                    try {
+                      const lr = await api.fetchDeployTaskLogs(detail.id);
+                      if (lr?.log) {
+                        logTail = lr.log.split(/\r?\n/).slice(-35).join('\n');
+                      }
+                    } catch {
+                      // 构建日志未生成时忽略
+                    }
+                  }
+                  const evidence = [
+                    `- 发布任务：#${detail.id}（状态 ${detail.status}，发起人 ${detail.operator || '-'}）`,
+                    `- 应用 / 环境：${findLabel(appOptions, detail.project_id)} / ${findLabel(envOptions, detail.env_id)}`,
+                    `- K8s 目标：集群 ${findLabel(clusterOptions, detail.k8s_cluster_id)} · 命名空间 ${detail.k8s_namespace || 'default'} · Deployment ${detail.deployment_name || '-'}`,
+                    `- Git 引用 / 镜像：${detail.git_ref || '-'} / ${detail.image_tag || '-'}`,
+                    detail.message ? `- 状态说明：${detail.message}` : '',
+                    logTail ? `- 构建/执行日志末尾：\n\`\`\`\n${logTail.slice(-1500)}\n\`\`\`` : ''
+                  ]
+                    .filter(Boolean)
+                    .join('\n');
+
+                  useXiaomaStore.getState().setPendingDiagnosis({
+                    source: 'deploy_task',
+                    task_id: detail.id,
+                    cluster_id: detail.k8s_cluster_id,
+                    namespace: detail.k8s_namespace,
+                    workload: detail.deployment_name,
+                    workload_kind: 'Deployment',
+                    question: `发布任务 #${detail.id}（${findLabel(appOptions, detail.project_id)} → ${findLabel(envOptions, detail.env_id)}，状态 ${detail.status}）请帮我结合日志、K8s 工作负载状态与 SOP 排查原因并给出修复或回滚建议。`,
+                    evidence
+                  });
+                }}
+              >
+                小马排障
+              </Button>
+            </Space>
+          ) : null
+        }
       >
         {detail && (
           <>
+            {watchMap[detail.id]?.state === 'alert_triggered' ? (
+              <Alert
+                type="error"
+                showIcon
+                style={{ marginBottom: 12 }}
+                message={`发布后观察窗捕获关联告警：${watchMap[detail.id].trigger_alert_name || ''}（#${watchMap[detail.id].trigger_alert_id || ''}）`}
+                description={
+                  <Space wrap>
+                    <span>{watchMap[detail.id].trigger_summary || '观察期内同服务触发未静默 P0/P1 告警。'}</span>
+                    {watchMap[detail.id].rollback_approval_id ? (
+                      <Button size="small" type="primary" danger onClick={() => navigate('/agent/approvals')}>
+                        前往审批回滚单 #{watchMap[detail.id].rollback_approval_id}
+                      </Button>
+                    ) : null}
+                  </Space>
+                }
+              />
+            ) : watchMap[detail.id]?.state === 'observing' ? (
+              <Alert
+                type="info"
+                showIcon
+                style={{ marginBottom: 12 }}
+                message={`发布后观察窗盯防中（截止 ${fmtTime(watchMap[detail.id].watch_until)}）`}
+                description="观察期内若同服务出现未静默 P0/P1 告警，系统将自动关联上一成功版本快照并拉起人工回滚审批单。"
+              />
+            ) : watchMap[detail.id]?.state === 'passed' ? (
+              <Alert
+                type="success"
+                showIcon
+                style={{ marginBottom: 12 }}
+                message="发布后观察窗守卫已通过（窗口期内零未静默 P0/P1 告警）"
+              />
+            ) : null}
             <Descriptions
               column={2} size="small" bordered
               items={[
@@ -1415,6 +1596,7 @@ export default function PublishTasks() {
           }]}
         />
       </ModalForm>
+      <EvidenceReceiptModal receipt={deployReceipt} onClose={() => setDeployReceipt(null)} />
     </>
   );
 }

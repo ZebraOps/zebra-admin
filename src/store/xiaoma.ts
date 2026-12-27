@@ -2,13 +2,19 @@ import { create } from 'zustand';
 
 /** 诊断请求：任意页面都能把小马叫上来，并带上定位信息 */
 export interface DiagnosisRequest {
-  source: 'k8s_workload' | 'k8s_pod' | 'deploy_task' | 'gateway' | 'manual';
+  source: 'k8s_workload' | 'k8s_pod' | 'deploy_task' | 'gateway' | 'alert' | 'job_run' | 'manual';
   cluster_id?: number;
   namespace?: string;
   workload?: string;
   workload_kind?: string;
   pod?: string;
   task_id?: number;
+  alert_id?: number;
+  job_id?: number;
+  run_id?: number;
+  trace_id?: string;
+  service?: string;
+  evidence?: string;
   question?: string;
 }
 

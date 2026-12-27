@@ -5,6 +5,7 @@ import {
   ReloadOutlined,
   CloseOutlined,
   RobotOutlined,
+  AuditOutlined,
   LeftOutlined,
   RightOutlined,
   MoreOutlined,
@@ -13,6 +14,7 @@ import { Icon } from '@iconify/react';
 import { useTabStore } from '@/store/tab';
 import { useAppStore } from '@/store/app';
 import { useXiaomaStore } from '@/store/xiaoma';
+import { useApprovalCountsStore } from '@/store/approvals';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouteStore, type MenuNode } from '@/store/route';
 import { staticMenus } from '@/router/menus';
@@ -47,6 +49,13 @@ export default function GlobalTab() {
   const reloadPage = useAppStore((s) => s.reloadPage);
   const { menus: dynamicMenus } = useRouteStore();
   const xiaomaOpen = useXiaomaStore((s) => s.open);
+  const { totalPending, agentPending, jobPending, deployPending, refreshCounts } = useApprovalCountsStore();
+
+  useEffect(() => {
+    void refreshCounts();
+    const timer = window.setInterval(() => void refreshCounts(), 30_000);
+    return () => window.clearInterval(timer);
+  }, [refreshCounts]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -385,6 +394,50 @@ export default function GlobalTab() {
             </button>
           </Tooltip>
         </Dropdown>
+
+        <Tooltip
+          title={
+            totalPending > 0
+              ? `待办审批 ${totalPending} 条（AI 写操作 ${agentPending} · 编排预案 ${jobPending} · 生产发布 ${deployPending}）`
+              : '统一审批中心（当前无待办）'
+          }
+        >
+          <button
+            type="button"
+            id="global-approvals-entry"
+            aria-label="统一审批中心"
+            style={{
+              ...btnStyle,
+              width: totalPending > 0 ? 'auto' : 26,
+              paddingInline: totalPending > 0 ? 7 : 0,
+              gap: 4,
+              color: totalPending > 0 ? 'var(--zo-warning)' : 'var(--zb-text-2)',
+              background:
+                totalPending > 0
+                  ? 'color-mix(in srgb, var(--zo-warning) 10%, var(--zo-surface))'
+                  : 'transparent',
+              border:
+                totalPending > 0
+                  ? '1px solid color-mix(in srgb, var(--zo-warning) 30%, var(--zo-border))'
+                  : '1px solid transparent'
+            }}
+            onClick={() => navigate('/agent/approvals')}
+          >
+            <AuditOutlined style={{ fontSize: 12 }} />
+            {totalPending > 0 ? (
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  lineHeight: 1,
+                  fontFamily: 'var(--zb-font-mono)'
+                }}
+              >
+                {totalPending}
+              </span>
+            ) : null}
+          </button>
+        </Tooltip>
 
         <Tooltip title="召唤小马（Ctrl+Shift+Z）">
           <button

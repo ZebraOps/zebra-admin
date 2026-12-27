@@ -446,9 +446,14 @@ export default function Xiaoma() {
       if (!r.ok) return;
       const body = await r.json();
       const items = (body.items || []).filter((m: any) => m.role === 'user' || m.role === 'assistant');
-      if (items.length) setMsgs(items.map((m: any) => ({ role: m.role, content: m.content,
+      if (items.length) setMsgs(items.map((m: any) => ({
+        role: m.role,
+        content: m.role === 'assistant' && !String(m.content || '').trim()
+          ? '（未返回正文结论，可追问「请汇总上述工具排查结论」）'
+          : m.content,
         usage: m.role === 'assistant' && m.usage ? m.usage as Usage : undefined,
-        totalTokens: m.role === 'assistant' && m.tokens > 0 ? m.tokens : undefined })));
+        totalTokens: m.role === 'assistant' && m.tokens > 0 ? m.tokens : undefined
+      })));
     } catch {
       /* 回填失败不影响主流程 */
     }
@@ -458,16 +463,24 @@ export default function Xiaoma() {
   useEffect(() => {
     const req = pendingDiagnosis;
     if (!req || busy) return;
-    const ctx = JSON.stringify({
+    const rawLoc: Record<string, unknown> = {
       source: req.source,
       cluster_id: req.cluster_id,
       namespace: req.namespace,
       workload: req.workload,
       workload_kind: req.workload_kind,
       pod: req.pod,
-      task_id: req.task_id
-    });
+      task_id: req.task_id,
+      alert_id: req.alert_id,
+      job_id: req.job_id,
+      run_id: req.run_id,
+      trace_id: req.trace_id,
+      service: req.service
+    };
+    const cleanLoc = Object.fromEntries(Object.entries(rawLoc).filter(([, v]) => v !== undefined && v !== ''));
+    const ctx = JSON.stringify(cleanLoc);
     const base = req.question || '帮我看看这个问题';
+    const evidenceBlock = req.evidence ? `\n\n[现场证据]\n${req.evidence}` : '';
     setPendingDiagnosis(null);
     // k8s 类问题先取服务端组装的现场（工作负载/Pod/事件/日志尾），小马不用再自己拼
     if (req.cluster_id && (req.source === 'k8s_pod' || req.source === 'k8s_workload')) {
@@ -479,20 +492,20 @@ export default function Xiaoma() {
             kind: req.workload_kind,
             pod: req.pod
           });
-          void send(`${base}
+          void send(`${base}${evidenceBlock}
 
 ${c?.summary || ''}
 
 [定位] ${ctx}`);
         } catch {
-          void send(`${base}
+          void send(`${base}${evidenceBlock}
 
 [定位] ${ctx}`);
         }
       })();
       return;
     }
-    void send(`${base}
+    void send(`${base}${evidenceBlock}
 
 [定位] ${ctx}`);
   // eslint-disable-next-line react-hooks/exhaustive-deps

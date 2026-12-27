@@ -37,6 +37,7 @@ import dayjs from 'dayjs';
 import * as api from '@/service/api/job';
 import type { ApprovalRow, JobRow, JobRun, JobRunStep, SchedulerStatus } from '@/service/api/job';
 import { isHandledError } from '@/service/request';
+import { useXiaomaStore } from '@/store/xiaoma';
 
 /**
  * 任务调度（ZebraJob）。
@@ -995,6 +996,31 @@ export default function JobCenter() {
     );
   };
 
+  const diagnoseRun = (r: JobRun, fallbackJobName?: string) => {
+    const jobName = r.job_name || fallbackJobName || `job#${r.job_id}`;
+    const failedSteps = (r.detail?.steps ?? [])
+      .filter(s => s.status === 'failed')
+      .map(s => `步骤#${s.index} ${s.step}: code=${s.status_code ?? '-'} err=${s.error || '-'}`)
+      .join('；');
+    const evidence = [
+      `- 任务名称：${jobName}（job_id=${r.job_id}，run_id=#${r.id}）`,
+      `- 执行状态：${r.status}（尝试 ${r.attempt} 次，耗时 ${r.duration_ms ?? '-'}ms，实例 ${r.instance_id}）`,
+      failedSteps ? `- 失败步骤明细：${failedSteps}` : '',
+      r.error ? `- 错误输出：${r.error.slice(0, 400)}` : '',
+      r.output ? `- 标准输出摘要：${r.output.slice(0, 300)}` : ''
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    useXiaomaStore.getState().setPendingDiagnosis({
+      source: 'job_run',
+      job_id: r.job_id,
+      run_id: r.id,
+      question: `定时/编排任务「${jobName}」（执行记录 #${r.id}）状态异常（${r.status}），请结合 SOP 与调度/服务状态排查失败原因并给出修复建议。`,
+      evidence
+    });
+  };
+
   const runColumns: ColumnsType<JobRun> = [
     { title: '时间', dataIndex: 'started_at', width: 150, render: v => dayjs(v).format('MM-DD HH:mm:ss') },
     { title: '结果', dataIndex: 'status', width: 90, render: v => <Tag color={STATUS_COLOR[v] ?? 'default'}>{v}</Tag> },
@@ -1013,6 +1039,23 @@ export default function JobCenter() {
           {r.error || r.output || '—'}
         </Typography.Text>
       )
+    },
+    {
+      title: '排障',
+      width: 76,
+      render: (_, r) =>
+        r.status === 'failed' || r.status === 'timeout' || r.error ? (
+          <Button
+            type="link"
+            size="small"
+            style={{ paddingInline: 4, color: 'var(--zb-xiaoma)' }}
+            onClick={() => diagnoseRun(r, detail?.job.name)}
+          >
+            排障
+          </Button>
+        ) : (
+          <span style={{ color: 'var(--zo-text-3)' }}>—</span>
+        )
     }
   ];
 

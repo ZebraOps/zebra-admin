@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import ProTable from '@/components/ZProTable';
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { Button, Card, Col, Descriptions, Drawer, Row, Segmented, Space, Statistic, Switch, Tag, Tooltip, Typography, message } from 'antd';
-import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
+import { DownloadOutlined, ReloadOutlined, RobotOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import * as api from '@/service/api/gateway/logs';
 import type { AccessLog } from '@/service/api/gateway/logs';
 import { isHandledError } from '@/service/request';
+import { useXiaomaStore } from '@/store/xiaoma';
 import usePageSize, { antdPagination } from '@/hooks/usePageSize';
 
 /**
@@ -62,6 +63,26 @@ export default function GatewayLogs() {
   const [detail, setDetail] = useState<AccessLog | null>(null);
   const [retention, setRetention] = useState<api.RetentionInfo | null>(null);
   const [exporting, setExporting] = useState(false);
+
+  const diagnoseLog = useCallback((r: AccessLog) => {
+    const evidence = [
+      `- 请求：${r.method} ${r.path}${r.query ? `?${r.query}` : ''}`,
+      `- 状态码与耗时：HTTP ${r.status} · ${fmtLatency(r.latency_ms)}（时间 ${dayjs(r.ts).format('YYYY-MM-DD HH:mm:ss')}）`,
+      `- 用户 / 来源：${r.username || '(匿名)'} · IP ${r.ip || '-'}`,
+      `- 路由命中：${r.hit_prefix ? `${r.hit_prefix} → ${r.upstream}` : '未命中路由'}`,
+      r.trace_id ? `- Trace ID：${r.trace_id}` : '',
+      r.request_body ? `- 脱敏请求体：${r.request_body.slice(0, 400)}` : ''
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    useXiaomaStore.getState().setPendingDiagnosis({
+      source: 'gateway',
+      trace_id: r.trace_id || undefined,
+      question: `网关请求「${r.method} ${r.path}」返回异常状态码 HTTP ${r.status}（耗时 ${fmtLatency(r.latency_ms)}），请帮我排查上游服务或权限配置原因。`,
+      evidence
+    });
+  }, []);
 
   /**
    * 导出当前筛选条件下的日志。
@@ -153,8 +174,21 @@ export default function GatewayLogs() {
       render: (_, r) => (r.hit_prefix ? <Tag color="geekblue">{r.hit_prefix}</Tag> : <Tag>未命中</Tag>),
     },
     {
-      title: '操作', key: 'ops', valueType: 'option', fixed: 'right', width: 80,
-      render: (_, r) => [<Button key="d" type="link" size="small" onClick={() => setDetail(r)}>详情</Button>],
+      title: '操作', key: 'ops', valueType: 'option', fixed: 'right', width: 126,
+      render: (_, r) => [
+        <Button key="d" type="link" size="small" style={{ paddingInline: 4 }} onClick={() => setDetail(r)}>详情</Button>,
+        r.status >= 400 ? (
+          <Button
+            key="xm"
+            type="link"
+            size="small"
+            style={{ paddingInline: 4, color: 'var(--zb-xiaoma)' }}
+            onClick={() => diagnoseLog(r)}
+          >
+            排障
+          </Button>
+        ) : null,
+      ],
     },
   ];
 
@@ -254,7 +288,19 @@ export default function GatewayLogs() {
         }}
       />
 
-      <Drawer open={!!detail} onClose={() => setDetail(null)} width={720} title="请求详情">
+      <Drawer
+        open={!!detail}
+        onClose={() => setDetail(null)}
+        width={720}
+        title="请求详情"
+        extra={
+          detail ? (
+            <Button size="small" icon={<RobotOutlined />} onClick={() => diagnoseLog(detail)}>
+              小马排查此请求
+            </Button>
+          ) : null
+        }
+      >
         {detail && (
           <Space direction="vertical" size={12} style={{ width: '100%' }}>
             <Descriptions column={1} size="small" bordered>
@@ -310,7 +356,7 @@ export default function GatewayLogs() {
               </Descriptions.Item>
             </Descriptions>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              审计表不记录请求体（里面有口令和 token）。要看「改了什么」，请去对应服务的业务审计。
+              非 GET/HEAD 请求体由网关限制 64KB 读取并自动对口令、密钥、Token 字段脱敏后落库；业务对象字段变更详情请结合对应服务的操作审计与审计回放查看。
             </Typography.Text>
           </Space>
         )}

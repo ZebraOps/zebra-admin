@@ -8,6 +8,7 @@ import {
   EditOutlined, DeleteOutlined, PlusOutlined, ReloadOutlined, CloudUploadOutlined,
   InboxOutlined, UploadOutlined, ProfileOutlined, MoreOutlined, HistoryOutlined as HistoryIcon,
 } from '@ant-design/icons';
+import { useSearchParams } from 'react-router';
 import * as docsApi from '@/service/api/knowledge/documents';
 import * as collApi from '@/service/api/knowledge/collections';
 import { usePermission } from '@/hooks/usePermission';
@@ -43,12 +44,14 @@ const typeLabel = (v?: string) => DOC_TYPES.find((t) => t.value === v)?.label ||
 
 export default function KnowledgeDocuments() {
   const { hasComp } = usePermission();
+  const [sp] = useSearchParams();
+  const initQ = (sp.get('q') || '').trim();
   const [pageSize] = usePageSize();
   const [rows, setRows] = useState<docsApi.Document[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
-  const [filters, setFilters] = useState<docsApi.DocumentQuery>({});
+  const [filters, setFilters] = useState<docsApi.DocumentQuery>(initQ ? { q: initQ } : {});
   const [collections, setCollections] = useState<Collection[]>([]);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -59,7 +62,7 @@ export default function KnowledgeDocuments() {
   const [uploading, setUploading] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadForm] = Form.useForm<{ collection_id: number; doc_type: string; title?: string }>();
-  const [keyword, setKeyword] = useState('');
+  const [keyword, setKeyword] = useState(initQ);
   // 切片预览：解释「录进去了为什么搜不到」
   const [chunkDoc, setChunkDoc] = useState<docsApi.Document | null>(null);
   const [chunks, setChunks] = useState<docsApi.ChunkInfo[]>([]);

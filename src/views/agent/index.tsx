@@ -7,8 +7,8 @@ import usePageSize from '../../hooks/usePageSize';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Card, DatePicker, Empty, Input, InputNumber, Popover, Segmented, Select, Spin, Table, Tag, Tooltip, message } from 'antd';
 import { CommandButton } from '@/components/ui';
-import { ReloadOutlined, CheckOutlined, CloseOutlined, ThunderboltOutlined, FilterOutlined, PartitionOutlined, SearchOutlined, AlertOutlined, AuditOutlined, ApiOutlined } from '@ant-design/icons';
-import { useNavigate } from 'react-router';
+import { ReloadOutlined, CheckOutlined, CloseOutlined, ThunderboltOutlined, FilterOutlined, PartitionOutlined, SearchOutlined, AlertOutlined, AuditOutlined, ApiOutlined, BookOutlined } from '@ant-design/icons';
+import { useNavigate, useSearchParams } from 'react-router';
 
 /**
  * 智能运维事件台 —— 数据全部来自控制面 API（/agent/api/*，本机 4125）。
@@ -23,20 +23,24 @@ const API = '/agent/api';
  * 这是 heuristic，不是事实：事件里没有结构化的服务归属，只有标题和症状。
  * 猜不准就回落到 Gateway —— 所有请求都过它，至少不会跳到一个无关的图。
  */
-function topologyHint(i: { title?: string; symptom?: string | null }): { view: 'architecture' | 'delivery'; focus: string } {
+function topologyHint(i: { title?: string; symptom?: string | null }): { view: 'business' | 'local' | 'architecture' | 'delivery'; focus: string } {
   const t = `${i.title ?? ''} ${i.symptom ?? ''}`;
+  if (/demo|应用|业务/i.test(t)) return { view: 'business', focus: 'kind' };
+  if (/告警|alert|静默|探针|值班/i.test(t)) return { view: 'local', focus: 'alert' };
+  if (/调度|编排|预案|job/i.test(t)) return { view: 'local', focus: 'job' };
   if (/kind|pod|集群|重启|滚动/i.test(t)) return { view: 'delivery', focus: 'kind' };
   if (/发布|部署|deploy|jenkins|镜像|registry|流水线/i.test(t)) return { view: 'delivery', focus: 'cicd' };
   if (/权限|角色|岗位|用户|rbac/i.test(t)) return { view: 'architecture', focus: 'rbac' };
   if (/检索|知识库|rag|向量/i.test(t)) return { view: 'architecture', focus: 'rag' };
   if (/助手|小马|会话/i.test(t)) return { view: 'architecture', focus: 'xiaoma' };
-  return { view: 'architecture', focus: 'gw' };
+  return { view: 'local', focus: 'gw' };
 }
 
 type Stats = { pending_approvals: number; open_incidents: number; unverified_writes: number; tool_calls: number };
 type Incident = {
   id: number; created_at: string; title: string; severity: string; state: string;
   actor: string; symptom?: string; hypothesis?: string; plan?: any; approval_id?: number;
+  alert_incident_id?: number | null; source_alert_id?: number | null; postmortem_doc_id?: number | null;
 };
 type TimelineEvent = { ts: string; from_state: string | null; to_state: string; actor: string; note: string };
 type Approval = {
@@ -106,15 +110,18 @@ const FIELD_EXAMPLE: Record<string, string> = {
 
 export default function AgentConsole() {
   const navigate = useNavigate();
+  const [sp] = useSearchParams();
+  const urlIncidentId = Number(sp.get('incident') || 0) || null;
   const [stats, setStats] = useState<Stats | null>(null);
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [calls, setCalls] = useState<ToolCall[]>([]);
-  const [activeId, setActiveId] = useState<number | null>(null);
+  const [activeId, setActiveId] = useState<number | null>(urlIncidentId);
   const [detail, setDetail] = useState<{ incident: Incident; timeline: TimelineEvent[]; tool_calls: ToolCall[] } | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<number | null>(null);
-  const [scope, setScope] = useState<'open' | 'all'>('open');
+  const [pmBusy, setPmBusy] = useState(false);
+  const [scope, setScope] = useState<'open' | 'all'>(urlIncidentId ? 'all' : 'open');
   const [q, setQ] = useState('');                       // 关键字：标题 / 症状 / 编号（已提交的）
   const [range, setRange] = useState<[string, string] | null>(null);  // 创建时间范围（YYYY-MM-DD）
   const [statesSel, setStatesSel] = useState<string[]>([]);          // 多状态筛选
@@ -194,6 +201,35 @@ export default function AgentConsole() {
   }, []);
 
   useEffect(() => { if (activeId) void loadDetail(activeId); }, [activeId, loadDetail]);
+
+  useEffect(() => {
+    if (urlIncidentId && urlIncidentId !== activeId) {
+      setScope('all');
+      setActiveId(urlIncidentId);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlIncidentId]);
+
+  const generatePostmortem = async (incidentId: number) => {
+    setPmBusy(true);
+    try {
+      const res = await agentJsonFetch<{ doc_id: number; reused?: boolean; title: string }>(
+        `${API}/incidents/${incidentId}/postmortem`,
+        { method: 'POST', body: JSON.stringify({}) }
+      );
+      message.success(
+        res.reused
+          ? `已关联知识库复盘草稿 #${res.doc_id}`
+          : `已在知识库生成 draft 复盘草稿 #${res.doc_id}（审阅发布后才会进入线上检索）`
+      );
+      await loadDetail(incidentId);
+      await load();
+    } catch (e: any) {
+      message.error(String(e.message || '生成复盘草稿失败'));
+    } finally {
+      setPmBusy(false);
+    }
+  };
 
   const decide = async (id: number, approve: boolean) => {
     setBusy(id);
@@ -443,7 +479,32 @@ export default function AgentConsole() {
           title="事件回放"
           className="xl:col-span-2"
           extra={detail ? (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              {detail.incident.alert_incident_id ? (
+                <Tag color="volcano">告警簇 #{detail.incident.alert_incident_id}</Tag>
+              ) : detail.incident.source_alert_id ? (
+                <Tag color="volcano">源告警 #{detail.incident.source_alert_id}</Tag>
+              ) : null}
+              {detail.incident.postmortem_doc_id ? (
+                <Button
+                  size="small"
+                  icon={<BookOutlined />}
+                  onClick={() => navigate(`/knowledge/documents?q=${encodeURIComponent(`#${detail.incident.id}`)}`)}
+                >
+                  复盘草稿 #{detail.incident.postmortem_doc_id}
+                </Button>
+              ) : (detail.incident.state === 'closed' || detail.incident.state === 'verifying') ? (
+                <Tooltip title="基于真实处置时间线、审批快照与 Verify 证据生成知识库 draft 草稿（不会污染线上检索，审阅发布后生效）">
+                  <Button
+                    size="small"
+                    icon={<BookOutlined />}
+                    loading={pmBusy}
+                    onClick={() => void generatePostmortem(detail.incident.id)}
+                  >
+                    沉淀复盘草稿
+                  </Button>
+                </Tooltip>
+              ) : null}
               <Button
                 size="small"
                 type="text"
