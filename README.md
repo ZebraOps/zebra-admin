@@ -33,12 +33,12 @@ ZebraOps 平台的唯一前端控制台。React 19 + TypeScript + Vite，生产�
 浏览器
   └─ ZebraAdmin（4120，React SPA）
         └─ ZebraGateway（4121，唯一入口：JWT / 动态路由 / 白名单 / 访问日志）
-              ├─ ZebraRBAC   4122   用户、角色、权限点、菜单树
-              ├─ ZebraCICD   4123   应用、构建、发布、K8s 集群
-              ├─ ZebraRAG    4124   知识库、切片、检索、评测
-              ├─ ZebraAgent  4125   工具面、诊断、小马
-              ├─ ZebraAlert  4127   告警、事件、值班
-              └─ ZebraJob    4128   调度、编排、审批
+              ├─ ZebraRBAC  4122             用户、角色、权限点、菜单树
+              ├─ ZebraCICD  4123             应用、构建、发布、K8s 集群
+              ├─ ZebraRAG   4124             知识库、切片、检索、评测
+              ├─ ZebraAgent 4125 / 小马 4126 控制面、MCP 工具面、内置小马助手
+              ├─ ZebraAlert 4127             告警、事件、值班
+              └─ ZebraJob   4128             调度、编排、审批
 ```
 
 **边界**：只负责界面与交互。
@@ -70,12 +70,12 @@ ZebraOps 平台的唯一前端控制台。React 19 + TypeScript + Vite，生产�
 | 组 | 页面 |
 |---|---|
 | 总览 | 首页（值班视角，近 24h 告警趋势） · 收藏夹 |
-| **告警处置** | 告警中心 · 处置预案 · 任务调度 · 接入映射 · 通知路由 |
-| 智能运维 | 事件中心 · 审批中心 · 系统架构 · 能力管理 · 模型配置 · 记忆管理 · MCP |
+| **告警处置** | 告警中心（含拓扑影响范围关联跳转、一键带 `[现场证据]` 唤起小马研判） · 处置预案（一键同步 **20 条标准预案 + 11 项排障技能**、零副作用沙箱空跑演练） · 任务调度 · 接入映射 · 通知路由 |
+| **智能运维** | 事件中心（告警升级联动、一键生成知识库 `draft` 复盘初稿） · **三合一统一审批台**（聚合 `AI 写操作` + `编排预案` + `生产发布` 待办 + 全局标签栏待办角标） · **交互式系统架构拓扑**（`业务服务 / 本地全栈 / 网络架构 / 发布链路` 四视图、动态流动流量线与红色告警脉冲、节点自由拖拽 `localStorage` 持久化、画布平移、光标中心滚轮缩放、全屏检视与节点详情抽屉） · 能力管理（含 **四层权限与爆炸半径透视台** Tab 及 CSV 导出） · 模型配置（主备 `fallback_model_id` 自动故障转移、近 30 天小马+RAG 统一 Token/成本账单、日/月预算配额与只读熔断） · 记忆管理 · MCP |
 | 知识库 | 知识检索 · 文档管理 · 集合管理 |
-| 发布中心 | 发布任务 · 项目管理 · 环境配置 · 发布模板（构建 / 部署 / 参数） |
+| **发布中心** | 发布任务（含 **发版后观察窗守卫**——命中未静默 P0/P1 告警自动建回滚审批单、不可篡改 SHA-256 证据回执导出） · 项目管理 · 环境配置 · 发布模板（构建 / 部署 / 参数） |
 | 基础设施 | 容器集群 · 主机管理 · 代码仓库 · 镜像仓库 · 云厂商 · 语言环境 · 操作审计 |
-| 平台管理 | 组织管理 · 菜单权限 · 网关配置 · 平台治理（请求日志 / 审计回放 / 平台设置） |
+| **平台管理** | 组织管理 · 菜单权限 · 网关配置 · **平台治理**（请求日志：一键带上下文唤起小马排查 / 审计回放：SHA-256 证据回执导出与 `draft` 复盘初稿生成 / 平台设置：7 组 **35 项**热生效配置） |
 
 菜单结构有两处来源，必须同时改：前端 `src/router/menus.ts`（超管兜底）与数据库
 `zebra_rbac.menus`（普通用户实际看到的树）。同步脚本 `python scripts/sync-menus.py`（幂等，
@@ -89,22 +89,22 @@ src/
 ├── views/              # 17 个业务模块（home / login / org / permission / publish /
 │                       #   gateway / knowledge / agent / alert / job / playbooks /
 │                       #   mappings / notification / governance / settings / favorites / error）
-├── components/         # 19 个复用组件与组件集（ZProTable / LogViewerBox / CodeEditor /
-│                       #   CodeDiff / PreflightCard / Xiaoma / XiaomaMascot / PageHead /
-│                       #   MarkdownEditor / dashboard / ui …）
+├── components/         # 20 个复用组件与组件集（ZProTable / LogViewerBox / CodeEditor /
+│                       #   CodeDiff / PreflightCard / EvidenceReceiptModal / Xiaoma /
+│                       #   XiaomaMascot / PageHead / MarkdownEditor / dashboard / ui …）
 ├── service/
 │   ├── request/        # Axios 封装（信封解析 / token 刷新队列 / 401·400·403 / downloadFile）
 │   └── api/            # ~40 个按域拆分的 API 模块（auth / rbac / publish / gateway /
 │                       #   knowledge / agent / alert / job / settings）
 ├── router/             # routes（76 条前端路由：52 个实际页面 + 24 条重定向）/ guard / menus / pageMeta / staticComponents / staticFunctions
-├── store/              # 7 个 Zustand store（auth / route / tab / app / theme / xiaoma / favorites）
+├── store/              # 8 个 Zustand store（auth / route / tab / app / theme / xiaoma / favorites / approvals）
 ├── layouts/            # BaseLayout（侧边栏 + 顶栏 + 多标签页）/ BlankLayout（登录等）
 ├── hooks/              # usePermission / usePageSize 等
 ├── lib/                # Tailwind class 合并（cn）等基础辅助函数
 ├── locales/            # zh-CN / en-US
 ├── styles/             # zo-tokens.css（设计 token）+ 全局样式
 ├── typings/            # 全局与 react-router 类型声明（.d.ts）
-├── utils/              # 通用工具（logAppend / storage / time / recent / domPatch）
+├── utils/              # 通用工具（logAppend / storage / time / recent / domPatch / evidenceReceipt）
 └── test/               # vitest setup
 ```
 
@@ -138,7 +138,7 @@ dev server 代理前缀（`vite.config.ts`）：
 | `/rbac` `/admin` `/route` `/auth` | 网关 | |
 | `/cicd` | 网关 | 含 WebSocket（容器终端） |
 | `/rag` `/alert/` `/job/` | 网关 | 网关 rewrite 到对应上游 |
-| `/agent/api` | `127.0.0.1:4125` | AI 控制面（事件 / 审批 / 审计） |
+| `/agent/api` | `127.0.0.1:4125` | AI 控制面（`rewrite: ^/agent -> ''`；事件 / 审批 / 审计 / 拓扑 / 平台设置 / 账单 / 爆炸半径 / 复盘 / 发版守卫 / 标准预案） |
 | `/assistant` | `127.0.0.1:4126` | 小马助手（SSE） |
 
 ## ⚠️ 开发注意

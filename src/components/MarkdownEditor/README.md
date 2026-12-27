@@ -52,10 +52,11 @@ const [value, setValue] = useState('');
 | `onUploadFile` | — | 自定义上传处理，返回 `false` 表示已自行处理 |
 | `maxChars` | — | 字数上限，超出**只提示不截断** |
 | `showFooter` | `true` | 底部字数/快捷键提示 |
-| `className` | — | 透传 |
+| `className` | — | 透传自定义样式类名 |
+| `'aria-label'` | — | 无障碍标签（透传至编辑器根容器 `aria-label`） |
 
 快捷键：`Ctrl/Cmd+B` 加粗、`I` 斜体、`K` 链接、`` ` `` 行内代码、`1~3` 标题。
-支持把 `.md` 文件**直接拖进编辑区**。
+支持把 `.md` 文件**直接拖进编辑区**；当 `toolbar !== 'none'` 时，工具栏右侧内置**全屏编辑/预览切换**按钮（`FullscreenOutlined` / `FullscreenExitOutlined`，挂载 `.zb-md--fs` 与 `.is-fs` 样式撑满视口并覆盖 `rows` 固定高度）。
 
 ## 设计约束（改之前先看）
 
@@ -63,7 +64,7 @@ const [value, setValue] = useState('');
    样式与「小马」回答一致。引 Monaco / TipTap 会让首屏多 300KB+。
 2. **颜色一律走设计变量（`--zo-*` / 兼容别名 `--zb-*`），禁止写死亮色 hex**。曾经预览区写死 `bg-white` + `slate` 色，
    暗色主题下变成一块白板，正文浅色压上去完全看不见。
-3. **高度只有一处来源**：`rows`。不要再用 CSS 给编辑区/预览区钉 `height`，
+3. **非全屏态高度只有一处来源**：`rows`（全屏切换激活 `.zb-md--fs` / `.is-fs` 时自动放开 `rows` 高度限制撑满视口）。平时不要再用 CSS 给编辑区/预览区钉死 `height`，
    否则分栏时两边滚动条会错位。
 4. **工具栏只放运维文档真用得上的语法**。加字号、颜色、对齐会让正文变成噪音——
    这些内容最终要进切块和检索，格式越花，检索质量越差。

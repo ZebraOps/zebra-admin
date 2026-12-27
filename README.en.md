@@ -68,12 +68,12 @@ Organized around the lifecycle of a single alert — **7 top-level menu groups (
 | Group | Pages |
 |---|---|
 | Overview | Home (on-call view, 24h alert trend) · Favorites |
-| **Alert Handling** | Alert Center · Playbooks · Job Scheduling · Ingest Mappings · Notification Routing |
-| AI Ops | Incidents · Approvals · Topology · Capabilities · Model Config · Memory · MCP |
+| **Alert Handling** | Alert Center (topology impact correlation jump & 1-click `[现场证据]` Xiaoma triage) · Playbooks (1-click sync of **20 standard playbooks + 11 skills** & zero-side-effect dry-run sandbox drills) · Job Scheduling · Ingest Mappings · Notification Routing |
+| **AI Ops** | Incident Center (alert escalation & 1-click `draft` postmortem generation) · **Unified 3-in-1 Approval Center** (`AI 写操作` + `编排预案` + `生产发布` inbox + global tab pending badge) · **Interactive System Architecture Topology** (4 views `业务服务 / 本地全栈 / 网络架构 / 发布链路`, animated flowing traffic lines & red alert pulses, free node drag-and-drop persisted in `localStorage`, canvas pan, cursor-centered wheel zoom, fullscreen inspection & node detail drawer) · Capabilities (**4-Layer Permission & Blast-Radius Inspector** tab & CSV export) · Model Config (primary-backup `fallback_model_id` failover, 30-day unified Xiaoma+RAG token/cost billing, daily/monthly budget quota & read-only circuit breaker) · Memory · MCP |
 | Knowledge Base | Search · Documents · Collections |
-| Release Center | Release Tasks · Projects · Environments · Templates (build / deploy / param) |
+| **Release Center** | Release Tasks (**Post-Deploy Watch Window Guard** auto-creating rollback approval on unsilenced P0/P1 alerts & immutable SHA-256 Evidence Receipt export) · Projects · Environments · Templates (build / deploy / param) |
 | Infrastructure | Clusters · Hosts · Git Repos · Image Registries · Cloud Providers · Runtimes · Audit |
-| Platform Admin | Organization · Menus & Permissions · Gateway Config · Governance (Request Logs / Audit Replay / Platform Settings) |
+| **Platform Admin** | Organization · Menus & Permissions · Gateway Config · **Governance** (Request Logs with 1-click Xiaoma triage / Audit Replay with SHA-256 Evidence Receipt export & `draft` postmortem generation / Platform Settings: **35 hot-reloaded items** across 7 groups) |
 
 The menu tree has two sources that must stay in sync: `src/router/menus.ts` (superadmin fallback)
 and the `zebra_rbac.menus` table (what regular users actually see). Sync script:
@@ -88,22 +88,22 @@ src/
 ├── views/              # 17 business modules (home / login / org / permission / publish /
 │                       #   gateway / knowledge / agent / alert / job / playbooks /
 │                       #   mappings / notification / governance / settings / favorites / error)
-├── components/         # 19 reusable components & groups (ZProTable / LogViewerBox / CodeEditor /
-│                       #   CodeDiff / PreflightCard / Xiaoma / XiaomaMascot / PageHead /
-│                       #   MarkdownEditor / dashboard / ui …)
+├── components/         # 20 reusable components & groups (ZProTable / LogViewerBox / CodeEditor /
+│                       #   CodeDiff / PreflightCard / EvidenceReceiptModal / Xiaoma /
+│                       #   XiaomaMascot / PageHead / MarkdownEditor / dashboard / ui …)
 ├── service/
 │   ├── request/        # Axios wrapper (envelope parse / token refresh queue / 401·400·403 / downloadFile)
 │   └── api/            # ~40 domain-split API modules (auth / rbac / publish / gateway /
 │                       #   knowledge / agent / alert / job / settings)
 ├── router/             # routes (76 frontend routes: 52 page routes + 24 redirects) / guard / menus / pageMeta / staticComponents / staticFunctions
-├── store/              # 7 Zustand stores (auth / route / tab / app / theme / xiaoma / favorites)
+├── store/              # 8 Zustand stores (auth / route / tab / app / theme / xiaoma / favorites / approvals)
 ├── layouts/            # BaseLayout (sidebar + header + multi-tab) / BlankLayout (login etc.)
 ├── hooks/              # usePermission / usePageSize etc.
 ├── lib/                # Tailwind class-merge helper (cn) and base utilities
 ├── locales/            # zh-CN / en-US
 ├── styles/             # zo-tokens.css (design tokens) + global styles
 ├── typings/            # Global and react-router type declarations (.d.ts)
-├── utils/              # Shared utilities (logAppend / storage / time / recent / domPatch)
+├── utils/              # Shared utilities (logAppend / storage / time / recent / domPatch / evidenceReceipt)
 └── test/               # vitest setup
 ```
 
@@ -137,7 +137,7 @@ Dev-server proxy prefixes (`vite.config.ts`):
 | `/rbac` `/admin` `/route` `/auth` | gateway | |
 | `/cicd` | gateway | includes WebSocket (container terminals) |
 | `/rag` `/alert/` `/job/` | gateway | gateway rewrites to the upstream |
-| `/agent/api` | `127.0.0.1:4125` | AI control plane (incidents / approvals / audit) |
+| `/agent/api` | `127.0.0.1:4125` | AI control plane (`rewrite: ^/agent -> ''`; incidents / approvals / audit / topology / settings / billing / blast-radius / postmortem / deploy-guard / playbooks) |
 | `/assistant` | `127.0.0.1:4126` | Xiaoma assistant (SSE) |
 
 ## ⚠️ Development Notes
